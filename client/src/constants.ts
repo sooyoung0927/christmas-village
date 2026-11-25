@@ -66,6 +66,12 @@ export const COLORS = {
   carrot: 0xff8a2a,
   twig: 0x6b4a2e,
 
+  // 눈사람 장식
+  scarf: 0xd8263a,
+  scarfStripe: 0xfaf5ec,
+  tie: 0x2f5fb8,
+  tieKnot: 0x244a91,
+
   // 이동 마커
   moveMarker: 0xffc56b,
 } as const;
@@ -317,4 +323,74 @@ export const MOVE_MARKER = {
   pulseSpeed: 6,
   pulseAmount: 0.15,
   lifetime: 2.5,
+};
+
+export const CAMERA_VIEW = {
+  /** setView 전환 속도 */
+  sharpness: 6,
+};
+
+// ─────────────────────────────────────────── 눈사람 장식 (머리 반지름 hr 기준 배율)
+export const ACCESSORY = {
+  scarf: {
+    /** 머리 중심에서 목까지 내려가는 비율 (2·3단 / 1단) */
+    neckDrop: 0.72,
+    neckDropSingle: 0.5,
+    tube: 0.17,
+    tailWidth: 0.32,
+    tailLength: 0.8,
+    tailDepth: 0.1,
+  },
+  santaHat: {
+    /** 머리 중심에서 챙까지 올라가는 비율 */
+    brimRise: 0.6,
+    brimTube: 0.17,
+    coneHeight: 1.25,
+    tilt: -0.35,
+    tiltBack: -0.15,
+    pompom: 0.2,
+  },
+  tie: {
+    knotSize: 0.1,
+    bladeTop: 0.07,
+    bladeBottom: 0.12,
+    bladeLength: 0.38,
+    /** 몸통 구 위에서의 위치 (pitch) */
+    knotPitch: 0.8,
+    bladePitch: 0.45,
+  },
+};
+
+// ─────────────────────────────────────────── 프로필 / 온보딩
+export const PROFILE = {
+  storageKey: 'cv.profile',
+  playerIdKey: 'cv.playerId',
+  nicknameMin: 1,
+  nicknameMax: 10,
+  defaultAppearance: { tiers: 2, accessory: 'none' } as const,
+};
+
+export const ONBOARDING_CAMERA = {
+  /** 눈사람 정면에서 보되, 아래쪽 카드에 가리지 않게 화면 위쪽으로 올려 보여준다 */
+  pitch: 0.15,
+  /** 거리 = distanceBase + 키 × distancePerHeight (키 큰 눈사람도 화면에 들어오게) */
+  distanceBase: 2.6,
+  distancePerHeight: 1.3,
+  /** 바라보는 높이 = 키 × focusRatio */
+  focusRatio: 0.5,
+  /** 화면 높이 대비 위로 올리는 비율 */
+  screenOffsetY: 0.24,
+};
+
+export const NAME_TAG = {
+  fontSize: 56,
+  canvasHeight: 88,
+  paddingX: 28,
+  /** 월드 단위 높이 */
+  worldHeight: 0.34,
+  /** 머리 꼭대기 위 간격 */
+  offset: 0.4,
+  background: 'rgba(255, 248, 235, 0.92)',
+  border: '#f3e2c4',
+  text: '#5a3a22',
 };

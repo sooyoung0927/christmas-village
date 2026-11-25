@@ -11,10 +11,21 @@ function isTypingTarget(t: EventTarget | null): boolean {
 export class KeyboardInput {
   private readonly down = new Set<string>();
   private jumpQueued = false;
+  private _enabled = true;
+
+  /** false면 이동/점프 입력을 무시한다 (온보딩 등 UI가 열렸을 때) */
+  get enabled(): boolean {
+    return this._enabled;
+  }
+  set enabled(v: boolean) {
+    this._enabled = v;
+    this.down.clear();
+    this.jumpQueued = false;
+  }
 
   constructor(target: Window = window) {
     target.addEventListener('keydown', (e) => {
-      if (isTypingTarget(e.target)) return;
+      if (!this._enabled || isTypingTarget(e.target)) return;
       if (e.code === 'Space') {
         e.preventDefault();
         if (!e.repeat) this.jumpQueued = true;

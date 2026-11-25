@@ -1,30 +1,53 @@
 import * as THREE from 'three';
 import { COLORS, SNOWMAN } from '../constants';
 import { addMesh, stdMat } from '../utils/materials';
+import { addAccessory, onSphere, type Accessory, type SnowmanLayout } from './accessories';
 
 export type BodyTiers = 1 | 2 | 3;
+export const BODY_TIERS: readonly BodyTiers[] = [1, 2, 3];
 
 export interface SnowmanAppearance {
   tiers: BodyTiers;
-  // 장식(목도리/산타모자/넥타이)은 온보딩 단계에서 추가 예정
+  accessory: Accessory;
 }
 
-/** 구 표면 위의 점. yaw = 좌우(0 = 정면 +Z), pitch = 상하 */
-function onSphere(center: number, r: number, yaw: number, pitch: number): [number, number, number] {
-  return [Math.sin(yaw) * Math.cos(pitch) * r, center + Math.sin(pitch) * r, Math.cos(yaw) * Math.cos(pitch) * r];
-}
-
-/** 구체를 쌓은 눈사람. root 원점 = 발밑, +Z가 정면. */
+/** 구체를 쌓은 눈사람. root 원점 = 발밑, +Z가 정면. setAppearance로 언제든 다시 만든다. */
 export class Snowman {
   readonly root = new THREE.Group();
-  /** 걷기 애니메이션용 내부 그룹 */
+  /** 걷기 애니메이션용 내부 그룹 (외형 메시는 전부 여기) */
   private readonly body = new THREE.Group();
-  readonly height: number;
+  /** 장식 포함 전체 높이 (이름표 위치용) */
+  height = 0;
+  private appearance: SnowmanAppearance | null = null;
   private walkPhase = 0;
 
   constructor(appearance: SnowmanAppearance) {
     this.root.add(this.body);
-    const radii = SNOWMAN.tierRadii[appearance.tiers];
+    this.setAppearance(appearance);
+  }
+
+  getAppearance(): SnowmanAppearance {
+    return { ...this.appearance! };
+  }
+
+  setAppearance(app: SnowmanAppearance): void {
+    const cur = this.appearance;
+    if (cur && cur.tiers === app.tiers && cur.accessory === app.accessory) return;
+    this.appearance = { ...app };
+    this.clear();
+    this.build(app);
+  }
+
+  private clear(): void {
+    // 머티리얼은 공용 캐시라 지오메트리만 해제
+    this.body.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose();
+    });
+    this.body.clear();
+  }
+
+  private build(app: SnowmanAppearance): void {
+    const radii = SNOWMAN.tierRadii[app.tiers];
     const seg = SNOWMAN.sphereSegments;
     const snow = stdMat(COLORS.snowman, { roughness: 0.9 });
     const coal = stdMat(COLORS.coal, { roughness: 0.4 });
@@ -39,7 +62,6 @@ export class Snowman {
     const last = radii.length - 1;
     const hc = centers[last];
     const hr = radii[last];
-    this.height = hc + hr;
 
     // 얼굴
     const eyeGeo = new THREE.SphereGeometry(hr * 0.12, 10, 8);
@@ -74,14 +96,19 @@ export class Snowman {
       this.body.add(pivot);
     }
 
-    // 단추 (머리가 아닌 구에만)
+    // 단추 (머리가 아닌 구에만, 넥타이와 겹치지 않게 넥타이일 땐 맨 아래 구만)
     const btnGeo = new THREE.SphereGeometry(0.045, 8, 6);
     for (let i = 0; i < last; i++) {
+      if (app.accessory === 'tie' && i === last - 1) continue;
       const count = i === 0 ? 2 : 1;
       for (let k = 0; k < count; k++) {
         addMesh(this.body, btnGeo, coal, onSphere(centers[i], radii[i] * 0.99, 0, 0.35 - k * 0.35), { cast: false });
       }
     }
+
+    const layout: SnowmanLayout = { centers, radii };
+    const extra = addAccessory(app.accessory, this.body, layout);
+    this.height = hc + hr + extra;
   }
 
   /** speed01: 0(정지) ~ 1(최고속) */

@@ -1,0 +1,104 @@
+/* 화면 아래 카드. 위쪽은 비워서 3D 눈사람 미리보기가 보이게 한다. */
+.ob-layer {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px max(12px, env(safe-area-inset-bottom));
+  z-index: 20;
+  pointer-events: none;
+}
+
+.ob-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 18px 18px 16px;
+  pointer-events: auto;
+  animation: ob-up 0.28s ease-out;
+}
+
+@keyframes ob-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.ob-title {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: normal;
+  text-align: center;
+}
+
+.ob-section { margin-top: 10px; }
+
+.ob-label {
+  display: block;
+  margin: 0 0 6px 2px;
+  font-size: 14px;
+  font-weight: normal;
+  opacity: 0.8;
+}
+
+.ob-options {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), 1fr);
+  gap: 8px;
+}
+
+.ob-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 6px 4px;
+  border: 2px solid var(--cream-border);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--brown);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.ob-option:active { transform: scale(0.96); }
+.ob-option[aria-pressed='true'] {
+  border-color: #f3a13a;
+  background: #fff1dc;
+  box-shadow: 0 0 0 3px rgba(243, 161, 58, 0.18);
+}
+
+.ob-option-icon { font-size: 24px; line-height: 1.1; }
+.ob-option-text { font-size: 14px; }
+
+.ob-tier-svg { width: 30px; height: 32px; }
+.ob-tier-svg circle { fill: #fff; stroke: var(--brown); stroke-width: 1.6; }
+.ob-option[aria-pressed='true'] .ob-tier-svg circle { fill: #fff8eb; }
+
+.ob-input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 2px solid var(--cream-border);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--brown);
+  font: inherit;
+  font-size: 16px; /* iOS 자동 확대 방지 */
+  outline: none;
+}
+.ob-input:focus { border-color: #f3a13a; }
+
+.ob-error {
+  min-height: 18px;
+  margin: 4px 2px 0;
+  color: #c8402f;
+  font-size: 13px;
+}
+
+.ob-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ob-actions .btn { flex: 1; }
+.ob-actions .btn-primary { flex: 1.6; }

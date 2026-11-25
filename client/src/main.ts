@@ -2,18 +2,24 @@ import './style.css';
 import * as THREE from 'three';
 import { ThirdPersonCamera } from './camera/thirdPersonCamera';
 import { MoveMarker } from './character/moveMarker';
+import { NameTag } from './character/nameTag';
 import { PlayerController } from './character/playerController';
 import { Snowman } from './character/snowman';
 import type { QualityLevel } from './constants';
-import { WORLD } from './constants';
+import { ONBOARDING_CAMERA, WORLD } from './constants';
 import { attachGestures } from './core/gestures';
 import { KeyboardInput } from './core/keyboard';
 import { QualityManager } from './core/quality';
 import { createRenderer } from './core/renderer';
 import { globalUniforms } from './core/uniforms';
+import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
+import { openOnboarding, type OnboardingDraft } from './ui/onboarding';
 import { createWorld } from './world/world';
 
 const container = document.getElementById('app')!;
+const hint = document.getElementById('hud')!;
+const customizeBtn = document.getElementById('btn-customize')!;
+
 const renderer = createRenderer(container);
 const scene = new THREE.Scene();
 const world = createWorld(scene);
@@ -25,19 +31,89 @@ quality.apply();
 const cam = new ThirdPersonCamera(window.innerWidth / window.innerHeight);
 const input = new KeyboardInput(window);
 
-const snowman = new Snowman({ tiers: 2 });
+// ── 프로필 / 캐릭터
+const playerId = getOrCreatePlayerId();
+let profile: Profile | null = loadProfile(playerId);
+
+const snowman = new Snowman(profile?.appearance ?? DEFAULT_APPEARANCE);
+const nameTag = new NameTag();
+snowman.root.add(nameTag.sprite);
 scene.add(snowman.root);
+
+let uiOpen = false;
+
+function showOnCharacter(draft: OnboardingDraft): void {
+  snowman.setAppearance(draft.appearance);
+  nameTag.setText(draft.nickname);
+  nameTag.setHeight(snowman.height);
+  if (uiOpen) frontView();
+}
+
+/** 눈사람 정면 미리보기 시점 (키에 맞춰 거리/높이 조절) */
+function frontView(): void {
+  const C = ONBOARDING_CAMERA;
+  const h = snowman.height;
+  cam.setView({
+    yaw: player.facingAngle,
+    pitch: C.pitch,
+    distance: C.distanceBase + h * C.distancePerHeight,
+    focusHeight: h * C.focusRatio,
+    screenOffsetY: C.screenOffsetY,
+  });
+}
+if (profile) showOnCharacter(profile);
+
 const marker = new MoveMarker();
 scene.add(marker.object);
 const player = new PlayerController(snowman, input, world.collision, marker, WORLD.playerSpawn, cam.yaw);
 
-// 탭(클릭) → 바닥 레이캐스트 → 이동 목표
+// ── 온보딩 / 꾸미기
+
+function openCustomizer(mode: 'create' | 'edit'): void {
+  if (uiOpen) return;
+  uiOpen = true;
+  input.enabled = false;
+  hint.classList.add('hidden');
+  customizeBtn.classList.add('hidden');
+  frontView();
+
+  const closeUi = () => {
+    uiOpen = false;
+    input.enabled = true;
+    hint.classList.remove('hidden');
+    customizeBtn.classList.remove('hidden');
+    cam.resetView(player.facingAngle + Math.PI);
+  };
+
+  openOnboarding({
+    mode,
+    initial: profile ?? { nickname: '', appearance: snowman.getAppearance() },
+    onPreview: showOnCharacter,
+    onConfirm: (draft) => {
+      profile = { playerId, ...draft };
+      saveProfile(profile);
+      showOnCharacter(profile);
+      closeUi();
+    },
+    onCancel: () => {
+      if (profile) showOnCharacter(profile);
+      closeUi();
+    },
+  });
+}
+
+customizeBtn.addEventListener('click', () => openCustomizer('edit'));
+if (profile) customizeBtn.classList.remove('hidden');
+else openCustomizer('create');
+
+// ── 탭(클릭) → 바닥 레이캐스트 → 이동 목표
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 attachGestures(renderer.domElement, {
   onDrag: (dx, dy) => cam.rotate(dx, dy),
   onZoom: (f) => cam.zoom(f),
   onTap: (x, y) => {
+    if (uiOpen) return;
     const rect = renderer.domElement.getBoundingClientRect();
     ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, cam.camera);

@@ -34,6 +34,11 @@ export class PlayerController {
     snowman.root.rotation.y = this.facing;
   }
 
+  /** 캐릭터가 바라보는 방향 (Y축 회전, 0 = +Z) */
+  get facingAngle(): number {
+    return this.facing;
+  }
+
   setMoveTarget(p: THREE.Vector3): void {
     this.moveTarget = new THREE.Vector3(p.x, 0, p.z);
     this.lastTargetDist = Infinity;

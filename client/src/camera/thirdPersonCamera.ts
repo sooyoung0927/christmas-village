@@ -1,13 +1,30 @@
 import * as THREE from 'three';
-import { CAMERA, RENDER } from '../constants';
+import { CAMERA, CAMERA_VIEW, RENDER } from '../constants';
 
-/** 플레이어를 따라가는 궤도형 3인칭 카메라 (드래그 회전, 휠/핀치 줌) */
+export interface CameraView {
+  yaw: number;
+  pitch: number;
+  distance: number;
+  focusHeight: number;
+  /** 화면 높이 대비 피사체를 위로 올리는 비율 (0 = 가운데) */
+  screenOffsetY?: number;
+}
+
+/** 플레이어를 따라가는 궤도형 3인칭 카메라 (드래그 회전, 휠/핀치 줌, 시점 전환) */
 export class ThirdPersonCamera {
   readonly camera: THREE.PerspectiveCamera;
   yaw: number = CAMERA.initialYaw;
   private pitch: number = CAMERA.initialPitch;
   private distance: number = CAMERA.initialDistance;
+  private focusHeight: number = CAMERA.focusHeight;
+  private screenOffsetY = 0;
+
+  private targetYaw = this.yaw;
+  private targetPitch = this.pitch;
   private targetDistance: number = CAMERA.initialDistance;
+  private targetFocusHeight: number = CAMERA.focusHeight;
+  private targetScreenOffsetY = 0;
+
   private readonly focus = new THREE.Vector3();
   private initialized = false;
 
@@ -16,22 +33,62 @@ export class ThirdPersonCamera {
   }
 
   rotate(dx: number, dy: number): void {
-    this.yaw -= dx * CAMERA.rotateSpeed;
-    this.pitch = THREE.MathUtils.clamp(this.pitch + dy * CAMERA.rotateSpeed, CAMERA.minPitch, CAMERA.maxPitch);
+    const dYaw = -dx * CAMERA.rotateSpeed;
+    this.yaw += dYaw;
+    this.targetYaw += dYaw;
+    this.targetPitch = THREE.MathUtils.clamp(this.targetPitch + dy * CAMERA.rotateSpeed, CAMERA.minPitch, CAMERA.maxPitch);
+    this.pitch = this.targetPitch;
   }
 
   zoom(factor: number): void {
     this.targetDistance = THREE.MathUtils.clamp(this.targetDistance * factor, CAMERA.minDistance, CAMERA.maxDistance);
   }
 
+  /** 부드럽게 시점 전환 (온보딩 미리보기 등). yaw는 가까운 쪽으로 돈다. */
+  setView(v: CameraView): void {
+    this.targetYaw = this.yaw + Math.atan2(Math.sin(v.yaw - this.yaw), Math.cos(v.yaw - this.yaw));
+    this.targetPitch = v.pitch;
+    this.targetDistance = v.distance;
+    this.targetFocusHeight = v.focusHeight;
+    this.targetScreenOffsetY = v.screenOffsetY ?? 0;
+  }
+
+  /** 캐릭터 등 뒤 기본 시점으로 */
+  resetView(behindYaw: number): void {
+    this.setView({ yaw: behindYaw, pitch: CAMERA.initialPitch, distance: CAMERA.initialDistance, focusHeight: CAMERA.focusHeight });
+  }
+
   setAspect(aspect: number): void {
     this.camera.aspect = aspect;
+    this.applyScreenOffset();
     this.camera.updateProjectionMatrix();
   }
 
+  private applyScreenOffset(): void {
+    // setViewOffset은 aspect를 fullWidth/fullHeight로 덮어쓰므로 실제 비율을 넘긴다
+    const a = this.camera.aspect;
+    if (this.screenOffsetY === 0) this.camera.clearViewOffset();
+    else this.camera.setViewOffset(a, 1, 0, this.screenOffsetY, a, 1);
+  }
+
+  /** 투영 창을 아래로 밀어 화면 속 피사체를 위로 올린다 (비율만 쓰므로 해상도 무관) */
+  private updateScreenOffset(k: number): void {
+    const prev = this.screenOffsetY;
+    this.screenOffsetY += (this.targetScreenOffsetY - this.screenOffsetY) * k;
+    if (Math.abs(this.screenOffsetY - this.targetScreenOffsetY) < 1e-4) this.screenOffsetY = this.targetScreenOffsetY;
+    if (this.screenOffsetY !== prev) this.applyScreenOffset();
+  }
+
   update(dt: number, target: THREE.Vector3): void {
+    const kView = 1 - Math.exp(-CAMERA_VIEW.sharpness * dt);
+    this.yaw += (this.targetYaw - this.yaw) * kView;
+    this.pitch += (this.targetPitch - this.pitch) * kView;
+    this.focusHeight += (this.targetFocusHeight - this.focusHeight) * kView;
+    this.updateScreenOffset(kView);
+    this.distance += (this.targetDistance - this.distance) * (1 - Math.exp(-CAMERA.zoomSharpness * dt));
+
     const fx = target.x;
-    const fy = target.y + CAMERA.focusHeight;
+    const fy = target.y + this.focusHeight;
     const fz = target.z;
     if (!this.initialized) {
       this.focus.set(fx, fy, fz);
@@ -42,12 +99,11 @@ export class ThirdPersonCamera {
       this.focus.y += (fy - this.focus.y) * k;
       this.focus.z += (fz - this.focus.z) * k;
     }
-    this.distance += (this.targetDistance - this.distance) * (1 - Math.exp(-CAMERA.zoomSharpness * dt));
 
     const cp = Math.cos(this.pitch);
     this.camera.position.set(
       this.focus.x + Math.sin(this.yaw) * cp * this.distance,
-      Math.max(this.focus.y + Math.sin(this.pitch) * this.distance, CAMERA.minHeightAboveGround),
+      Math.max(this.focus.y + Math.sin(this.pitch) * this.distance, target.y + CAMERA.minHeightAboveGround),
       this.focus.z + Math.cos(this.yaw) * cp * this.distance,
     );
     this.camera.lookAt(this.focus);

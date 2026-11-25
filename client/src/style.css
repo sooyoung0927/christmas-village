@@ -39,3 +39,59 @@ html, body {
   white-space: nowrap;
   pointer-events: none;
 }
+
+.hidden { display: none !important; }
+
+/* ── 공용 UI: 크림색 카드 + 주황 그라데이션 버튼 */
+.card {
+  background: var(--cream);
+  border: 1px solid var(--cream-border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(20, 16, 60, 0.35);
+  color: var(--brown);
+}
+
+.btn {
+  padding: 13px 16px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.15s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: var(--orange-grad);
+  color: #4a2a10;
+  box-shadow: 0 4px 12px rgba(243, 154, 43, 0.4);
+}
+.btn-primary:hover { filter: brightness(1.05); }
+.btn-secondary {
+  background: #fff;
+  border: 2px solid var(--cream-border);
+  color: var(--brown);
+}
+
+/* ── 화면 위 고정 버튼 */
+.hud-top {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+.hud-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  background: rgba(255, 248, 235, 0.92);
+  border: 1px solid var(--cream-border);
+  border-radius: 999px;
+  color: var(--brown);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
