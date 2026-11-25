@@ -1,0 +1,78 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { COLORS, PHOTO_ZONE, PINES, WORLD } from '../constants';
+import type { CircleCollider } from '../core/collision';
+import { paintGeometry } from '../utils/materials';
+import { createRng, range } from '../utils/random';
+
+let sharedGeometry: THREE.BufferGeometry | null = null;
+let sharedMaterial: THREE.MeshStandardMaterial | null = null;
+
+/** 침엽수 1그루 지오메트리 (기둥 + 3단 원뿔 + 눈 모자), 높이 약 5.3m, 바닥 중심 기준 */
+export function getPineGeometry(): THREE.BufferGeometry {
+  if (sharedGeometry) return sharedGeometry;
+  const seg = PINES.radialSegments;
+  const parts: THREE.BufferGeometry[] = [];
+
+  const t = PINES.trunk;
+  const trunk = new THREE.CylinderGeometry(t.radiusTop, t.radiusBottom, t.height, 6);
+  trunk.translate(0, t.height / 2, 0);
+  parts.push(paintGeometry(trunk, COLORS.trunk));
+
+  for (const tier of PINES.tiers) {
+    const cone = new THREE.ConeGeometry(tier.radius, tier.height, seg, 1);
+    cone.translate(0, tier.y + tier.height / 2, 0);
+    parts.push(paintGeometry(cone, COLORS.pine));
+  }
+
+  // 맨 위 단 꼭대기에 같은 비율의 흰 원뿔을 살짝 크게 씌운다
+  const top = PINES.tiers[PINES.tiers.length - 1];
+  const capH = PINES.snowCapHeight;
+  const capR = (top.radius * capH) / top.height;
+  const cap = new THREE.ConeGeometry(capR * 1.08, capH * 1.04, seg, 1);
+  cap.translate(0, top.y + top.height - (capH * 1.04) / 2 + 0.02, 0);
+  parts.push(paintGeometry(cap, COLORS.pineSnow));
+
+  sharedGeometry = mergeGeometries(parts);
+  return sharedGeometry;
+}
+
+export function getPineMaterial(): THREE.MeshStandardMaterial {
+  sharedMaterial ??= new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
+  return sharedMaterial;
+}
+
+/** 마을을 둘러싼 숲. InstancedMesh 하나로 그린다. */
+export function createPines(seed: number) {
+  const rng = createRng(seed);
+  const mesh = new THREE.InstancedMesh(getPineGeometry(), getPineMaterial(), PINES.count);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
+  const colliders: CircleCollider[] = [];
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const zone = PHOTO_ZONE.position;
+  let placed = 0;
+  let guard = 0;
+
+  while (placed < PINES.count && guard++ < PINES.count * 20) {
+    const a = rng() * Math.PI * 2;
+    // 안쪽에 더 촘촘하도록 sqrt 대신 선형 분포
+    const r = range(rng, PINES.innerRadius, PINES.outerRadius);
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    if (Math.hypot(x - zone.x, z - zone.z) < PINES.photoZoneClearance) continue;
+
+    const s = range(rng, PINES.scaleMin, PINES.scaleMax);
+    q.setFromAxisAngle(up, rng() * Math.PI * 2);
+    m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * range(rng, 0.9, 1.15), s));
+    mesh.setMatrixAt(placed++, m);
+
+    if (r - PINES.colliderRadius * s < WORLD.walkRadius) colliders.push({ x, z, radius: PINES.colliderRadius * s });
+  }
+  mesh.count = placed;
+
+  return { object: mesh, colliders };
+}

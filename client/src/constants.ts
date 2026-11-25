@@ -1,0 +1,320 @@
+// 프로젝트 전역 튜닝 수치. 매직 넘버는 여기에 모은다.
+// 단위: 거리 = 미터(월드 단위), 시간 = 초, 각도 = 라디안
+
+// ─────────────────────────────────────────── 색상
+export const COLORS = {
+  // 하늘/안개
+  skyTop: 0x040824,
+  skyMid: 0x101a52,
+  skyHorizon: 0x3c4c94,
+  fog: 0x34428a,
+  star: 0xfff6e0,
+  snowflake: 0xf2f6ff,
+
+  // 지형
+  ground: 0xc9d4f4,
+  plaza: 0xb9c5ec,
+  snowbank: 0xeef3ff,
+  mountainFar: 0x2a3474,
+  mountainNear: 0x34408a,
+  mountainSnow: 0xdbe4ff,
+
+  // 나무
+  pine: 0x1d5a3c,
+  pineSnow: 0xe8f0ff,
+  trunk: 0x5b3a24,
+  treeGreen: 0x1f6b3f,
+  treeGreenDark: 0x175530,
+  treeStar: 0xffd34d,
+  treeLights: [0xff4d4d, 0xffd34d, 0x4dc3ff, 0x7dff7a, 0xff8ad8, 0xfff4d6],
+  ornaments: [0xd8263a, 0xf2b630, 0x3a78d8],
+
+  // 포토존
+  stageTop: 0xb3192b,
+  stageRim: 0x6b3b22,
+  poleRed: 0xd8263a,
+  poleWhite: 0xfaf5ec,
+  archGreen: 0x1d5a34,
+  archBulbs: [0xfff4d6, 0xffc0c8],
+  signRed: 0x8c1020,
+  signGold: 0xe8b84a,
+
+  // 산타
+  santaRed: 0xc8202f,
+  fur: 0xfaf7f0,
+  skin: 0xf5cfb0,
+  santaNose: 0xf0a090,
+  black: 0x1c1c1c,
+  gold: 0xe8b84a,
+  cheek: 0xff9aa8,
+
+  // 루돌프
+  deerBrown: 0x7a4a2a,
+  deerDark: 0x4a2c18,
+  deerCream: 0xf0dcc0,
+  antler: 0xc9a77a,
+  rudolphNose: 0xff2233,
+  scarfGreen: 0x2f7a3c,
+
+  // 선물
+  gifts: [0xd8263a, 0x2f5fb8, 0x2f8a4c, 0xf2b630],
+  ribbons: [0xf2d36b, 0xffffff, 0xd8263a],
+
+  // 눈사람
+  snowman: 0xf5f8ff,
+  coal: 0x222222,
+  carrot: 0xff8a2a,
+  twig: 0x6b4a2e,
+
+  // 이동 마커
+  moveMarker: 0xffc56b,
+} as const;
+
+// ─────────────────────────────────────────── 렌더링 / 화질
+export type QualityLevel = 'high' | 'low';
+
+export interface QualityPreset {
+  /** devicePixelRatio 상한. 실제 값 = min(devicePixelRatio, maxPixelRatio) */
+  maxPixelRatio: number;
+  shadows: boolean;
+  /** 눈 파티클 중 실제로 그릴 비율(0~1) */
+  snowFraction: number;
+}
+
+export const QUALITY = {
+  storageKey: 'cv.quality',
+  defaultLevel: 'high' as QualityLevel,
+  presets: {
+    high: { maxPixelRatio: 2, shadows: true, snowFraction: 1 },
+    low: { maxPixelRatio: 1, shadows: false, snowFraction: 0.45 },
+  } satisfies Record<QualityLevel, QualityPreset>,
+};
+
+export const RENDER = {
+  fov: 50,
+  near: 0.1,
+  far: 1200,
+  fogNear: 45,
+  fogFar: 320,
+};
+
+// ─────────────────────────────────────────── 조명
+export const LIGHTS = {
+  hemiSky: 0x9fb0ff,
+  hemiGround: 0x3a3f72,
+  hemiIntensity: 1.05,
+  moonColor: 0xcdd8ff,
+  moonIntensity: 1.3,
+  /** 플레이어 기준 달빛 방향 오프셋 */
+  moonOffset: [25, 40, 18] as const,
+  shadowMapSize: 2048,
+  shadowExtent: 32,
+  shadowBias: -0.0005,
+  treeGlowColor: 0xffb060,
+  treeGlowIntensity: 60,
+  treeGlowDistance: 32,
+  treeGlowDecay: 1.4,
+  treeGlowHeight: 5,
+  stageLightColor: 0xffd6a8,
+  stageLightIntensity: 45,
+  stageLightDistance: 22,
+  stageLightDecay: 1.4,
+};
+
+// ─────────────────────────────────────────── 월드 배치
+export const WORLD = {
+  seed: 20261201,
+  groundRadius: 400,
+  /** 플레이어가 걸어다닐 수 있는 반경 */
+  walkRadius: 44,
+  plazaRadius: 14,
+  playerSpawn: { x: 0, z: 22 },
+};
+
+export const SKY = {
+  radius: 600,
+  starCount: 1800,
+  starRadius: 560,
+  /** 별이 나타나는 최소 고도(sin 값) */
+  starMinElevation: 0.06,
+  starSizeMin: 1.2,
+  starSizeMax: 3.2,
+};
+
+export const SNOW = {
+  count: 5000,
+  /** 플레이어 주변을 감싸는 눈 상자 크기 (x, y, z) */
+  box: [70, 30, 70] as const,
+  speedMin: 0.9,
+  speedMax: 2.2,
+  sizeMin: 0.07,
+  sizeMax: 0.17,
+  /** 원근 크기 배율(px) */
+  sizeScale: 320,
+  sway: 0.6,
+};
+
+export const SNOWBANKS = {
+  count: 60,
+  ringRadius: 48,
+  ringJitter: 4,
+  sizeMin: 1.2,
+  sizeMax: 3.2,
+};
+
+export const MOUNTAINS = {
+  far: { count: 22, radius: 260, radiusJitter: 30, heightMin: 50, heightMax: 95, baseMin: 45, baseMax: 75 },
+  near: { count: 18, radius: 175, radiusJitter: 20, heightMin: 25, heightMax: 50, baseMin: 30, baseMax: 50 },
+  radialSegments: 6,
+  snowCapRatio: 0.32,
+};
+
+export const PINES = {
+  count: 170,
+  innerRadius: 52,
+  outerRadius: 140,
+  scaleMin: 1.4,
+  scaleMax: 3.2,
+  colliderRadius: 0.9,
+  radialSegments: 7,
+  trunk: { radiusTop: 0.22, radiusBottom: 0.3, height: 1.2 },
+  /** 아래 → 위 순서 */
+  tiers: [
+    { radius: 2.0, height: 2.4, y: 1.0 },
+    { radius: 1.55, height: 2.1, y: 2.3 },
+    { radius: 1.1, height: 1.8, y: 3.5 },
+  ],
+  snowCapHeight: 0.75,
+  /** 포토존 주변에서는 나무를 심지 않는다 */
+  photoZoneClearance: 16,
+};
+
+// ─────────────────────────────────────────── 중앙 트리
+export const TREE = {
+  position: { x: 0, z: 0 },
+  potRadius: 1.6,
+  potHeight: 1.0,
+  trunkHeight: 1.6,
+  radialSegments: 10,
+  tiers: [
+    { radius: 5.0, height: 4.2, y: 1.6 },
+    { radius: 4.2, height: 3.8, y: 3.8 },
+    { radius: 3.4, height: 3.4, y: 5.8 },
+    { radius: 2.5, height: 3.0, y: 7.6 },
+    { radius: 1.6, height: 2.6, y: 9.2 },
+  ],
+  starOuter: 0.95,
+  starInner: 0.42,
+  starDepth: 0.25,
+  starY: 12.2,
+  starSpin: 0.6,
+  lightRadius: 0.13,
+  /** 단 반경 1m당 전구 개수 */
+  lightsPerRadius: 9,
+  lightTwinkleSpeedMin: 1.5,
+  lightTwinkleSpeedMax: 4,
+  ornamentRadius: 0.26,
+  ornamentsPerRadius: 3,
+  colliderRadius: 4.0,
+  giftCount: 7,
+};
+
+// ─────────────────────────────────────────── 포토존
+export const PHOTO_ZONE = {
+  position: { x: -24, z: -8 },
+  stageRadius: 6.5,
+  stageHeight: 0.45,
+  rimRadius: 6.9,
+  rimHeight: 0.22,
+  radialSegments: 40,
+  arch: {
+    z: -3.4,
+    halfWidth: 5.2,
+    poleRadius: 0.3,
+    stripeHeight: 0.5,
+    stripeCount: 12,
+    tubeRadius: 0.3,
+    /** 아치 곡선 세로 납작함 */
+    arcScaleY: 0.45,
+    bulbCount: 14,
+    bulbRadius: 0.16,
+    signWidth: 5.4,
+    signHeight: 1.35,
+    signDepth: 0.25,
+  },
+  santa: { x: -2.2, z: -1.4, rotY: 0.25, colliderRadius: 1.3 },
+  reindeer: { x: 2.7, z: -1.2, rotY: -0.35, colliderRadius: 1.5 },
+  gifts: [
+    { x: -4.4, z: 0.6, size: 0.8 },
+    { x: -3.6, z: 1.6, size: 0.6 },
+    { x: 4.6, z: 1.2, size: 0.7 },
+  ],
+  flankPines: [
+    { x: -8.6, z: -1.5, scale: 1.8 },
+    { x: 8.6, z: -1.5, scale: 1.8 },
+  ],
+  waveSpeed: 4,
+  waveAmplitude: 0.35,
+};
+
+// ─────────────────────────────────────────── 플레이어(눈사람)
+export const SNOWMAN = {
+  /** 몸통 단수별 구 반지름 (아래 → 위) */
+  tierRadii: {
+    1: [0.62],
+    2: [0.55, 0.42],
+    3: [0.55, 0.44, 0.35],
+  } as Record<1 | 2 | 3, number[]>,
+  /** 위아래 구가 겹치는 정도 (1 = 딱 붙음) */
+  stackFactor: 0.78,
+  /** 맨 아래 구가 바닥에 파묻히는 정도 */
+  sinkFactor: 0.92,
+  sphereSegments: 24,
+  walkFrequency: 11,
+  walkBob: 0.06,
+  walkTilt: 0.09,
+  airStretch: 0.06,
+};
+
+export const PLAYER = {
+  radius: 0.5,
+  speed: 5.5,
+  acceleration: 12,
+  turnSpeed: 12,
+  jumpSpeed: 6.5,
+  gravity: 18,
+  arriveDistance: 0.25,
+  /** 클릭 이동 중 이 시간 동안 진전이 없으면 포기 */
+  stuckTimeout: 0.4,
+};
+
+// ─────────────────────────────────────────── 카메라 / 입력
+export const CAMERA = {
+  initialYaw: 0,
+  initialPitch: 0.3,
+  minPitch: 0.05,
+  maxPitch: 1.3,
+  initialDistance: 10,
+  minDistance: 3.5,
+  maxDistance: 22,
+  focusHeight: 1.1,
+  rotateSpeed: 0.006,
+  followSharpness: 10,
+  zoomSharpness: 10,
+  minHeightAboveGround: 0.4,
+};
+
+export const INPUT = {
+  /** 이 거리(px) 이상 움직이면 탭이 아니라 드래그 */
+  tapMaxMove: 6,
+  tapMaxDuration: 400,
+  wheelZoomSpeed: 0.0012,
+};
+
+export const MOVE_MARKER = {
+  innerRadius: 0.28,
+  outerRadius: 0.42,
+  pulseSpeed: 6,
+  pulseAmount: 0.15,
+  lifetime: 2.5,
+};
