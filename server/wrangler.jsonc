@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "christmas-village",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "christmas-village",
+      // 배포(7단계) 때 `wrangler d1 create christmas-village`로 만든 실제 ID로 교체. 로컬 개발은 이 값 그대로 동작.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

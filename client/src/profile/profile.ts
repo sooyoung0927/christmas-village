@@ -1,5 +1,6 @@
 import { ACCESSORIES, type Accessory } from '../character/accessories';
 import { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../character/snowman';
+import { charLength, cleanText, NICKNAME_MAX, NICKNAME_MIN } from '../../../shared/wish';
 import { PROFILE } from '../constants';
 
 export interface Profile {
@@ -43,26 +44,16 @@ export function getOrCreatePlayerId(): string {
   }
 }
 
-/** 제어문자, 제로폭 문자, 방향 제어 문자 등 보이지 않는 문자 */
-function isInvisible(cp: number): boolean {
-  return cp < 0x20 || cp === 0x7f || (cp >= 0x200b && cp <= 0x200f) || (cp >= 0x2028 && cp <= 0x202e) || cp === 0xfeff;
-}
-
-/** 공백 정리 + 보이지 않는 문자 제거. (금칙어 필터는 서버 단계에서 적용) */
+/** 공백 정리 + 보이지 않는 문자 제거 (서버와 같은 규칙). 금칙어는 서버에서 검사 */
 export function normalizeNickname(raw: string): string {
-  return [...raw.normalize('NFC')]
-    .filter((ch) => !isInvisible(ch.codePointAt(0)!))
-    .join('')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return cleanText(raw);
 }
 
 /** 문제가 있으면 안내 문구, 없으면 null */
 export function validateNickname(raw: string): string | null {
-  const n = normalizeNickname(raw);
-  const len = [...n].length;
-  if (len < PROFILE.nicknameMin) return '닉네임을 입력해 주세요';
-  if (len > PROFILE.nicknameMax) return `닉네임은 ${PROFILE.nicknameMax}자까지 쓸 수 있어요`;
+  const len = charLength(normalizeNickname(raw));
+  if (len < NICKNAME_MIN) return '닉네임을 입력해 주세요';
+  if (len > NICKNAME_MAX) return `닉네임은 ${NICKNAME_MAX}자까지 쓸 수 있어요`;
   return null;
 }
 

@@ -1,7 +1,7 @@
 import './onboarding.css';
 import { ACCESSORIES, type Accessory } from '../character/accessories';
 import { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../character/snowman';
-import { PROFILE } from '../constants';
+import { NICKNAME_MAX } from '../../../shared/wish';
 import { normalizeNickname, validateNickname } from '../profile/profile';
 
 export interface OnboardingDraft {
@@ -111,8 +111,8 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   input.id = 'ob-nickname';
   nickLabel.htmlFor = input.id;
   input.type = 'text';
-  input.maxLength = PROFILE.nicknameMax;
-  input.placeholder = `${PROFILE.nicknameMax}자까지`;
+  input.maxLength = NICKNAME_MAX;
+  input.placeholder = `${NICKNAME_MAX}자까지`;
   input.autocomplete = 'off';
   input.enterKeyHint = 'done';
   input.value = draft.nickname;

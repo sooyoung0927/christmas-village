@@ -3,6 +3,9 @@
   "private": true,
   "scripts": {
     "dev": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "db:migrate:local": "npm --prefix server run db:migrate:local",
+    "test": "npm --prefix server test",
     "build": "npm --prefix client run build"
   }
 }

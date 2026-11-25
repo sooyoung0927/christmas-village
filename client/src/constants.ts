@@ -365,8 +365,6 @@ export const ACCESSORY = {
 export const PROFILE = {
   storageKey: 'cv.profile',
   playerIdKey: 'cv.playerId',
-  nicknameMin: 1,
-  nicknameMax: 10,
   defaultAppearance: { tiers: 2, accessory: 'none' } as const,
 };
 
@@ -393,4 +391,81 @@ export const NAME_TAG = {
   background: 'rgba(255, 248, 235, 0.92)',
   border: '#f3e2c4',
   text: '#5a3a22',
+};
+
+// ─────────────────────────────────────────── 소원 트리
+/** 메모지 4색 (3D·UI 공용) */
+export const WISH_PAPER = {
+  yellow: { hex: 0xfff1a8, css: '#fff1a8', label: '노랑' },
+  pink: { hex: 0xffc9d6, css: '#ffc9d6', label: '분홍' },
+  sky: { hex: 0xc4e4ff, css: '#c4e4ff', label: '하늘' },
+  mint: { hex: 0xc8f2d4, css: '#c8f2d4', label: '연두' },
+} as const;
+
+export const WISH_TREE = {
+  /** 트리 중심에서 이 거리 안이면 "소원 걸기" 버튼 표시 (사다리에서 내려온 자리도 포함되게) */
+  interactRadius: 8.5,
+  /** 높이 선택별로 메모를 거는 트리 단(TREE.tiers 인덱스). 단 가장자리(가지 끝) 아래에 매단다 */
+  heightTiers: { low: [0, 1], mid: [2], high: [3, 4] } as Record<'low' | 'mid' | 'high', number[]>,
+  heightLabels: { low: '아래', mid: '중간', high: '꼭대기' },
+  /** 가지 끝에서 메모 중심까지 내려오는 거리 */
+  hangBelowEdge: 0.5,
+  /** 가지 끝 반지름 대비 메모 위치 (1 = 끝) */
+  edgeInset: 0.97,
+  /** id 기반 흩뿌림 (같은 소원은 모든 사람에게 같은 자리) */
+  jitterY: 0.12,
+  jitterAngle: 0.18,
+  refreshInterval: 90,
+};
+
+export const MEMO = {
+  width: 0.9,
+  height: 0.68,
+  /** 밤에도 읽히도록 메모지 자체 발광 */
+  glow: 0.35,
+  canvasWidth: 240,
+  canvasHeight: 180,
+  fontSize: 22,
+  lineHeight: 28,
+  maxLines: 4,
+  padding: 18,
+  tilt: 0.18,
+  swaySpeed: 1.2,
+  swayAmount: 0.05,
+  popDuration: 0.35,
+  pinColor: 0xd8263a,
+};
+
+export const LADDER = {
+  /** 트리 중심에서 사다리 발까지 최소 거리 */
+  baseRadius: 5.2,
+  /** 기울기: 1m 오를 때 트리 쪽으로 다가가는 거리 (트리 가지 끝 라인과 비슷하게) */
+  slope: 0.45,
+  railSpacing: 0.62,
+  railRadius: 0.05,
+  rungRadius: 0.035,
+  rungSpacing: 0.38,
+  /** 메모를 건 가지 끝 바로 아래에 기댄다 */
+  topBelowEdge: 0.15,
+  /** 아래쪽 가지 끝과 사다리 사이 최소 간격 (눈사람 몸이 파묻히지 않게) */
+  clearance: 0.55,
+  /** 이보다 적게 오르면 사다리 없이 건다 */
+  minClimb: 0.3,
+  color: 0x9a6a3e,
+  growDuration: 0.4,
+};
+
+export const HANG = {
+  walkDuration: 0.7,
+  climbSpeed: 2.6,
+  /** 사다리 앞쪽(바깥)으로 떨어져 서는 거리 */
+  standOff: 0.55,
+  /** 손이 메모에 닿도록 머리 꼭대기를 메모 높이보다 이만큼 위로 */
+  reachAbove: 0.1,
+  pauseAtTop: 0.9,
+  camera: { pitch: 0.28, distance: 12, focusHeight: 1.2 },
+};
+
+export const TOAST = {
+  duration: 2600,
 };

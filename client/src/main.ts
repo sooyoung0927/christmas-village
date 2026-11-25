@@ -14,6 +14,8 @@ import { createRenderer } from './core/renderer';
 import { globalUniforms } from './core/uniforms';
 import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
 import { openOnboarding, type OnboardingDraft } from './ui/onboarding';
+import { UiLock } from './ui/uiLock';
+import { WishFeature } from './wish/wishFeature';
 import { createWorld } from './world/world';
 
 const container = document.getElementById('app')!;
@@ -40,13 +42,19 @@ const nameTag = new NameTag();
 snowman.root.add(nameTag.sprite);
 scene.add(snowman.root);
 
-let uiOpen = false;
+// 화면을 차지하는 UI는 한 번에 하나. 열려 있는 동안 이동 입력과 HUD를 끈다.
+const ui = new UiLock((busy) => {
+  input.enabled = !busy;
+  hint.classList.toggle('hidden', busy);
+  customizeBtn.classList.toggle('hidden', busy || !profile);
+});
+let customizing = false;
 
 function showOnCharacter(draft: OnboardingDraft): void {
   snowman.setAppearance(draft.appearance);
   nameTag.setText(draft.nickname);
   nameTag.setHeight(snowman.height);
-  if (uiOpen) frontView();
+  if (customizing) frontView();
 }
 
 /** 눈사람 정면 미리보기 시점 (키에 맞춰 거리/높이 조절) */
@@ -70,19 +78,14 @@ const player = new PlayerController(snowman, input, world.collision, marker, WOR
 // ── 온보딩 / 꾸미기
 
 function openCustomizer(mode: 'create' | 'edit'): void {
-  if (uiOpen) return;
-  uiOpen = true;
-  input.enabled = false;
-  hint.classList.add('hidden');
-  customizeBtn.classList.add('hidden');
+  if (!ui.lock()) return;
+  customizing = true;
   frontView();
 
   const closeUi = () => {
-    uiOpen = false;
-    input.enabled = true;
-    hint.classList.remove('hidden');
-    customizeBtn.classList.remove('hidden');
+    customizing = false;
     cam.resetView(player.facingAngle + Math.PI);
+    ui.unlock();
   };
 
   openOnboarding({
@@ -106,6 +109,9 @@ customizeBtn.addEventListener('click', () => openCustomizer('edit'));
 if (profile) customizeBtn.classList.remove('hidden');
 else openCustomizer('create');
 
+// ── 소원 트리
+const wishes = new WishFeature({ scene, player, snowman, cam, ui, getProfile: () => profile });
+
 // ── 탭(클릭) → 바닥 레이캐스트 → 이동 목표
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
@@ -113,10 +119,12 @@ attachGestures(renderer.domElement, {
   onDrag: (dx, dy) => cam.rotate(dx, dy),
   onZoom: (f) => cam.zoom(f),
   onTap: (x, y) => {
-    if (uiOpen) return;
+    if (ui.isBusy) return;
     const rect = renderer.domElement.getBoundingClientRect();
     ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, cam.camera);
+    // 메모를 누르면 읽기, 아니면 바닥으로 이동
+    if (wishes.handleTap(raycaster)) return;
     const hit = raycaster.intersectObjects(world.raycastTargets, false)[0];
     if (hit) player.setMoveTarget(hit.point);
   },
@@ -144,6 +152,7 @@ renderer.setAnimationLoop((now) => {
   player.update(dt, cam.yaw);
   cam.update(dt, player.position);
   world.update(t, cam.camera.position, player.position);
+  wishes.update(t, dt);
 
   renderer.render(scene, cam.camera);
 });

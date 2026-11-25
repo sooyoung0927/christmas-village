@@ -15,6 +15,9 @@ export class PlayerController {
   private moveTarget: THREE.Vector3 | null = null;
   private lastTargetDist = Infinity;
   private stuckTime = 0;
+  /** 연출(사다리 오르기 등) 중에는 입력/물리 대신 setPose로 직접 움직인다 */
+  private scripted = false;
+  private scriptedMove = 0;
 
   private readonly dir = new THREE.Vector3();
   private readonly desired = new THREE.Vector3();
@@ -46,6 +49,26 @@ export class PlayerController {
     this.marker.show(p, this.collision.groundHeightAt(p.x, p.z));
   }
 
+  setScripted(on: boolean): void {
+    this.scripted = on;
+    this.velocity.set(0, 0, 0);
+    this.velocityY = 0;
+    this.scriptedMove = 0;
+    this.clearTarget();
+    if (!on) {
+      this.collision.resolve(this.position, PLAYER.radius);
+      this.position.y = this.collision.groundHeightAt(this.position.x, this.position.z);
+      this.grounded = true;
+    }
+  }
+
+  /** 연출 모드에서 위치·방향 지정. moving01 = 걷기/오르기 애니메이션 세기 */
+  setPose(pos: THREE.Vector3, facing: number, moving01: number): void {
+    this.position.copy(pos);
+    this.facing = facing;
+    this.scriptedMove = moving01;
+  }
+
   private clearTarget(): void {
     this.moveTarget = null;
     this.marker.hide();
@@ -53,6 +76,12 @@ export class PlayerController {
 
   /** cameraYaw: 카메라가 플레이어 기준 어느 방향에 있는지 (이동 방향 기준) */
   update(dt: number, cameraYaw: number): void {
+    if (this.scripted) {
+      this.snowman.root.rotation.y = this.facing;
+      this.snowman.animate(dt, this.scriptedMove, true);
+      this.marker.update(dt);
+      return;
+    }
     const { x: ix, z: iz } = this.input.getMoveAxes();
     this.dir.set(0, 0, 0);
 

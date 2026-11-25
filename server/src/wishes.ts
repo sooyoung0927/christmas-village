@@ -1,0 +1,123 @@
+import {
+  charLength,
+  cleanText,
+  NICKNAME_MAX,
+  NICKNAME_MIN,
+  WISH_COLORS,
+  WISH_HEIGHTS,
+  WISH_MAX,
+  WISH_MIN,
+  WISH_RATE_LIMIT_MS,
+  WISH_RENDER_LIMIT,
+  type NewWishRequest,
+  type Wish,
+  type WishColor,
+  type WishHeight,
+} from '../../shared/wish';
+import { hasProfanity } from './filter/profanity';
+import { errorJson, json, readJson, safeEqual } from './http';
+import type { Env } from './index';
+
+const MAX_BODY_BYTES = 2048;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TWO_PI = Math.PI * 2;
+
+interface WishRow {
+  id: number;
+  nickname: string;
+  content: string;
+  color: WishColor;
+  height: WishHeight;
+  angle: number;
+  created_at: number;
+}
+
+function toWish(r: WishRow): Wish {
+  return { id: r.id, nickname: r.nickname, content: r.content, color: r.color, height: r.height, angle: r.angle, createdAt: r.created_at };
+}
+
+/** GET /api/wishes?limit=N — 숨기지 않은 최신 소원 */
+export async function listWishes(req: Request, env: Env): Promise<Response> {
+  const url = new URL(req.url);
+  const requested = Number(url.searchParams.get('limit') ?? WISH_RENDER_LIMIT);
+  const limit = Number.isFinite(requested) ? Math.min(Math.max(Math.floor(requested), 1), WISH_RENDER_LIMIT) : WISH_RENDER_LIMIT;
+  const { results } = await env.DB.prepare(
+    'SELECT id, nickname, content, color, height, angle, created_at FROM wishes WHERE hidden = 0 ORDER BY id DESC LIMIT ?1',
+  )
+    .bind(limit)
+    .all<WishRow>();
+  return json({ wishes: results.map(toWish) });
+}
+
+type Validated = { ok: true; value: NewWishRequest } | { ok: false; response: Response };
+
+function validate(body: unknown): Validated {
+  const bad = (error: string, message: string): Validated => ({ ok: false, response: errorJson(400, error, message) });
+  if (!body || typeof body !== 'object') return bad('INVALID_REQUEST', '요청 형식이 올바르지 않아요');
+  const b = body as Record<string, unknown>;
+
+  if (typeof b.playerId !== 'string' || !UUID_RE.test(b.playerId)) return bad('INVALID_REQUEST', '플레이어 정보가 올바르지 않아요');
+  if (typeof b.color !== 'string' || !WISH_COLORS.includes(b.color as WishColor)) return bad('INVALID_REQUEST', '메모지 색이 올바르지 않아요');
+  if (typeof b.height !== 'string' || !WISH_HEIGHTS.includes(b.height as WishHeight)) return bad('INVALID_REQUEST', '높이가 올바르지 않아요');
+  if (typeof b.angle !== 'number' || !Number.isFinite(b.angle)) return bad('INVALID_REQUEST', '위치가 올바르지 않아요');
+
+  const nickname = typeof b.nickname === 'string' ? cleanText(b.nickname) : '';
+  const nickLen = charLength(nickname);
+  if (nickLen < NICKNAME_MIN || nickLen > NICKNAME_MAX) return bad('INVALID_NICKNAME', `닉네임은 ${NICKNAME_MIN}~${NICKNAME_MAX}자로 써 주세요`);
+
+  const content = typeof b.content === 'string' ? cleanText(b.content) : '';
+  const len = charLength(content);
+  if (len < WISH_MIN || len > WISH_MAX) return bad('INVALID_CONTENT', `소원은 ${WISH_MIN}~${WISH_MAX}자로 써 주세요`);
+
+  if (hasProfanity(nickname)) return { ok: false, response: errorJson(422, 'PROFANITY_NICKNAME', '닉네임에 쓸 수 없는 말이 있어요. 꾸미기에서 바꿔 주세요') };
+  if (hasProfanity(content)) return { ok: false, response: errorJson(422, 'PROFANITY_CONTENT', '고운 말로 소원을 적어 주세요') };
+
+  const angle = ((b.angle % TWO_PI) + TWO_PI) % TWO_PI;
+  return {
+    ok: true,
+    value: { playerId: b.playerId.toLowerCase(), nickname, content, color: b.color as WishColor, height: b.height as WishHeight, angle },
+  };
+}
+
+/** POST /api/wishes — 검증 → 금칙어 → rate limit(원자적) → 저장 */
+export async function createWish(req: Request, env: Env): Promise<Response> {
+  const body = await readJson(req, MAX_BODY_BYTES);
+  const v = validate(body);
+  if (!v.ok) return v.response;
+  const w = v.value;
+  const now = Date.now();
+
+  // "최근 1분 안에 쓴 게 없을 때만" 넣는다. 검사와 저장이 한 쿼리라 동시 요청도 하나만 성공한다.
+  const inserted = await env.DB.prepare(
+    `INSERT INTO wishes (player_id, nickname, content, color, height, angle, created_at)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+     WHERE NOT EXISTS (SELECT 1 FROM wishes WHERE player_id = ?1 AND created_at > ?8)
+     RETURNING id, nickname, content, color, height, angle, created_at`,
+  )
+    .bind(w.playerId, w.nickname, w.content, w.color, w.height, w.angle, now, now - WISH_RATE_LIMIT_MS)
+    .first<WishRow>();
+
+  if (!inserted) {
+    const last = await env.DB.prepare('SELECT MAX(created_at) AS t FROM wishes WHERE player_id = ?1').bind(w.playerId).first<{ t: number | null }>();
+    const retryAfter = Math.max(1, Math.ceil(((last?.t ?? now) + WISH_RATE_LIMIT_MS - now) / 1000));
+    return errorJson(429, 'RATE_LIMITED', `소원은 1분에 하나만 걸 수 있어요. ${retryAfter}초 뒤에 다시 시도해 주세요`, { retryAfter }, { 'retry-after': String(retryAfter) });
+  }
+  return json({ wish: toWish(inserted) }, 201);
+}
+
+/**
+ * POST /api/admin/wishes/:id/hidden  (Authorization: Bearer <ADMIN_TOKEN>)
+ * 본문 {"hidden": false}로 숨김 해제도 가능. 기본은 숨김.
+ */
+export async function setWishHidden(req: Request, env: Env, id: number): Promise<Response> {
+  if (!env.ADMIN_TOKEN) return errorJson(503, 'ADMIN_DISABLED', 'ADMIN_TOKEN이 설정되지 않았어요');
+  const auth = req.headers.get('authorization') ?? '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!safeEqual(token, env.ADMIN_TOKEN)) return errorJson(401, 'UNAUTHORIZED', '권한이 없어요');
+
+  const body = (await readJson(req, MAX_BODY_BYTES)) as { hidden?: unknown } | null;
+  const hidden = body?.hidden === false ? 0 : 1;
+  const res = await env.DB.prepare('UPDATE wishes SET hidden = ?1 WHERE id = ?2').bind(hidden, id).run();
+  if (!res.meta.changes) return errorJson(404, 'NOT_FOUND', '해당 소원이 없어요');
+  return json({ id, hidden: hidden === 1 });
+}
