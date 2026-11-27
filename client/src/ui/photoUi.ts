@@ -19,6 +19,8 @@ const POSES: { id: SnowmanPose; icon: string; label: string }[] = [
 export interface PhotoPanelOptions {
   pose: SnowmanPose;
   text: string;
+  /** 배경 눈 글씨를 쓸 수 있는 장소인지 */
+  allowText: boolean;
   onPose(p: SnowmanPose): void;
   /** 배경 눈 글씨 (빈 문자열 = 지우기) */
   onText(text: string): void;
@@ -76,7 +78,7 @@ export function openPhotoPanel(o: PhotoPanelOptions): { close(): void } {
   });
   write.addEventListener('click', applyText);
   textRow.append(input, write);
-  card.append(textRow);
+  if (o.allowText) card.append(textRow);
 
   const actions = el('div', 'ob-actions');
   const close = el('button', 'btn btn-secondary', '닫기');

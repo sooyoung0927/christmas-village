@@ -1,0 +1,42 @@
+/* ── 트리 앞 NPC 눈사람 대화 */
+.npc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.npc-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--field-active);
+  border: 1.5px solid var(--gold);
+  font-size: 22px;
+  box-shadow: 0 0 12px rgba(255, 190, 90, 0.35);
+}
+.npc-name {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 19px;
+  color: var(--gold);
+}
+.npc-line {
+  min-height: 3.2em;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--field-bg);
+  border: 1px solid var(--line-soft);
+  font-size: 16px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.npc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.npc-actions .btn { flex: 1 1 40%; }
+.npc-actions .btn-secondary { flex: 0 0 auto; }

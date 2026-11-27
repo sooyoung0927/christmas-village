@@ -16,6 +16,7 @@ import { createRenderer } from './core/renderer';
 import { globalUniforms } from './core/uniforms';
 import { takeInvite } from './invite';
 import { MapFeature } from './map/mapFeature';
+import { NpcFeature } from './npc/npcFeature';
 import { PhotoFeature } from './photo/photoFeature';
 import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
 import { BurnFeature } from './rest/burnFeature';
@@ -99,14 +100,21 @@ const player = new PlayerController(snowman, input, world.collision, marker, WOR
 
 // ── 친구 초대 링크로 들어오면 인생사진관 기기 앞에서 시작 (처음 온 사람은 온보딩 뒤)
 const invite = takeInvite();
+/** 초대받은 장소 앞으로. NPC 등 기능이 다 만들어진 뒤에 부른다 */
 function arriveByInvite(): void {
   if (!invite) return;
   const s = world.photoStudio;
-  player.teleport(s.entrance.x, s.entrance.z, s.entranceFacing);
+  const at = invite.to === 'tree' ? npc.arrival : { x: s.entrance.x, z: s.entrance.z, facing: s.entranceFacing };
+  player.teleport(at.x, at.z, at.facing);
   cam.snap();
-  cam.resetView(s.entranceFacing + Math.PI);
+  cam.resetView(at.facing + Math.PI);
   const who = invite.from ? `${invite.from}님이` : '친구가';
-  showToast(`${who} 인생사진관으로 초대했어요! 사진 기기를 눌러 찍어 보세요 📸`, TOAST.longDuration);
+  showToast(
+    invite.to === 'tree'
+      ? `${who} 소원 트리 앞으로 초대했어요! 눈꽃이를 눌러 같이 사진 찍어 보세요 ☃️`
+      : `${who} 인생사진관으로 초대했어요! 사진 기기를 눌러 찍어 보세요 📸`,
+    TOAST.longDuration,
+  );
 }
 
 // ── 온보딩 / 꾸미기
@@ -144,7 +152,6 @@ customizeBtn.addEventListener('click', () => openCustomizer('edit'));
 if (profile) {
   customizeBtn.classList.remove('hidden');
   mapBtn.classList.remove('hidden');
-  arriveByInvite();
 } else openCustomizer('create');
 
 // ── 소원 트리
@@ -162,6 +169,12 @@ const rest = new RestFeature({ spots: world.benchSpots, player, nameTag, cam, ui
 
 // ── 포토존 사진
 const photo = new PhotoFeature({ renderer, studio: world.photoStudio, player, snowman, nameTag, cam, ui, getProfile: () => profile });
+
+// ── 트리 앞 NPC 눈사람 (대화하기 / 같이 사진 찍기)
+const npc = new NpcFeature({ scene, player, photo, ui, canStart: () => !!profile });
+world.collision.addCollider(npc.collider);
+// 이미 프로필이 있으면 지금 초대 장소로 (처음 온 사람은 온보딩을 마친 뒤)
+if (profile) arriveByInvite();
 
 // ── 지도 (구역 아이콘 → 순간이동)
 const zoneFacing = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
@@ -211,6 +224,8 @@ attachGestures(renderer.domElement, {
     // 게임 중이면 던지기
     if (snowball.handleTap(raycaster)) return;
     if (ui.isBusy) return;
+    // 트리 앞 눈꽃이
+    if (npc.handleTap(raycaster)) return;
     // 인생사진관 사진 기기
     if (photo.handleTap(raycaster)) return;
     // 메모를 누르면 읽기, 아니면 바닥으로 이동
@@ -246,6 +261,7 @@ renderer.setAnimationLoop((now) => {
   snowball.update(dt);
   slide.update(dt);
   photo.update(dt);
+  npc.update(dt);
   burn.update(dt);
   rest.update(dt);
 
