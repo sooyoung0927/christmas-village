@@ -1,0 +1,138 @@
+/* ── 눈덩이 게임 카드 */
+.sb-card { max-width: 420px; }
+
+.sb-rules {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+}
+.sb-rules-points { font-size: 14px; opacity: 0.75; }
+
+.sb-rankings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.sb-rank-col {
+  padding: 10px 10px 8px;
+  border-radius: 14px;
+  background: #fff;
+  border: 2px solid var(--cream-border);
+}
+.sb-rank-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: normal;
+  text-align: center;
+  opacity: 0.8;
+}
+.sb-rank-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sb-rank-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 2px;
+  font-size: 15px;
+}
+.sb-rank-item.mine {
+  border-radius: 8px;
+  background: #ffe7c2;
+}
+.sb-rank-medal { width: 22px; text-align: center; }
+.sb-rank-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-rank-score { opacity: 0.85; }
+.sb-rank-empty {
+  padding: 4px 0;
+  font-size: 13px;
+  text-align: center;
+  opacity: 0.6;
+}
+.sb-rankings > .sb-rank-empty { grid-column: 1 / -1; }
+
+.sb-final {
+  margin: 0;
+  font-size: 44px;
+  text-align: center;
+  color: #e0721a;
+}
+.sb-best {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+}
+.sb-best.error { color: #c8402f; }
+
+/* ── 게임 중 HUD */
+.sb-hud {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  pointer-events: none;
+}
+.sb-hud-bar {
+  display: flex;
+  gap: 18px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  background: rgba(255, 248, 235, 0.94);
+  border: 1px solid var(--cream-border);
+  box-shadow: 0 6px 18px rgba(10, 14, 40, 0.3);
+  font-size: 22px;
+  white-space: nowrap;
+}
+.sb-hud-time.hurry { color: #d8263a; }
+
+.sb-quit {
+  position: fixed;
+  right: 12px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 15;
+}
+
+.sb-countdown {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  z-index: 16;
+  color: #fff8eb;
+  font-size: 96px;
+  text-shadow: 0 4px 0 #f39a2b, 0 10px 30px rgba(10, 14, 40, 0.6);
+  pointer-events: none;
+}
+.sb-countdown.pop { animation: sb-pop 0.5s ease-out; }
+@keyframes sb-pop {
+  from { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+.sb-popup {
+  position: fixed;
+  z-index: 14;
+  transform: translate(-50%, -50%);
+  font-size: 28px;
+  color: #fff8eb;
+  text-shadow: 0 2px 0 #5a3a22, 0 4px 12px rgba(10, 14, 40, 0.5);
+  pointer-events: none;
+  animation: sb-float 0.9s ease-out forwards;
+}
+.sb-popup.p3 { color: #ffd34d; font-size: 34px; }
+.sb-popup.p2 { color: #ffe9c4; }
+@keyframes sb-float {
+  from { opacity: 1; margin-top: 0; }
+  to { opacity: 0; margin-top: -60px; }
+}

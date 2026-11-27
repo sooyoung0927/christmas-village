@@ -14,6 +14,7 @@ import { createRenderer } from './core/renderer';
 import { globalUniforms } from './core/uniforms';
 import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
 import { openOnboarding, type OnboardingDraft } from './ui/onboarding';
+import { SnowballFeature } from './snowball/snowballFeature';
 import { UiLock } from './ui/uiLock';
 import { WishFeature } from './wish/wishFeature';
 import { createWorld } from './world/world';
@@ -110,19 +111,29 @@ if (profile) customizeBtn.classList.remove('hidden');
 else openCustomizer('create');
 
 // ── 소원 트리
-const wishes = new WishFeature({ scene, player, snowman, cam, ui, getProfile: () => profile });
+const wishes = new WishFeature({ scene, player, snowman, cam, ui, canvas: renderer.domElement, getProfile: () => profile });
+
+// ── 눈덩이 게임
+const snowball = new SnowballFeature({ booth: world.snowballBooth, player, snowman, nameTag, cam, ui, getProfile: () => profile });
 
 // ── 탭(클릭) → 바닥 레이캐스트 → 이동 목표
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 attachGestures(renderer.domElement, {
-  onDrag: (dx, dy) => cam.rotate(dx, dy),
-  onZoom: (f) => cam.zoom(f),
+  // 눈덩이 게임 중에는 조준 시점을 고정하고, 소원 걸 곳 고르기에서는 드래그가 메모 옮기기
+  onDrag: (dx, dy) => {
+    if (!snowball.isActive && !wishes.isPlacing) cam.rotate(dx, dy);
+  },
+  onZoom: (f) => {
+    if (!snowball.isActive) cam.zoom(f);
+  },
   onTap: (x, y) => {
-    if (ui.isBusy) return;
     const rect = renderer.domElement.getBoundingClientRect();
     ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, cam.camera);
+    // 게임 중이면 던지기
+    if (snowball.handleTap(raycaster)) return;
+    if (ui.isBusy) return;
     // 메모를 누르면 읽기, 아니면 바닥으로 이동
     if (wishes.handleTap(raycaster)) return;
     const hit = raycaster.intersectObjects(world.raycastTargets, false)[0];
@@ -153,6 +164,7 @@ renderer.setAnimationLoop((now) => {
   cam.update(dt, player.position);
   world.update(t, cam.camera.position, player.position);
   wishes.update(t, dt);
+  snowball.update(dt);
 
   renderer.render(scene, cam.camera);
 });

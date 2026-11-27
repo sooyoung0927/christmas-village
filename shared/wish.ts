@@ -18,6 +18,16 @@ export type WishColor = (typeof WISH_COLORS)[number];
 export const WISH_HEIGHTS = ['low', 'mid', 'high'] as const;
 export type WishHeight = (typeof WISH_HEIGHTS)[number];
 
+/** 사용자가 직접 고르는 메모 중심 높이(m) 범위. 트리 맨 아래 단 ~ 꼭대기 별 아래 */
+export const WISH_Y_MIN = 1.9;
+export const WISH_Y_MAX = 10.6;
+/** 이 높이 미만이면 low, 다음 값 미만이면 mid, 나머지 high (예전 3단계 값과 호환용) */
+export const WISH_HEIGHT_BANDS = [4.2, 7.2] as const;
+
+export function heightBand(y: number): WishHeight {
+  return y < WISH_HEIGHT_BANDS[0] ? 'low' : y < WISH_HEIGHT_BANDS[1] ? 'mid' : 'high';
+}
+
 /** 서버가 돌려주는 소원 */
 export interface Wish {
   id: number;
@@ -27,6 +37,8 @@ export interface Wish {
   height: WishHeight;
   /** 트리 중심 기준 각도 (라디안, 0 ~ 2π) */
   angle: number;
+  /** 직접 고른 메모 중심 높이. 위치 고르기 이전 소원은 null (height 단으로 배치) */
+  y: number | null;
   createdAt: number;
 }
 
@@ -35,8 +47,9 @@ export interface NewWishRequest {
   nickname: string;
   content: string;
   color: WishColor;
-  height: WishHeight;
   angle: number;
+  /** WISH_Y_MIN ~ WISH_Y_MAX */
+  y: number;
 }
 
 export type WishErrorCode = 'INVALID_REQUEST' | 'INVALID_NICKNAME' | 'INVALID_CONTENT' | 'PROFANITY_NICKNAME' | 'PROFANITY_CONTENT' | 'RATE_LIMITED';

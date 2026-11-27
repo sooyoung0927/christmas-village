@@ -26,6 +26,8 @@ export class ThirdPersonCamera {
   private targetScreenOffsetY = 0;
 
   private readonly focus = new THREE.Vector3();
+  /** 있으면 플레이어 대신 이 점을 바라본다 (소원 위치 고르기 등) */
+  private focusOverride: THREE.Vector3 | null = null;
   private initialized = false;
 
   constructor(aspect: number) {
@@ -51,6 +53,11 @@ export class ThirdPersonCamera {
     this.targetDistance = v.distance;
     this.targetFocusHeight = v.focusHeight;
     this.targetScreenOffsetY = v.screenOffsetY ?? 0;
+  }
+
+  /** 플레이어 대신 바라볼 점 (null이면 다시 플레이어) */
+  setFocusTarget(p: THREE.Vector3 | null): void {
+    this.focusOverride = p ? p.clone() : null;
   }
 
   /** 캐릭터 등 뒤 기본 시점으로 */
@@ -79,7 +86,8 @@ export class ThirdPersonCamera {
     if (this.screenOffsetY !== prev) this.applyScreenOffset();
   }
 
-  update(dt: number, target: THREE.Vector3): void {
+  update(dt: number, player: THREE.Vector3): void {
+    const target = this.focusOverride ?? player;
     const kView = 1 - Math.exp(-CAMERA_VIEW.sharpness * dt);
     this.yaw += (this.targetYaw - this.yaw) * kView;
     this.pitch += (this.targetPitch - this.pitch) * kView;

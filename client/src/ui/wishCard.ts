@@ -1,21 +1,20 @@
 import './wish.css';
-import { charLength, cleanText, WISH_COLORS, WISH_HEIGHTS, WISH_MAX, type WishColor, type WishHeight } from '../../../shared/wish';
-import { WISH_PAPER, WISH_TREE } from '../constants';
+import { charLength, cleanText, WISH_COLORS, WISH_MAX, type WishColor } from '../../../shared/wish';
+import { WISH_PAPER } from '../constants';
 
 export interface WishDraft {
   content: string;
   color: WishColor;
-  height: WishHeight;
 }
 
 export interface WishCardOptions {
   nickname: string;
-  /** 성공하면 resolve, 실패하면 사용자에게 보여줄 메시지로 reject */
-  submit(draft: WishDraft): Promise<void>;
+  /** "뒤로"로 돌아왔을 때 이어 쓰기 */
+  initial?: WishDraft;
+  /** 내용 검사를 통과하면 카드를 닫고 걸 곳 고르기로 */
+  onNext(draft: WishDraft): void;
   onCancel(): void;
 }
-
-const HEIGHT_ICONS: Record<WishHeight, string> = { low: '🌲', mid: '🪜', high: '⭐' };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -24,9 +23,9 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return e;
 }
 
-/** 소원 쓰기 카드 (내용 60자, 메모지 4색, 걸 높이). 성공하면 스스로 닫힌다. */
+/** 소원 쓰기 카드 (내용 60자, 메모지 4색). 걸 곳은 다음 단계에서 트리를 보며 고른다. */
 export function openWishCard(opts: WishCardOptions): void {
-  const draft: WishDraft = { content: '', color: WISH_COLORS[0], height: 'mid' };
+  const draft: WishDraft = opts.initial ? { ...opts.initial } : { content: '', color: WISH_COLORS[0] };
 
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card');
@@ -41,6 +40,7 @@ export function openWishCard(opts: WishCardOptions): void {
   textarea.rows = 3;
   textarea.placeholder = '어떤 소원을 빌까요?';
   textarea.maxLength = WISH_MAX * 2; // 이모지는 2칸이라 넉넉히, 실제 제한은 글자 수로
+  textarea.value = draft.content;
   const meta = el('div', 'wish-meta');
   const by = el('span', 'wish-by', `- ${opts.nickname}`);
   const counter = el('span', 'wish-counter');
@@ -98,14 +98,6 @@ export function openWishCard(opts: WishCardOptions): void {
     },
   );
 
-  makeRow(
-    '어디에 걸까요?',
-    WISH_HEIGHTS,
-    (h, b) => b.append(el('span', 'ob-option-icon', HEIGHT_ICONS[h]), el('span', 'ob-option-text', WISH_TREE.heightLabels[h])),
-    () => draft.height,
-    (h) => (draft.height = h),
-  );
-
   const error = el('p', 'ob-error');
   error.setAttribute('aria-live', 'polite');
   card.append(error);
@@ -114,7 +106,7 @@ export function openWishCard(opts: WishCardOptions): void {
   const actions = el('div', 'ob-actions');
   const cancel = el('button', 'btn btn-secondary', '취소');
   cancel.type = 'button';
-  const confirm = el('button', 'btn btn-primary', '소원 걸기');
+  const confirm = el('button', 'btn btn-primary', '걸 곳 고르기 →');
   confirm.type = 'button';
   actions.append(cancel, confirm);
   card.append(actions);
@@ -125,7 +117,7 @@ export function openWishCard(opts: WishCardOptions): void {
     opts.onCancel();
   });
 
-  confirm.addEventListener('click', async () => {
+  confirm.addEventListener('click', () => {
     const content = cleanText(textarea.value);
     const n = charLength(content);
     if (n === 0) {
@@ -137,16 +129,8 @@ export function openWishCard(opts: WishCardOptions): void {
       error.textContent = `${WISH_MAX}자까지 쓸 수 있어요`;
       return;
     }
-    confirm.disabled = cancel.disabled = true;
-    confirm.textContent = '거는 중…';
-    try {
-      await opts.submit({ ...draft, content });
-      close();
-    } catch (e) {
-      error.textContent = e instanceof Error ? e.message : String(e);
-      confirm.disabled = cancel.disabled = false;
-      confirm.textContent = '소원 걸기';
-    }
+    close();
+    opts.onNext({ ...draft, content });
   });
 
   applyColor();

@@ -1,4 +1,5 @@
 import { errorJson, json } from './http';
+import { finishSession, getRankings, startSession } from './snowball';
 import { createWish, listWishes, setWishHidden } from './wishes';
 
 export interface Env {
@@ -8,6 +9,7 @@ export interface Env {
 }
 
 const ADMIN_HIDE_RE = /^\/api\/admin\/wishes\/(\d+)\/hidden$/;
+const SNOWBALL_FINISH_RE = /^\/api\/snowball\/sessions\/([^/]+)\/finish$/;
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -20,6 +22,11 @@ export default {
         if (req.method === 'POST') return await createWish(req, env);
         return errorJson(405, 'METHOD_NOT_ALLOWED', '허용되지 않은 요청이에요');
       }
+
+      if (pathname === '/api/snowball/rankings' && req.method === 'GET') return await getRankings(req, env);
+      if (pathname === '/api/snowball/sessions' && req.method === 'POST') return await startSession(req, env);
+      const finish = SNOWBALL_FINISH_RE.exec(pathname);
+      if (finish && req.method === 'POST') return await finishSession(req, env, finish[1]);
 
       const hide = ADMIN_HIDE_RE.exec(pathname);
       if (hide && req.method === 'POST') return await setWishHidden(req, env, Number(hide[1]));

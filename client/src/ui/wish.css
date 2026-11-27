@@ -125,8 +125,12 @@
   left: 50%;
   top: max(16px, env(safe-area-inset-top));
   transform: translate(-50%, -20px);
+  width: max-content;
+  max-width: calc(100vw - 32px);
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: 22px;
+  text-align: center;
+  line-height: 1.4;
   background: rgba(255, 248, 235, 0.95);
   border: 1px solid var(--cream-border);
   color: var(--brown);
@@ -141,3 +145,14 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* ── 소원 걸 곳 고르기 */
+.wp-card { padding-top: 12px; }
+.wp-status {
+  margin: 0 0 10px;
+  font-size: 15px;
+  text-align: center;
+}
+.wp-status.error { color: #c8402f; }
+.ob-actions .btn.wp-turn { flex: 0 0 52px; padding-left: 0; padding-right: 0; }
+.btn:disabled { opacity: 0.5; cursor: default; }

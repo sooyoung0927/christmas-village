@@ -3,15 +3,17 @@ import type { Wish } from '../../../shared/wish';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
 import type { PlayerController } from '../character/playerController';
 import type { Snowman } from '../character/snowman';
-import { HANG, TREE, WISH_TREE } from '../constants';
+import { HANG, TOAST, TREE, WISH_TREE } from '../constants';
 import type { Profile } from '../profile/profile';
 import { showToast } from '../ui/toast';
 import type { UiLock } from '../ui/uiLock';
-import { openWishCard } from '../ui/wishCard';
+import { openWishCard, type WishDraft } from '../ui/wishCard';
+import { WishPlacePanel } from '../ui/wishPlacePanel';
 import { showWish } from '../ui/wishViewer';
 import { ApiError, fetchWishes, postWish } from './api';
 import { HangSequence } from './hangSequence';
 import { WishMemos } from './wishMemos';
+import { WishPlacer } from './wishPlacer';
 
 export interface WishFeatureDeps {
   scene: THREE.Scene;
@@ -19,6 +21,8 @@ export interface WishFeatureDeps {
   snowman: Snowman;
   cam: ThirdPersonCamera;
   ui: UiLock;
+  /** 걸 곳 고르기에서 포인터 입력을 받을 캔버스 */
+  canvas: HTMLElement;
   getProfile(): Profile | null;
 }
 
@@ -27,6 +31,7 @@ export class WishFeature {
   private readonly memos = new WishMemos();
   private readonly button: HTMLButtonElement;
   private sequence: HangSequence | null = null;
+  private placer: WishPlacer | null = null;
   private refreshTimer = 0;
   private loading = false;
 
@@ -69,32 +74,73 @@ export class WishFeature {
     return Math.hypot(p.x - TREE.position.x, p.z - TREE.position.z) < WISH_TREE.interactRadius;
   }
 
-  private openCard(): void {
+  /** 소원 쓰기 카드. initial은 "뒤로"로 돌아왔을 때 이어 쓰기용 */
+  private openCard(initial?: WishDraft): void {
     const profile = this.d.getProfile();
-    if (!profile || !this.d.ui.lock()) return;
+    if (!profile) return;
+    if (!initial && !this.d.ui.lock()) return;
     this.button.classList.add('hidden');
 
     openWishCard({
       nickname: profile.nickname,
+      initial,
       onCancel: () => this.d.ui.unlock(),
-      submit: async (draft) => {
-        const p = this.d.player.position;
-        try {
-          const wish = await postWish({
-            playerId: profile.playerId,
-            nickname: profile.nickname,
-            content: draft.content,
-            color: draft.color,
-            height: draft.height,
-            // 플레이어가 서 있는 쪽에 건다
-            angle: Math.atan2(p.x - TREE.position.x, p.z - TREE.position.z),
-          });
-          this.startHang(wish);
-        } catch (e) {
-          throw new Error(e instanceof ApiError ? e.message : '소원을 걸지 못했어요');
-        }
-      },
+      onNext: (draft) => this.openPlacer(draft),
     });
+  }
+
+  /** 걸 곳 고르기: 트리를 보며 미리보기 메모를 옮기고 "여기에 걸기" */
+  private openPlacer(draft: WishDraft): void {
+    const profile = this.d.getProfile()!;
+    const p = this.d.player.position;
+    // 처음엔 플레이어가 서 있는 쪽에서 시작
+    const startAngle = Math.atan2(p.x - TREE.position.x, p.z - TREE.position.z);
+
+    const panel = new WishPlacePanel({
+      onLeft: () => placer.turn(-1),
+      onRight: () => placer.turn(1),
+      onBack: () => {
+        close();
+        this.openCard(draft);
+      },
+      onConfirm: () => void submit(),
+    });
+    const placer = new WishPlacer(this.d.scene, this.memos, this.d.cam, this.d.canvas, { nickname: profile.nickname, ...draft }, startAngle, (blocked) =>
+      panel.setBlocked(blocked),
+    );
+    panel.setBlocked(placer.blocked);
+    this.placer = placer;
+
+    const close = () => {
+      placer.dispose();
+      panel.remove();
+      this.placer = null;
+    };
+
+    const submit = async () => {
+      if (placer.blocked) return;
+      panel.setBusy(true);
+      try {
+        const wish = await postWish({
+          playerId: profile.playerId,
+          nickname: profile.nickname,
+          content: draft.content,
+          color: draft.color,
+          angle: placer.angle,
+          y: placer.y,
+        });
+        close();
+        this.startHang(wish);
+      } catch (e) {
+        panel.setBusy(false);
+        panel.showError(e instanceof ApiError ? e.message : '소원을 걸지 못했어요');
+      }
+    };
+  }
+
+  /** 걸 곳 고르는 중이면 카메라 드래그를 막는다 (드래그는 메모 옮기기) */
+  get isPlacing(): boolean {
+    return this.placer !== null;
   }
 
   private startHang(wish: Wish): void {
@@ -104,12 +150,13 @@ export class WishFeature {
 
   update(t: number, dt: number): void {
     this.memos.update(t, dt);
+    this.placer?.update(dt);
 
     if (this.sequence && this.sequence.update(dt)) {
       this.sequence = null;
       this.d.cam.resetView(this.d.player.facingAngle + Math.PI);
       this.d.ui.unlock();
-      showToast('소원을 걸었어요! 🎄');
+      showToast('소원을 걸었어요! 🎄 트리에 걸린 메모를 누르면 소원을 볼 수 있어요', TOAST.longDuration);
     }
 
     const show = !this.d.ui.isBusy && !!this.d.getProfile() && this.nearTree();

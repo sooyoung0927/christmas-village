@@ -7,6 +7,7 @@ import { createLights } from './lights';
 import { createMountains } from './mountains';
 import { createPhotoZone } from './photozone/photoZone';
 import { createPines } from './pines';
+import { createSnowballBooth } from './snowballBooth/booth';
 import { createSky } from './sky';
 import { createSnow } from './snow';
 
@@ -25,15 +26,17 @@ export function createWorld(scene: THREE.Scene) {
   const pines = createPines(seed + 4);
   const tree = createChristmasTree(seed + 5);
   const photoZone = createPhotoZone();
+  const snowballBooth = createSnowballBooth();
   const snow = createSnow(seed + 6);
 
-  scene.add(sky.object, lights.object, ground.object, mountains, pines.object, tree.object, photoZone.object, snow.object);
+  scene.add(sky.object, lights.object, ground.object, mountains, pines.object, tree.object, photoZone.object, snowballBooth.object, snow.object);
 
-  for (const c of [...pines.colliders, ...tree.colliders, ...photoZone.colliders]) collision.addCollider(c);
+  for (const c of [...pines.colliders, ...tree.colliders, ...photoZone.colliders, ...snowballBooth.colliders]) collision.addCollider(c);
   for (const z of photoZone.heightZones) collision.addHeightZone(z);
 
   return {
     collision,
+    snowballBooth,
     raycastTargets: [...ground.raycastTargets, ...photoZone.raycastTargets],
     setSnowDensity: snow.setDensity,
     update(t: number, cameraPosition: THREE.Vector3, focus: THREE.Vector3) {

@@ -4,7 +4,7 @@ let el: HTMLDivElement | null = null;
 let timer = 0;
 
 /** 화면 위쪽에 잠깐 뜨는 안내 */
-export function showToast(message: string): void {
+export function showToast(message: string, duration: number = TOAST.duration): void {
   if (!el) {
     el = document.createElement('div');
     el.className = 'toast';
@@ -15,5 +15,5 @@ export function showToast(message: string): void {
   el.textContent = message;
   el.classList.add('show');
   clearTimeout(timer);
-  timer = window.setTimeout(() => el?.classList.remove('show'), TOAST.duration);
+  timer = window.setTimeout(() => el?.classList.remove('show'), duration);
 }

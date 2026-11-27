@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Wish } from '../../../shared/wish';
-import { MEMO, TREE, WISH_TREE } from '../constants';
+import { LADDER, MEMO, TREE, WISH_TREE } from '../constants';
 import { createMemoTexture } from './memoTexture';
+import { placementOnSurface } from './treeSurface';
 
 /** id → 0~1 의사난수 (모든 클라이언트에서 같은 값) */
 function hash01(id: number, salt: number): number {
@@ -15,10 +16,21 @@ export interface MemoPlacement {
   outward: THREE.Vector3;
   /** 메모를 매단 가지 끝 높이 (사다리 계산용) */
   edgeY: number;
+  /** 메모 윗부분을 트리 쪽으로 눕히는 각도 (표면에 붙인 메모) */
+  tilt: number;
 }
 
-/** 소원이 걸릴 월드 좌표. 선택한 높이에 해당하는 단의 가지 끝 아래에 매단다. */
-export function memoPlacement(wish: Pick<Wish, 'id' | 'angle' | 'height'>): MemoPlacement {
+/**
+ * 소원이 걸릴 월드 좌표.
+ * 직접 고른 소원(y 있음)은 그 자리 트리 표면에 붙이고,
+ * 예전 소원은 선택한 높이 단의 가지 끝 아래에 매단다.
+ */
+export function memoPlacement(wish: Pick<Wish, 'id' | 'angle' | 'height' | 'y'>): MemoPlacement {
+  if (wish.y !== null) {
+    const p = placementOnSurface(wish.angle, wish.y);
+    // 사다리 꼭대기가 메모 높이에 오도록
+    return { ...p, edgeY: p.position.y + LADDER.topBelowEdge };
+  }
   const choices = WISH_TREE.heightTiers[wish.height];
   const tier = TREE.tiers[choices[Math.floor(hash01(wish.id, 5) * choices.length)]];
   const y = tier.y - WISH_TREE.hangBelowEdge + (hash01(wish.id, 1) - 0.5) * 2 * WISH_TREE.jitterY;
@@ -26,7 +38,7 @@ export function memoPlacement(wish: Pick<Wish, 'id' | 'angle' | 'height'>): Memo
   const outward = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
   const r = tier.radius * WISH_TREE.edgeInset;
   const position = new THREE.Vector3(TREE.position.x + outward.x * r, y, TREE.position.z + outward.z * r);
-  return { position, outward, edgeY: tier.y };
+  return { position, outward, edgeY: tier.y, tilt: 0 };
 }
 
 interface MemoEntry {
@@ -57,13 +69,14 @@ export class WishMemos {
   /** 하나 추가. animate면 톡 튀어나오며 등장 */
   add(wish: Wish, animate: boolean): void {
     if (this.entries.has(wish.id)) return;
-    const { position, outward } = memoPlacement(wish);
+    const { position, outward, tilt } = memoPlacement(wish);
     const texture = createMemoTexture(wish);
     const material = new THREE.MeshStandardMaterial({ map: texture, emissiveMap: texture, emissive: 0xffffff, emissiveIntensity: MEMO.glow, side: THREE.DoubleSide, roughness: 0.9 });
 
     const group = new THREE.Group();
     group.position.copy(position);
     group.lookAt(position.clone().add(outward));
+    group.rotateX(-tilt);
 
     const paper = new THREE.Mesh(this.paperGeo, material);
     paper.castShadow = true;
@@ -85,6 +98,12 @@ export class WishMemos {
     e.texture.dispose();
     e.material.dispose();
     this.entries.delete(id);
+  }
+
+  /** pos 근처(minGap 안)에 이미 걸린 메모가 있는지 */
+  isCrowded(pos: THREE.Vector3, minGap: number): boolean {
+    for (const e of this.entries.values()) if (e.group.position.distanceTo(pos) < minGap) return true;
+    return false;
   }
 
   /** 레이캐스트로 탭한 메모의 소원 */

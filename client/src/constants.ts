@@ -74,6 +74,14 @@ export const COLORS = {
 
   // 이동 마커
   moveMarker: 0xffc56b,
+
+  // 눈덩이 게임 부스
+  boothWood: 0x8a5a34,
+  boothWoodDark: 0x5e3a20,
+  boothRoof: 0xc8202f,
+  /** 과녁 링 (가운데 → 바깥) */
+  targetRings: [0xd8263a, 0xfaf5ec, 0x2f8a4c] as const,
+  snowball: 0xf8fbff,
 } as const;
 
 // ─────────────────────────────────────────── 렌더링 / 화질
@@ -418,6 +426,38 @@ export const WISH_TREE = {
   refreshInterval: 90,
 };
 
+/** 소원 위치 고르기 (트리 표면에 직접 거는 메모) */
+export const WISH_PLACE = {
+  /** 원뿔 표면에서 메모 중심까지 띄우는 거리 */
+  surfaceOffset: 0.07,
+  /** 10각 원뿔 면 중심은 꼭짓점보다 안쪽이라 반지름을 살짝 줄인다 */
+  surfaceInset: 0.96,
+  /** 메모를 표면 기울기에 맞춰 눕히는 최대 각도 */
+  maxTilt: 0.6,
+  /** 윗단 밑면이 메모 중심보다 이 거리 안쪽 위에 있으면 그 가지 끝에 매단다 */
+  overhangZone: 0.9,
+  /** 다른 메모 중심과 이보다 가까우면 걸 수 없음 */
+  minGap: 0.8,
+  /** 처음 미리보기 높이 */
+  startY: 3.4,
+  /** 빈자리 찾기: 각도/높이 탐색 간격 */
+  searchAngleStep: 0.25,
+  searchYStep: 0.7,
+  previewOpacity: 0.95,
+  previewPulseSpeed: 4,
+  /** 미리보기 뒤 주황 테두리 (메모보다 이만큼 크게) */
+  frameMargin: 0.12,
+  frameColor: 0xffa53a,
+  frameBlockedColor: 0xff3a3a,
+  blockedColor: 0xff7a7a,
+  /** ◀ ▶ 한 번에 트리를 도는 각도 */
+  rotateStep: Math.PI / 6,
+  camera: { pitch: 0.12, distance: 12 },
+  /** 카메라가 바라보는 높이 = 미리보기 높이를 이 범위로 */
+  focusMin: 2.5,
+  focusMax: 8,
+};
+
 export const MEMO = {
   width: 0.9,
   height: 0.68,
@@ -466,6 +506,75 @@ export const HANG = {
   camera: { pitch: 0.28, distance: 12, focusHeight: 1.2 },
 };
 
+// ─────────────────────────────────────────── 눈덩이 게임
+/**
+ * 부스 로컬 좌표: +Z가 광장 중앙 쪽. 플레이어는 +Z 쪽 던지는 자리에서 -Z 쪽 과녁을 향해 던진다.
+ * 과녁마다 깊이(z)와 높이(y)가 달라 앞 과녁이 뒤 과녁을 가릴 수 있다.
+ */
+export const SNOWBALL_BOOTH = {
+  position: { x: 24, z: -8 },
+  /** 던지는 자리에서 이 거리 안이면 "눈덩이 게임" 버튼 표시 */
+  interactRadius: 6,
+  throwSpot: { x: 0, z: 5 },
+  /** 과녁 구역을 두르는 낮은 울타리 (앞줄 z, 좌우 x) */
+  fence: { z: 3.6, sideX: 6, height: 0.75, postSize: 0.14, postSpacing: 1.2, barHeight: 0.08 },
+  counter: { width: 3.2, height: 1.0, depth: 0.6 },
+  backWall: { width: 12, height: 5.2, depth: 0.3, z: -8.2 },
+  sign: { width: 6.4, height: 1.3, y: 6, canvasWidth: 640, canvasHeight: 130, text: '☃️ 눈덩이 던지기' },
+  post: { radius: 0.18, height: 6.6 },
+  railHalfLength: 5.2,
+  railHeight: 0.15,
+  railWidth: 0.3,
+  /** 과녁 줄: 깊이, 과녁 중심 높이, 왕복 반폭, 기본 속도(위상 rad/s), 시작 위상 */
+  targets: [
+    { z: -3.4, y: 1.1, range: 3.8, speed: 1.1, phase: 0 },
+    { z: -5.2, y: 2.4, range: 4.2, speed: 0.85, phase: 2.1 },
+    { z: -7.0, y: 3.7, range: 4.4, speed: 1.35, phase: 4.2 },
+  ],
+  /** 링 반지름 (가운데 → 바깥), SNOWBALL_RING_SCORES와 같은 순서 */
+  ringRadii: [0.2, 0.42, 0.66],
+  ringDepth: 0.08,
+  standRadius: 0.06,
+  /** 맞으면 흔들림 */
+  wobbleAmount: 0.45,
+  wobbleSpeed: 18,
+  wobbleDecay: 5,
+  /** 울타리·벽을 따라 놓는 원 충돌체 간격/반지름 */
+  blockerSpacing: 0.8,
+  blockerRadius: 0.45,
+  /** 쉬는 동안 과녁 속도 배율 */
+  idleSpeed: 0.6,
+  snowPiles: [
+    { x: -2.4, z: 4.4, r: 0.5 },
+    { x: 2.5, z: 4.3, r: 0.42 },
+  ],
+};
+
+export const SNOWBALL_GAME = {
+  /** 끝날 때 과녁 속도 배율 (시작은 1) */
+  maxSpeedMultiplier: 2.6,
+  ballRadius: 0.13,
+  gravity: 9.8,
+  /** 조준점까지 수평 속도 → 비행 시간 = 거리 / throwSpeed */
+  throwSpeed: 17,
+  minFlightTime: 0.3,
+  maxFlightTime: 1.1,
+  /** 링 판정 여유 (공 반지름 대비) */
+  hitTolerance: 0.5,
+  ballLifetime: 3,
+  poolSize: 24,
+  /** 던지는 손 위치: 플레이어 기준 오른쪽, 머리 높이 비율 */
+  handRight: 0.45,
+  handHeightRatio: 0.75,
+  splatDuration: 0.5,
+  splatScale: 3.2,
+  walkDuration: 0.6,
+  camera: { pitch: 0.2, distance: 5.2, focusHeight: 2.4 },
+  popupDuration: 900,
+};
+
 export const TOAST = {
   duration: 2600,
+  /** 안내가 긴 토스트 */
+  longDuration: 4200,
 };

@@ -1,14 +1,14 @@
 import {
   charLength,
   cleanText,
-  NICKNAME_MAX,
-  NICKNAME_MIN,
+  heightBand,
   WISH_COLORS,
-  WISH_HEIGHTS,
   WISH_MAX,
   WISH_MIN,
   WISH_RATE_LIMIT_MS,
   WISH_RENDER_LIMIT,
+  WISH_Y_MAX,
+  WISH_Y_MIN,
   type NewWishRequest,
   type Wish,
   type WishColor,
@@ -17,9 +17,9 @@ import {
 import { hasProfanity } from './filter/profanity';
 import { errorJson, json, readJson, safeEqual } from './http';
 import type { Env } from './index';
+import { checkNickname, isUuid } from './validate';
 
 const MAX_BODY_BYTES = 2048;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TWO_PI = Math.PI * 2;
 
 interface WishRow {
@@ -29,11 +29,12 @@ interface WishRow {
   color: WishColor;
   height: WishHeight;
   angle: number;
+  y: number | null;
   created_at: number;
 }
 
 function toWish(r: WishRow): Wish {
-  return { id: r.id, nickname: r.nickname, content: r.content, color: r.color, height: r.height, angle: r.angle, createdAt: r.created_at };
+  return { id: r.id, nickname: r.nickname, content: r.content, color: r.color, height: r.height, angle: r.angle, y: r.y, createdAt: r.created_at };
 }
 
 /** GET /api/wishes?limit=N — 숨기지 않은 최신 소원 */
@@ -42,7 +43,7 @@ export async function listWishes(req: Request, env: Env): Promise<Response> {
   const requested = Number(url.searchParams.get('limit') ?? WISH_RENDER_LIMIT);
   const limit = Number.isFinite(requested) ? Math.min(Math.max(Math.floor(requested), 1), WISH_RENDER_LIMIT) : WISH_RENDER_LIMIT;
   const { results } = await env.DB.prepare(
-    'SELECT id, nickname, content, color, height, angle, created_at FROM wishes WHERE hidden = 0 ORDER BY id DESC LIMIT ?1',
+    'SELECT id, nickname, content, color, height, angle, y, created_at FROM wishes WHERE hidden = 0 ORDER BY id DESC LIMIT ?1',
   )
     .bind(limit)
     .all<WishRow>();
@@ -56,26 +57,25 @@ function validate(body: unknown): Validated {
   if (!body || typeof body !== 'object') return bad('INVALID_REQUEST', '요청 형식이 올바르지 않아요');
   const b = body as Record<string, unknown>;
 
-  if (typeof b.playerId !== 'string' || !UUID_RE.test(b.playerId)) return bad('INVALID_REQUEST', '플레이어 정보가 올바르지 않아요');
+  if (!isUuid(b.playerId)) return bad('INVALID_REQUEST', '플레이어 정보가 올바르지 않아요');
   if (typeof b.color !== 'string' || !WISH_COLORS.includes(b.color as WishColor)) return bad('INVALID_REQUEST', '메모지 색이 올바르지 않아요');
-  if (typeof b.height !== 'string' || !WISH_HEIGHTS.includes(b.height as WishHeight)) return bad('INVALID_REQUEST', '높이가 올바르지 않아요');
+  if (typeof b.y !== 'number' || !Number.isFinite(b.y) || b.y < WISH_Y_MIN || b.y > WISH_Y_MAX) return bad('INVALID_REQUEST', '높이가 올바르지 않아요');
   if (typeof b.angle !== 'number' || !Number.isFinite(b.angle)) return bad('INVALID_REQUEST', '위치가 올바르지 않아요');
 
-  const nickname = typeof b.nickname === 'string' ? cleanText(b.nickname) : '';
-  const nickLen = charLength(nickname);
-  if (nickLen < NICKNAME_MIN || nickLen > NICKNAME_MAX) return bad('INVALID_NICKNAME', `닉네임은 ${NICKNAME_MIN}~${NICKNAME_MAX}자로 써 주세요`);
+  const nick = checkNickname(b.nickname);
+  if (!nick.ok) return nick;
+  const nickname = nick.nickname;
 
   const content = typeof b.content === 'string' ? cleanText(b.content) : '';
   const len = charLength(content);
   if (len < WISH_MIN || len > WISH_MAX) return bad('INVALID_CONTENT', `소원은 ${WISH_MIN}~${WISH_MAX}자로 써 주세요`);
 
-  if (hasProfanity(nickname)) return { ok: false, response: errorJson(422, 'PROFANITY_NICKNAME', '닉네임에 쓸 수 없는 말이 있어요. 꾸미기에서 바꿔 주세요') };
   if (hasProfanity(content)) return { ok: false, response: errorJson(422, 'PROFANITY_CONTENT', '고운 말로 소원을 적어 주세요') };
 
   const angle = ((b.angle % TWO_PI) + TWO_PI) % TWO_PI;
   return {
     ok: true,
-    value: { playerId: b.playerId.toLowerCase(), nickname, content, color: b.color as WishColor, height: b.height as WishHeight, angle },
+    value: { playerId: b.playerId.toLowerCase(), nickname, content, color: b.color as WishColor, angle, y: b.y },
   };
 }
 
@@ -89,12 +89,12 @@ export async function createWish(req: Request, env: Env): Promise<Response> {
 
   // "최근 1분 안에 쓴 게 없을 때만" 넣는다. 검사와 저장이 한 쿼리라 동시 요청도 하나만 성공한다.
   const inserted = await env.DB.prepare(
-    `INSERT INTO wishes (player_id, nickname, content, color, height, angle, created_at)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+    `INSERT INTO wishes (player_id, nickname, content, color, height, angle, y, created_at)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?9, ?7
      WHERE NOT EXISTS (SELECT 1 FROM wishes WHERE player_id = ?1 AND created_at > ?8)
-     RETURNING id, nickname, content, color, height, angle, created_at`,
+     RETURNING id, nickname, content, color, height, angle, y, created_at`,
   )
-    .bind(w.playerId, w.nickname, w.content, w.color, w.height, w.angle, now, now - WISH_RATE_LIMIT_MS)
+    .bind(w.playerId, w.nickname, w.content, w.color, heightBand(w.y), w.angle, now, now - WISH_RATE_LIMIT_MS, w.y)
     .first<WishRow>();
 
   if (!inserted) {
