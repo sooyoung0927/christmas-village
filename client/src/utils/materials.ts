@@ -66,3 +66,10 @@ export function paintGeometry(geo: THREE.BufferGeometry, color: number): THREE.B
   geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
   return geo;
 }
+
+/** root 아래 메시를 "카메라를 가리는 물체" 레이어에도 올린다 (화면 렌더 레이어 0은 그대로) */
+export function markOccluders(root: THREE.Object3D, layer: number): void {
+  root.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) o.layers.enable(layer);
+  });
+}

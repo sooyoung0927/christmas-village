@@ -14,7 +14,7 @@
   resize: none;
   border: none;
   background: transparent;
-  color: var(--brown);
+  color: var(--paper-ink);
   font: inherit;
   font-size: 17px;
   line-height: 1.45;
@@ -58,7 +58,7 @@
   padding: 26px 22px 18px;
   border-radius: 16px;
   background: var(--paper);
-  color: var(--brown);
+  color: var(--paper-ink);
   box-shadow: 0 14px 40px rgba(10, 14, 40, 0.45);
   transform: rotate(-1.5deg);
 }
@@ -102,13 +102,13 @@
   bottom: 64px;
   transform: translateX(-50%);
   padding: 12px 22px;
-  border: none;
+  border: 1.5px solid rgba(255, 236, 190, 0.8);
   border-radius: 999px;
-  background: var(--orange-grad);
-  color: #4a2a10;
+  background: var(--primary-grad);
+  color: var(--primary-text);
   font: inherit;
   font-size: 17px;
-  box-shadow: 0 6px 18px rgba(243, 154, 43, 0.45);
+  box-shadow: var(--primary-glow), 0 0 26px rgba(255, 180, 70, 0.35);
   cursor: pointer;
   z-index: 10;
   animation: action-pop 0.25s ease-out;
@@ -131,9 +131,10 @@
   border-radius: 22px;
   text-align: center;
   line-height: 1.4;
-  background: rgba(255, 248, 235, 0.95);
-  border: 1px solid var(--cream-border);
-  color: var(--brown);
+  background: var(--glass-bg);
+  border: 1.5px solid var(--line);
+  color: var(--text);
+  backdrop-filter: blur(6px);
   font-size: 15px;
   box-shadow: 0 6px 18px rgba(10, 14, 40, 0.3);
   opacity: 0;
@@ -153,6 +154,6 @@
   font-size: 15px;
   text-align: center;
 }
-.wp-status.error { color: #c8402f; }
+.wp-status.error { color: var(--danger); }
 .ob-actions .btn.wp-turn { flex: 0 0 52px; padding-left: 0; padding-right: 0; }
 .btn:disabled { opacity: 0.5; cursor: default; }

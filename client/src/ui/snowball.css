@@ -18,8 +18,8 @@
 .sb-rank-col {
   padding: 10px 10px 8px;
   border-radius: 14px;
-  background: #fff;
-  border: 2px solid var(--cream-border);
+  background: var(--field-bg);
+  border: 1.5px solid var(--line-soft);
 }
 .sb-rank-title {
   margin: 0 0 6px;
@@ -42,7 +42,8 @@
 }
 .sb-rank-item.mine {
   border-radius: 8px;
-  background: #ffe7c2;
+  background: var(--field-active);
+  color: var(--gold);
 }
 .sb-rank-medal { width: 22px; text-align: center; }
 .sb-rank-name {
@@ -65,14 +66,16 @@
   margin: 0;
   font-size: 44px;
   text-align: center;
-  color: #e0721a;
+  color: var(--gold);
+  font-family: var(--font-title);
+  text-shadow: 0 0 18px rgba(255, 190, 90, 0.5);
 }
 .sb-best {
   margin: 0;
   font-size: 15px;
   text-align: center;
 }
-.sb-best.error { color: #c8402f; }
+.sb-best.error { color: var(--danger); }
 
 /* ── 게임 중 HUD */
 .sb-hud {
@@ -88,13 +91,15 @@
   gap: 18px;
   padding: 8px 22px;
   border-radius: 999px;
-  background: rgba(255, 248, 235, 0.94);
-  border: 1px solid var(--cream-border);
+  background: var(--glass-bg);
+  border: 1.5px solid var(--line);
+  color: var(--text);
+  backdrop-filter: blur(6px);
   box-shadow: 0 6px 18px rgba(10, 14, 40, 0.3);
   font-size: 22px;
   white-space: nowrap;
 }
-.sb-hud-time.hurry { color: #d8263a; }
+.sb-hud-time.hurry { color: #ff7a7a; }
 
 .sb-quit {
   position: fixed;

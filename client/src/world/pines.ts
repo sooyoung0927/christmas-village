@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { COLORS, PHOTO_ZONE, PINES, WORLD } from '../constants';
+import { COLORS, PHOTO_STUDIO, PINES, WORLD } from '../constants';
 import type { CircleCollider } from '../core/collision';
 import { paintGeometry } from '../utils/materials';
 import { createRng, range } from '../utils/random';
@@ -53,7 +53,7 @@ export function createPines(seed: number) {
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
-  const zone = PHOTO_ZONE.position;
+  const zone = PHOTO_STUDIO.position;
   let placed = 0;
   let guard = 0;
 
@@ -63,7 +63,7 @@ export function createPines(seed: number) {
     const r = range(rng, PINES.innerRadius, PINES.outerRadius);
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (Math.hypot(x - zone.x, z - zone.z) < PINES.photoZoneClearance) continue;
+    if (Math.hypot(x - zone.x, z - zone.z) < PINES.studioClearance) continue;
 
     const s = range(rng, PINES.scaleMin, PINES.scaleMax);
     q.setFromAxisAngle(up, rng() * Math.PI * 2);

@@ -6,11 +6,15 @@
     <title>크리스마스 마을</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Jua&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="app"></div>
-    <div class="hud-top"><button id="btn-customize" class="hud-btn hidden" type="button">🎨 꾸미기</button></div>
+    <div class="hud-top">
+      <button id="btn-music" class="hud-btn" type="button" aria-label="배경음악 설정">🎵</button>
+      <button id="btn-map" class="hud-btn hidden" type="button">🗺️ 지도</button>
+      <button id="btn-customize" class="hud-btn hidden" type="button">🎨 꾸미기</button>
+    </div>
     <div id="hud" class="hint">WASD·방향키 이동 · 클릭 이동 · Space 점프 · 드래그 회전 · 휠 줌</div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -4,16 +4,19 @@
 // ─────────────────────────────────────────── 색상
 export const COLORS = {
   // 하늘/안개
-  skyTop: 0x040824,
-  skyMid: 0x101a52,
-  skyHorizon: 0x3c4c94,
-  fog: 0x34428a,
+  skyTop: 0x050a26,
+  skyMid: 0x1c2462,
+  skyHorizon: 0x6a4f8e,
+  /** 지평선 바로 위 노을빛 */
+  skyGlow: 0xe39a86,
+  fog: 0x3b3772,
   star: 0xfff6e0,
-  snowflake: 0xf2f6ff,
+  /** 눈송이: 불빛 번짐 대상이 되지 않게 살짝 어둡게 */
+  snowflake: 0xc9d2ee,
 
   // 지형
-  ground: 0xc9d4f4,
-  plaza: 0xb9c5ec,
+  ground: 0xc6cdec,
+  plaza: 0xcfc6e0,
   snowbank: 0xeef3ff,
   mountainFar: 0x2a3474,
   mountainNear: 0x34408a,
@@ -23,38 +26,20 @@ export const COLORS = {
   pine: 0x1d5a3c,
   pineSnow: 0xe8f0ff,
   trunk: 0x5b3a24,
-  treeGreen: 0x1f6b3f,
-  treeGreenDark: 0x175530,
+  treeGreen: 0x175a36,
+  treeGreenDark: 0x0f3d24,
   treeStar: 0xffd34d,
-  treeLights: [0xff4d4d, 0xffd34d, 0x4dc3ff, 0x7dff7a, 0xff8ad8, 0xfff4d6],
-  ornaments: [0xd8263a, 0xf2b630, 0x3a78d8],
+  /** 따뜻한 전구색 위주 (가끔 빨강) */
+  treeLights: [0xffd27a, 0xffe7b0, 0xffc45e, 0xfff1d0, 0xff8a5a],
+  ornaments: [0xc8202f, 0xe8b84a, 0x9a1830, 0xf3d9a0],
+  garland: 0xe8b84a,
 
-  // 포토존
-  stageTop: 0xb3192b,
-  stageRim: 0x6b3b22,
-  poleRed: 0xd8263a,
-  poleWhite: 0xfaf5ec,
-  archGreen: 0x1d5a34,
-  archBulbs: [0xfff4d6, 0xffc0c8],
-  signRed: 0x8c1020,
-  signGold: 0xe8b84a,
-
-  // 산타
+  // 공용 장식 (산타모자, 볼, 트리 화분, 금테)
+  treePot: 0xb3192b,
   santaRed: 0xc8202f,
   fur: 0xfaf7f0,
-  skin: 0xf5cfb0,
-  santaNose: 0xf0a090,
-  black: 0x1c1c1c,
   gold: 0xe8b84a,
   cheek: 0xff9aa8,
-
-  // 루돌프
-  deerBrown: 0x7a4a2a,
-  deerDark: 0x4a2c18,
-  deerCream: 0xf0dcc0,
-  antler: 0xc9a77a,
-  rudolphNose: 0xff2233,
-  scarfGreen: 0x2f7a3c,
 
   // 선물
   gifts: [0xd8263a, 0x2f5fb8, 0x2f8a4c, 0xf2b630],
@@ -93,15 +78,37 @@ export interface QualityPreset {
   shadows: boolean;
   /** 눈 파티클 중 실제로 그릴 비율(0~1) */
   snowFraction: number;
+  /** 불빛 번짐 후처리 */
+  bloom: boolean;
 }
 
 export const QUALITY = {
   storageKey: 'cv.quality',
   defaultLevel: 'high' as QualityLevel,
   presets: {
-    high: { maxPixelRatio: 2, shadows: true, snowFraction: 1 },
-    low: { maxPixelRatio: 1, shadows: false, snowFraction: 0.45 },
+    high: { maxPixelRatio: 2, shadows: true, snowFraction: 1, bloom: true },
+    low: { maxPixelRatio: 1, shadows: false, snowFraction: 0.45, bloom: false },
   } satisfies Record<QualityLevel, QualityPreset>,
+};
+
+/** 화면 후처리 (불빛 번짐 → 비네트 → ACES 톤매핑) */
+export const POSTFX = {
+  exposure: 1.0,
+  bloomStrength: 0.7,
+  bloomRadius: 0.45,
+  /** 이보다 밝은 것만 번진다. 조명 받은 눈·눈송이는 넘지 않고, 발광 전구·창문(GLOW > 1)만 넘도록 */
+  bloomThreshold: 1.45,
+  vignetteOffset: 1.0,
+  vignetteDarkness: 1.15,
+};
+
+/** 빛나야 하는 것의 밝기 배율 (1 초과 = 번짐 대상) */
+export const GLOW = {
+  bulb: 3.6,
+  window: 2.5,
+  lantern: 3.6,
+  stallInside: 2.0,
+  star: 4.0,
 };
 
 export const RENDER = {
@@ -114,19 +121,19 @@ export const RENDER = {
 
 // ─────────────────────────────────────────── 조명
 export const LIGHTS = {
-  hemiSky: 0x9fb0ff,
-  hemiGround: 0x3a3f72,
-  hemiIntensity: 1.05,
-  moonColor: 0xcdd8ff,
-  moonIntensity: 1.3,
+  hemiSky: 0x8f9cf0,
+  hemiGround: 0x6a4a52,
+  hemiIntensity: 0.62,
+  moonColor: 0xb9c6ff,
+  moonIntensity: 0.75,
   /** 플레이어 기준 달빛 방향 오프셋 */
   moonOffset: [25, 40, 18] as const,
   shadowMapSize: 2048,
   shadowExtent: 32,
   shadowBias: -0.0005,
-  treeGlowColor: 0xffb060,
-  treeGlowIntensity: 60,
-  treeGlowDistance: 32,
+  treeGlowColor: 0xffb45a,
+  treeGlowIntensity: 55,
+  treeGlowDistance: 30,
   treeGlowDecay: 1.4,
   treeGlowHeight: 5,
   stageLightColor: 0xffd6a8,
@@ -139,8 +146,8 @@ export const LIGHTS = {
 export const WORLD = {
   seed: 20261201,
   groundRadius: 400,
-  /** 플레이어가 걸어다닐 수 있는 반경 */
-  walkRadius: 44,
+  /** 플레이어가 걸어다닐 수 있는 반경 (바깥은 집들이 둘러싼다) */
+  walkRadius: 40,
   plazaRadius: 14,
   playerSpawn: { x: 0, z: 22 },
 };
@@ -169,11 +176,11 @@ export const SNOW = {
 };
 
 export const SNOWBANKS = {
-  count: 60,
-  ringRadius: 48,
-  ringJitter: 4,
-  sizeMin: 1.2,
-  sizeMax: 3.2,
+  count: 70,
+  ringRadius: 41.5,
+  ringJitter: 0.8,
+  sizeMin: 0.9,
+  sizeMax: 2.0,
 };
 
 export const MOUNTAINS = {
@@ -184,9 +191,10 @@ export const MOUNTAINS = {
 };
 
 export const PINES = {
-  count: 170,
-  innerRadius: 52,
-  outerRadius: 140,
+  count: 150,
+  /** 집들 뒤쪽 멀리만 */
+  innerRadius: 64,
+  outerRadius: 150,
   scaleMin: 1.4,
   scaleMax: 3.2,
   colliderRadius: 0.9,
@@ -199,8 +207,8 @@ export const PINES = {
     { radius: 1.1, height: 1.8, y: 3.5 },
   ],
   snowCapHeight: 0.75,
-  /** 포토존 주변에서는 나무를 심지 않는다 */
-  photoZoneClearance: 16,
+  /** 인생사진관 주변에서는 나무를 심지 않는다 */
+  studioClearance: 14,
 };
 
 // ─────────────────────────────────────────── 중앙 트리
@@ -222,53 +230,77 @@ export const TREE = {
   starDepth: 0.25,
   starY: 12.2,
   starSpin: 0.6,
-  lightRadius: 0.13,
+  /** 별 뒤 빛무리 크기 */
+  starHalo: 3.2,
+  /** 보이는 단의 둘레 분할 (가지 끝 들쭉날쭉). 소원 위치 계산용 TREE.radialSegments와는 별개 */
+  tierSegments: 22,
+  /** 가지 끝 사이 홈: 반지름을 이만큼 줄이고 위로 올린다 (단 높이 비율) */
+  notchInset: 0.8,
+  notchLift: 0.12,
+  lightRadius: 0.075,
   /** 단 반경 1m당 전구 개수 */
-  lightsPerRadius: 9,
+  lightsPerRadius: 30,
   lightTwinkleSpeedMin: 1.5,
   lightTwinkleSpeedMax: 4,
-  ornamentRadius: 0.26,
-  ornamentsPerRadius: 3,
+  ornamentRadius: 0.17,
+  ornamentsPerRadius: 4,
+  /** 금색 장식줄: 아래→위로 감는 바퀴 수 */
+  garlandTurns: 5.5,
+  garlandRadius: 0.05,
   colliderRadius: 4.0,
   giftCount: 7,
 };
 
-// ─────────────────────────────────────────── 포토존
-export const PHOTO_ZONE = {
+// ─────────────────────────────────────────── 인생사진관 (포토 스튜디오 건물)
+/**
+ * 로컬 좌표: +Z가 광장 중앙(정면). 앞벽 z=0, 뒷벽 z=-depth, 가운데 x=0.
+ * 정면에 네온 간판 + 줄무늬 차양 + 큰 출입구, 안에는 사진 기기(키오스크)와 촬영 배경.
+ */
+export const PHOTO_STUDIO = {
   position: { x: -24, z: -8 },
-  stageRadius: 6.5,
-  stageHeight: 0.45,
-  rimRadius: 6.9,
-  rimHeight: 0.22,
-  radialSegments: 40,
-  arch: {
-    z: -3.4,
-    halfWidth: 5.2,
-    poleRadius: 0.3,
-    stripeHeight: 0.5,
-    stripeCount: 12,
-    tubeRadius: 0.3,
-    /** 아치 곡선 세로 납작함 */
-    arcScaleY: 0.45,
-    bulbCount: 14,
-    bulbRadius: 0.16,
-    signWidth: 5.4,
-    signHeight: 1.35,
-    signDepth: 0.25,
-  },
-  santa: { x: -2.2, z: -1.4, rotY: 0.25, colliderRadius: 1.3 },
-  reindeer: { x: 2.7, z: -1.2, rotY: -0.35, colliderRadius: 1.5 },
-  gifts: [
-    { x: -4.4, z: 0.6, size: 0.8 },
-    { x: -3.6, z: 1.6, size: 0.6 },
-    { x: 4.6, z: 1.2, size: 0.7 },
+  width: 9,
+  depth: 7.5,
+  wallHeight: 4.2,
+  wallThickness: 0.25,
+  door: { halfWidth: 2.6, height: 3.1 },
+  roof: { overhang: 0.45, rise: 2.1, thickness: 0.22, snow: 0.16 },
+  timber: 0.16,
+  sign: { width: 6.8, height: 1.75, depth: 0.3, y: 5.0, canvasWidth: 1024, canvasHeight: 264, title: '인생사진관', subtitle: 'SELF STUDIO' },
+  awning: { width: 6.4, depth: 1.5, drop: 0.55, y: 3.55, valance: 0.3, stripes: 12 },
+  window: { width: 1.0, height: 1.25, y: 1.55 },
+  kiosk: { x: -1.95, z: -1.75, width: 0.85, height: 1.85, depth: 0.7 },
+  /** 지도·초대 링크로 도착하는 곳: 출입구 앞 (정면에서 이만큼 밖) */
+  entranceOut: 3.4,
+  /** 기기에서 이 거리 안이면 "인생사진 찍기" 버튼, 이 거리 안에서 탭하면 바로 시작 */
+  interactRadius: 3.4,
+  tapRadius: 14,
+  photoSpot: { x: 0.2, z: -4.9 },
+  backdrop: { width: 6.4, height: 3.7, inset: 0.06 },
+  ringLights: [
+    { x: -2.0, z: -5.7 },
+    { x: 2.4, z: -5.7 },
   ],
   flankPines: [
-    { x: -8.6, z: -1.5, scale: 1.8 },
-    { x: 8.6, z: -1.5, scale: 1.8 },
+    { x: -5.6, z: 0.9, scale: 1.1 },
+    { x: 5.6, z: 0.9, scale: 1.1 },
   ],
-  waveSpeed: 4,
-  waveAmplitude: 0.35,
+  blockerSpacing: 0.7,
+  blockerRadius: 0.35,
+  colors: {
+    plaster: 0xf3e3c8,
+    timber: 0x4e3122,
+    roof: 0x6e2f28,
+    interior: 0xf7bccb,
+    floorA: '#fbd6de',
+    floorB: '#f2b2c1',
+    backdrop: 0x1f4a47,
+    kioskBody: 0xfdf6ee,
+    kioskTrim: 0xf06a8a,
+    windowGlow: 0xffc875,
+    ringLight: 0xfff1e0,
+    signLight: 0xff9ad8,
+    roomLight: 0xffd2dc,
+  },
 };
 
 // ─────────────────────────────────────────── 플레이어(눈사람)
@@ -288,6 +320,27 @@ export const SNOWMAN = {
   walkBob: 0.06,
   walkTilt: 0.09,
   airStretch: 0.06,
+  /** 팔이 세로축에서 바깥으로 벌어진 기본 각도 */
+  armRest: 1.0,
+};
+
+/** 포토존 포즈. 팔 각도는 세로축에서 바깥으로 벌린 각 (작을수록 위, 음수면 머리 위로 모음) */
+export const SNOWMAN_POSE = {
+  armRest: 1.0,
+  waveArm: 0.2,
+  waveAmount: 0.35,
+  waveSpeed: 9,
+  waveTilt: 0.08,
+  cheerArm: 0.3,
+  cheerSpeed: 6,
+  cheerHop: 0.15,
+  heartArm: -0.45,
+  heartTilt: 0.2,
+  heartSpeed: 2,
+  heartSway: 0.05,
+  jumpArm: 0.35,
+  jumpSpeed: 4,
+  jumpHeight: 0.75,
 };
 
 export const PLAYER = {
@@ -316,6 +369,13 @@ export const CAMERA = {
   followSharpness: 10,
   zoomSharpness: 10,
   minHeightAboveGround: 0.4,
+  /** 건물에 가리면 그 앞으로 당겨 오는데, 벽에서 이만큼 띄운다 */
+  occlusionPadding: 0.3,
+  occlusionMinDistance: 0.8,
+  /** 가림이 풀리면 이 속도로 원래 거리로 돌아간다 */
+  occlusionReleaseSharpness: 4,
+  /** 카메라를 가리는 물체만 이 레이어에 올린다 (눈송이·스프라이트 등은 검사 안 함) */
+  occluderLayer: 1,
 };
 
 export const INPUT = {
@@ -396,9 +456,9 @@ export const NAME_TAG = {
   worldHeight: 0.34,
   /** 머리 꼭대기 위 간격 */
   offset: 0.4,
-  background: 'rgba(255, 248, 235, 0.92)',
-  border: '#f3e2c4',
-  text: '#5a3a22',
+  background: 'rgba(30, 26, 58, 0.88)',
+  border: '#f0c77e',
+  text: '#fbefd9',
 };
 
 // ─────────────────────────────────────────── 소원 트리
@@ -571,6 +631,259 @@ export const SNOWBALL_GAME = {
   walkDuration: 0.6,
   camera: { pitch: 0.2, distance: 5.2, focusHeight: 2.4 },
   popupDuration: 900,
+};
+
+// ─────────────────────────────────────────── 미끄럼틀
+/**
+ * 부스와 같은 로컬 좌표: +Z가 광장 중앙 쪽. 계단은 +Z 방향으로 내려오고,
+ * 미끄럼판은 탑을 감아 돌며 내려온다. 각도 θ: (sinθ, cosθ) 방향, θ=0 이 계단 쪽.
+ */
+export const SLIDE = {
+  position: { x: 0, z: -30 },
+  towerHeight: 5.2,
+  platformRadius: 1.6,
+  platformThickness: 0.35,
+  postRadius: 0.17,
+  postCount: 6,
+  railHeight: 0.7,
+  railPostCount: 14,
+  /** 계단: 탑 가장자리(z=platformRadius)부터 이 길이만큼 +Z로 내려온다 */
+  stairs: { width: 1.3, length: 5.2, steps: 13, stepDepth: 0.42 },
+  spiral: {
+    startAngle: 0.6,
+    /** 회전 수 (계단과 겹치지 않을 만큼) */
+    turns: 0.68,
+    /** 탑 가장자리에서 시작해 이 반지름까지 벌어진다 */
+    innerRadius: 1.95,
+    radius: 3.2,
+    /** 처음 이 비율 동안 반지름이 벌어진다 */
+    flare: 0.18,
+    startDrop: 0.15,
+    endY: 0.6,
+  },
+  runout: { length: 3.4, endY: 0.14 },
+  samples: 160,
+  trough: { radius: 0.55, segments: 12, rim: 0.06 },
+  supportRadius: 0.1,
+  supportSpacing: 1.6,
+  /** 이 높이보다 낮게 지나는 곳만 충돌체를 둔다 (높은 곳은 밑으로 지나갈 수 있게) */
+  lowColliderY: 1.6,
+  colliderRadius: 0.6,
+  /** 계단 아래쪽에서 이 거리 안이면 "미끄럼틀 타기" 버튼 */
+  interactRadius: 3.4,
+  colors: {
+    tower: 0x8a5a34,
+    platform: 0xeef3ff,
+    slide: 0x7fc8ff,
+    slideRim: 0xd8263a,
+    stairs: 0xa8744a,
+    rail: 0xd8263a,
+  },
+};
+
+export const SLIDE_RIDE = {
+  walkSpeed: 3.2,
+  climbSpeed: 2.4,
+  sitPause: 0.45,
+  startSpeed: 2.5,
+  /** 기울기에 비례한 가속 (중력 비슷하게) */
+  gravity: 9,
+  friction: 0.6,
+  maxSpeed: 10,
+  /** 미끄럼판 바닥보다 이만큼 위 (몸이 파묻히지 않게) */
+  seatHeight: 0.05,
+  /** 끝에서 튀어나와 착지 */
+  exitHop: 0.45,
+  exitDistance: 1.2,
+  exitDuration: 0.45,
+  camera: { pitch: 0.35, distance: 11, focusHeight: 1.2 },
+};
+
+// ─────────────────────────────────────────── 사진 찍기
+export const PHOTO = {
+  /** 스튜디오 안, 출입구 쪽에서 배경판을 향해 */
+  camera: { pitch: 0.05, distance: 4.2, focusHeight: 1.65 },
+  /** 포즈 고르는 동안 아래 패널에 가리지 않게 눈사람을 화면 위로 (찰칵 누르면 가운데로) */
+  posingScreenOffset: 0.2,
+  countdown: 3,
+  flashMs: 450,
+  /** 점프 포즈는 가장 높이 뜬 순간에 찍는다 (sin(t·jumpSpeed) = 1) */
+  jumpApexTime: Math.PI / 8,
+  polaroid: {
+    width: 1000,
+    border: 50,
+    bottom: 230,
+    paper: '#fffdf7',
+    title: 'Merry Christmas! 🎄',
+    titleSize: 60,
+    metaSize: 34,
+    titleColor: '#5a3a22',
+    metaColor: '#9a7a5a',
+    maxPhotoPixels: 1024,
+  },
+  fileName: 'christmas-village',
+};
+
+/** 촬영 배경판에 눈으로 쓰는 글씨 (스튜디오 로컬, 배경판 바로 앞) */
+export const SNOW_TEXT = {
+  maxChars: 12,
+  /** 배경판 앞면에서 띄우는 거리 */
+  z: 0.12,
+  /** 바닥에서 글씨 가운데까지 */
+  y: 2.75,
+  width: 4.6,
+  height: 1.25,
+  canvasWidth: 1024,
+  canvasHeight: 268,
+  fontSize: 200,
+  /** 이 픽셀 간격으로 글자 모양을 눈송이로 샘플링 */
+  sampleStep: 5,
+  pointSize: 0.075,
+  fallHeight: 2.2,
+  /** 왼쪽 글자부터 차례로 내려앉는다 */
+  sweepTime: 1.0,
+  fallTime: 0.9,
+  jitter: 0.25,
+};
+
+/** 하트 포즈 때 머리 위에 떠오르는 하트 */
+export const HEART_FX = {
+  count: 3,
+  size: 0.42,
+  spread: 0.55,
+  rise: 0.35,
+  bobSpeed: 3,
+  above: 0.25,
+};
+
+// ─────────────────────────────────────────── 크리스마스 마켓 마을
+/** 광장을 빙 둘러싼 반목조 집들. 정면(박공)이 광장 중앙을 본다. */
+export const VILLAGE = {
+  seed: 7,
+  /** 집 정면이 놓이는 반지름 */
+  frontRadius: 43.5,
+  /** 집 사이 간격 (호 길이, m) */
+  gap: 0.6,
+  widthMin: 5.2,
+  widthMax: 7.6,
+  depthMin: 6,
+  depthMax: 8,
+  floorsMin: 2,
+  floorsMax: 4,
+  floorHeight: 2.6,
+  roofPitch: 0.95,
+  roofOverhang: 0.35,
+  timber: 0.14,
+  windowW: 0.85,
+  windowH: 1.15,
+  /** 창문에 불이 켜져 있을 확률 */
+  litChance: 0.78,
+  chimneyChance: 0.6,
+  /** 집이 없는 방향 (광장 출입로처럼 보이게): 라디안 각도 ± 반폭 */
+  gaps: [{ angle: Math.PI / 2, half: 0.12 }],
+  walls: [0xf3e3c8, 0xe9c9a8, 0xd98c78, 0xc9d6e3, 0xf0d58a, 0xb86a54, 0xe7d3e6],
+  timberColor: 0x4a2e20,
+  roofColors: [0x6e2f28, 0x4a3a52, 0x5a3426, 0x3e4660],
+  windowLit: 0xffbf62,
+  windowDark: 0x1d2140,
+  frameColor: 0xf6efe2,
+  doorColor: 0x5a2a20,
+  /** 처마 따라 전구줄 */
+  eaveBulbSpacing: 0.55,
+};
+
+/** 광장의 작은 나무 노점 (글뤼바인, 군밤 등) */
+export const MARKET = {
+  radius: 16.5,
+  /** 노점이 서는 방향(라디안, x=cos, z=sin). 소원 트리 앞 길·각 구역 방향은 비운다 */
+  angles: [0.62, 1.05, 2.1, 2.52, -0.55, -2.6],
+  signs: ['🍷 글뤼바인', '🌰 군밤', '🍪 진저브레드', '☕ 핫초코', '🎁 오너먼트', '🥨 프레첼'],
+  width: 3.0,
+  depth: 2.1,
+  height: 2.3,
+  counterHeight: 1.05,
+  roofRise: 0.9,
+  roofOverhang: 0.35,
+  woodColors: [0x9a6238, 0xa8703e, 0x8a5430],
+  roofColor: 0x5a2e24,
+  awningColors: ['#c8303a', '#2f7a46'],
+  insideColor: 0xffb45a,
+  lightIntensity: 7,
+  lightDistance: 9,
+  colliderRadius: 1.8,
+  /** 뒷면 창문·화환 (뒤에서 봐도 따뜻하게) */
+  backWindow: { width: 1.2, height: 0.7, y: 1.45 },
+  wreathRadius: 0.32,
+};
+
+/** 광장 곳곳의 전구 두른 작은 전나무 */
+export const MINI_TREES = {
+  radius: 10.5,
+  angles: [0.3, 1.1, 2.04, 2.84, -1.05, -2.09],
+  scale: 0.62,
+  bulbs: 46,
+  colliderRadius: 0.9,
+};
+
+/** 광장 가로등: 둥글게 서 있고, 등끼리 전구줄로 잇는다 */
+export const LAMPS = {
+  radius: 21,
+  count: 10,
+  /** 이 방향(라디안) 근처는 비운다: 광장 입구, 인생사진관·눈덩이 부스·미끄럼틀 앞 */
+  skip: [Math.PI / 2, Math.PI + 0.32, -0.32, -Math.PI / 2],
+  poleHeight: 4.0,
+  poleRadius: 0.07,
+  headSize: 0.32,
+  color: 0x24201c,
+  lanternColor: 0xffc067,
+  colliderRadius: 0.35,
+};
+
+/** 늘어진 전구줄 */
+export const STRING_LIGHTS = {
+  bulbRadius: 0.06,
+  spacing: 0.5,
+  /** 줄 길이 대비 처지는 정도 */
+  sag: 0.12,
+  colors: [0xffd27a, 0xffe9b8, 0xffbf5a, 0xfff2d6],
+  wireColor: 0x1a1512,
+  twinkleSpeed: 2.2,
+};
+
+/** 바닥에 번지는 따뜻한 빛 웅덩이 (실제 조명 대신 그린 원) */
+export const LIGHT_POOL = {
+  color: 0xffa94d,
+  lampRadius: 4.2,
+  lampStrength: 0.55,
+  stallRadius: 4.5,
+  stallStrength: 0.5,
+  treeRadius: 13,
+  treeStrength: 0.45,
+};
+
+// ─────────────────────────────────────────── 지도
+export const MAP = {
+  /** 항공샷 카메라 높이 */
+  height: 150,
+  /** 지도에 담을 반경 (걸을 수 있는 곳 + 둘레 집들) */
+  radius: 46,
+};
+
+// ─────────────────────────────────────────── 배경음악
+export const MUSIC = {
+  storageKey: 'cv.music',
+  defaults: { enabled: true, instrument: 'musicBox' as const, volume: 0.5 },
+  /** 볼륨 1일 때 전체 게인 (볼륨은 제곱해서 귀에 자연스럽게) */
+  masterGain: 0.32,
+  melodyGain: 0.5,
+  bassGain: 0.22,
+  /** 곡 사이 쉬는 시간(초) */
+  gapSeconds: 2.5,
+  /** 스케줄러: 이만큼 앞서 예약, 이 간격으로 확인 */
+  lookahead: 0.25,
+  tickMs: 60,
+  /** 은은한 울림 (딜레이 + 피드백) */
+  echo: { delay: 0.27, feedback: 0.28, wet: 0.22, lowpass: 2200 },
 };
 
 export const TOAST = {

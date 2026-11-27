@@ -53,45 +53,47 @@
   gap: 2px;
   min-height: 64px;
   padding: 6px 4px;
-  border: 2px solid var(--cream-border);
+  border: 1.5px solid var(--line-soft);
   border-radius: 14px;
-  background: #fff;
-  color: var(--brown);
+  background: var(--field-bg);
+  color: var(--text);
   font: inherit;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s, transform 0.1s;
 }
 .ob-option:active { transform: scale(0.96); }
+.ob-option:hover { border-color: var(--line); }
 .ob-option[aria-pressed='true'] {
-  border-color: #f3a13a;
-  background: #fff1dc;
-  box-shadow: 0 0 0 3px rgba(243, 161, 58, 0.18);
+  border-color: var(--gold);
+  background: var(--field-active);
+  box-shadow: 0 0 0 3px rgba(240, 199, 126, 0.15), 0 0 14px rgba(255, 190, 90, 0.25);
 }
 
 .ob-option-icon { font-size: 24px; line-height: 1.1; }
 .ob-option-text { font-size: 14px; }
 
 .ob-tier-svg { width: 30px; height: 32px; }
-.ob-tier-svg circle { fill: #fff; stroke: var(--brown); stroke-width: 1.6; }
-.ob-option[aria-pressed='true'] .ob-tier-svg circle { fill: #fff8eb; }
+.ob-tier-svg circle { fill: #f5f8ff; stroke: rgba(240, 199, 126, 0.7); stroke-width: 1.6; }
+.ob-option[aria-pressed='true'] .ob-tier-svg circle { fill: #fffaf0; stroke: var(--gold); }
 
 .ob-input {
   width: 100%;
   padding: 11px 14px;
-  border: 2px solid var(--cream-border);
+  border: 1.5px solid var(--line);
   border-radius: 14px;
-  background: #fff;
-  color: var(--brown);
+  background: var(--field-bg);
+  color: var(--text);
   font: inherit;
   font-size: 16px; /* iOS 자동 확대 방지 */
   outline: none;
 }
-.ob-input:focus { border-color: #f3a13a; }
+.ob-input::placeholder { color: var(--text-dim); }
+.ob-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(240, 199, 126, 0.15); }
 
 .ob-error {
   min-height: 18px;
   margin: 4px 2px 0;
-  color: #c8402f;
+  color: var(--danger);
   font-size: 13px;
 }
 

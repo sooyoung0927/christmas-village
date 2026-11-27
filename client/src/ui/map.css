@@ -1,0 +1,90 @@
+/* ── 지도 모달 */
+.map-layer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 14, 40, 0.45);
+  z-index: 30;
+}
+.map-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(520px, 100%, calc(100vh - 120px));
+  padding: 14px 14px 12px;
+}
+.map-hint {
+  margin: -4px 0 10px;
+  font-size: 14px;
+  text-align: center;
+  opacity: 0.75;
+}
+.map-view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #b9c5ec;
+  box-shadow: inset 0 0 0 2px var(--line), 0 0 18px rgba(255, 190, 90, 0.15);
+}
+.map-view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.map-zone {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.map-zone-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(30, 26, 58, 0.9);
+  border: 2.5px solid var(--gold);
+  font-size: 22px;
+  box-shadow: 0 4px 12px rgba(4, 6, 24, 0.5), 0 0 12px rgba(255, 190, 90, 0.4);
+  transition: transform 0.12s;
+}
+.map-zone:hover .map-zone-icon,
+.map-zone:focus-visible .map-zone-icon { transform: scale(1.12); }
+.map-zone-label {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(30, 26, 58, 0.88);
+  border: 1px solid var(--line-soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.map-me {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #d8263a;
+  color: #fff;
+  font-size: 12px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+  animation: map-pulse 1.2s ease-in-out infinite;
+}
+@keyframes map-pulse {
+  50% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.25); }
+}
+.map-close { margin-top: 10px; }

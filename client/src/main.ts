@@ -1,20 +1,28 @@
 import './style.css';
 import * as THREE from 'three';
+import { MusicPlayer } from './audio/music';
 import { ThirdPersonCamera } from './camera/thirdPersonCamera';
 import { MoveMarker } from './character/moveMarker';
 import { NameTag } from './character/nameTag';
 import { PlayerController } from './character/playerController';
 import { Snowman } from './character/snowman';
+import { ONBOARDING_CAMERA, TOAST, WISH_TREE, WORLD } from './constants';
 import type { QualityLevel } from './constants';
-import { ONBOARDING_CAMERA, WORLD } from './constants';
 import { attachGestures } from './core/gestures';
 import { KeyboardInput } from './core/keyboard';
+import { PostFx } from './core/postfx';
 import { QualityManager } from './core/quality';
 import { createRenderer } from './core/renderer';
 import { globalUniforms } from './core/uniforms';
+import { takeInvite } from './invite';
+import { MapFeature } from './map/mapFeature';
+import { PhotoFeature } from './photo/photoFeature';
 import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
-import { openOnboarding, type OnboardingDraft } from './ui/onboarding';
+import { SlideFeature } from './slide/slideFeature';
 import { SnowballFeature } from './snowball/snowballFeature';
+import { attachMusicPanel } from './ui/musicPanel';
+import { openOnboarding, type OnboardingDraft } from './ui/onboarding';
+import { showToast } from './ui/toast';
 import { UiLock } from './ui/uiLock';
 import { WishFeature } from './wish/wishFeature';
 import { createWorld } from './world/world';
@@ -22,6 +30,7 @@ import { createWorld } from './world/world';
 const container = document.getElementById('app')!;
 const hint = document.getElementById('hud')!;
 const customizeBtn = document.getElementById('btn-customize')!;
+const mapBtn = document.getElementById('btn-map')!;
 
 const renderer = createRenderer(container);
 const scene = new THREE.Scene();
@@ -32,6 +41,16 @@ quality.onChange((p) => world.setSnowDensity(p.snowFraction));
 quality.apply();
 
 const cam = new ThirdPersonCamera(window.innerWidth / window.innerHeight);
+cam.addOccluders(...world.cameraOccluders);
+
+// 불빛 번짐·톤매핑 후처리. 화질 'low'면 번짐과 노점 조명을 끈다
+const postfx = new PostFx(renderer, scene, cam.camera);
+quality.onChange((p) => {
+  postfx.setEnabled(p.bloom);
+  postfx.resize();
+  world.setMarketLights(p.shadows);
+});
+quality.apply();
 const input = new KeyboardInput(window);
 
 // ── 프로필 / 캐릭터
@@ -48,6 +67,7 @@ const ui = new UiLock((busy) => {
   input.enabled = !busy;
   hint.classList.toggle('hidden', busy);
   customizeBtn.classList.toggle('hidden', busy || !profile);
+  mapBtn.classList.toggle('hidden', busy || !profile);
 });
 let customizing = false;
 
@@ -76,6 +96,18 @@ const marker = new MoveMarker();
 scene.add(marker.object);
 const player = new PlayerController(snowman, input, world.collision, marker, WORLD.playerSpawn, cam.yaw);
 
+// ── 친구 초대 링크로 들어오면 인생사진관 기기 앞에서 시작 (처음 온 사람은 온보딩 뒤)
+const invite = takeInvite();
+function arriveByInvite(): void {
+  if (!invite) return;
+  const s = world.photoStudio;
+  player.teleport(s.entrance.x, s.entrance.z, s.entranceFacing);
+  cam.snap();
+  cam.resetView(s.entranceFacing + Math.PI);
+  const who = invite.from ? `${invite.from}님이` : '친구가';
+  showToast(`${who} 인생사진관으로 초대했어요! 사진 기기를 눌러 찍어 보세요 📸`, TOAST.longDuration);
+}
+
 // ── 온보딩 / 꾸미기
 
 function openCustomizer(mode: 'create' | 'edit'): void {
@@ -98,6 +130,7 @@ function openCustomizer(mode: 'create' | 'edit'): void {
       saveProfile(profile);
       showOnCharacter(profile);
       closeUi();
+      if (mode === 'create') arriveByInvite();
     },
     onCancel: () => {
       if (profile) showOnCharacter(profile);
@@ -107,14 +140,50 @@ function openCustomizer(mode: 'create' | 'edit'): void {
 }
 
 customizeBtn.addEventListener('click', () => openCustomizer('edit'));
-if (profile) customizeBtn.classList.remove('hidden');
-else openCustomizer('create');
+if (profile) {
+  customizeBtn.classList.remove('hidden');
+  mapBtn.classList.remove('hidden');
+  arriveByInvite();
+} else openCustomizer('create');
 
 // ── 소원 트리
 const wishes = new WishFeature({ scene, player, snowman, cam, ui, canvas: renderer.domElement, getProfile: () => profile });
 
 // ── 눈덩이 게임
 const snowball = new SnowballFeature({ booth: world.snowballBooth, player, snowman, nameTag, cam, ui, getProfile: () => profile });
+
+// ── 미끄럼틀
+const slide = new SlideFeature({ slide: world.slide, player, cam, ui, canStart: () => !!profile });
+
+// ── 포토존 사진
+const photo = new PhotoFeature({ renderer, studio: world.photoStudio, player, snowman, nameTag, cam, ui, getProfile: () => profile });
+
+// ── 지도 (구역 아이콘 → 순간이동)
+const zoneFacing = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
+const spawn = WORLD.playerSpawn;
+const booth = world.snowballBooth;
+const studio = world.photoStudio;
+const stair = world.slide.stairBottom;
+const map = new MapFeature({
+  renderer,
+  renderMain: () => postfx.render(cam.camera),
+  scene,
+  player,
+  cam,
+  ui,
+  zones: [
+    { icon: '⛄', label: '광장', x: spawn.x, z: spawn.z, facing: zoneFacing(spawn.x, spawn.z, 0, 0) },
+    { icon: '🎄', label: '소원 트리', x: 0, z: WISH_TREE.interactRadius - 1.5, facing: Math.PI },
+    { icon: '📸', label: '인생사진관', x: studio.entrance.x, z: studio.entrance.z, facing: studio.entranceFacing },
+    { icon: '☃️', label: '눈덩이 게임', x: booth.throwSpot.x, z: booth.throwSpot.z, facing: booth.facing },
+    { icon: '🛝', label: '미끄럼틀', x: stair.x, z: stair.z, facing: zoneFacing(stair.x, stair.z, world.slide.stairTop.x, world.slide.stairTop.z) },
+  ],
+});
+mapBtn.addEventListener('click', () => map.open());
+
+// ── 배경음악 (첫 입력 때 시작)
+const music = new MusicPlayer();
+attachMusicPanel(document.getElementById('btn-music')!, music);
 
 // ── 탭(클릭) → 바닥 레이캐스트 → 이동 목표
 const raycaster = new THREE.Raycaster();
@@ -134,6 +203,8 @@ attachGestures(renderer.domElement, {
     // 게임 중이면 던지기
     if (snowball.handleTap(raycaster)) return;
     if (ui.isBusy) return;
+    // 인생사진관 사진 기기
+    if (photo.handleTap(raycaster)) return;
     // 메모를 누르면 읽기, 아니면 바닥으로 이동
     if (wishes.handleTap(raycaster)) return;
     const hit = raycaster.intersectObjects(world.raycastTargets, false)[0];
@@ -165,6 +236,10 @@ renderer.setAnimationLoop((now) => {
   world.update(t, cam.camera.position, player.position);
   wishes.update(t, dt);
   snowball.update(dt);
+  slide.update(dt);
+  photo.update(dt);
 
-  renderer.render(scene, cam.camera);
+  postfx.render(cam.camera);
+  photo.afterRender();
+  map.afterRender();
 });

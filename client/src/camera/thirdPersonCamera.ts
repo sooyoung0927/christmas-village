@@ -26,6 +26,12 @@ export class ThirdPersonCamera {
   private targetScreenOffsetY = 0;
 
   private readonly focus = new THREE.Vector3();
+  /** 건물에 가릴 때 쓰는 실제 거리 (가리지 않으면 distance와 같다) */
+  private visibleDistance = 0;
+  private readonly occluders: THREE.Object3D[] = [];
+  private readonly ray = new THREE.Raycaster();
+  private readonly desired = new THREE.Vector3();
+  private readonly dir = new THREE.Vector3();
   /** 있으면 플레이어 대신 이 점을 바라본다 (소원 위치 고르기 등) */
   private focusOverride: THREE.Vector3 | null = null;
   private initialized = false;
@@ -53,6 +59,17 @@ export class ThirdPersonCamera {
     this.targetDistance = v.distance;
     this.targetFocusHeight = v.focusHeight;
     this.targetScreenOffsetY = v.screenOffsetY ?? 0;
+  }
+
+  /** 카메라를 가리면 앞으로 당겨 올 물체들 (그 안의 메시는 occluderLayer에 올려 둘 것) */
+  addOccluders(...objects: THREE.Object3D[]): void {
+    this.occluders.push(...objects);
+    this.ray.layers.set(CAMERA.occluderLayer);
+  }
+
+  /** 다음 update에서 부드럽게 따라가지 않고 바로 붙는다 (순간이동 등) */
+  snap(): void {
+    this.initialized = false;
   }
 
   /** 플레이어 대신 바라볼 점 (null이면 다시 플레이어) */
@@ -109,11 +126,28 @@ export class ThirdPersonCamera {
     }
 
     const cp = Math.cos(this.pitch);
-    this.camera.position.set(
+    this.desired.set(
       this.focus.x + Math.sin(this.yaw) * cp * this.distance,
       Math.max(this.focus.y + Math.sin(this.pitch) * this.distance, target.y + CAMERA.minHeightAboveGround),
       this.focus.z + Math.cos(this.yaw) * cp * this.distance,
     );
+    this.camera.position.copy(this.applyOcclusion(dt));
     this.camera.lookAt(this.focus);
+  }
+
+  /** 초점 → 카메라 사이에 건물이 있으면 그 앞으로 당긴다. 가릴 땐 즉시, 풀릴 땐 천천히 */
+  private applyOcclusion(dt: number): THREE.Vector3 {
+    this.dir.subVectors(this.desired, this.focus);
+    const full = this.dir.length();
+    if (!this.occluders.length || full < 1e-3) return this.desired;
+    this.dir.divideScalar(full);
+    this.ray.set(this.focus, this.dir);
+    this.ray.far = full;
+    const hit = this.ray.intersectObjects(this.occluders, true)[0];
+    const allowed = hit ? Math.max(CAMERA.occlusionMinDistance, hit.distance - CAMERA.occlusionPadding) : full;
+    if (!this.visibleDistance || allowed < this.visibleDistance) this.visibleDistance = allowed;
+    else this.visibleDistance += (allowed - this.visibleDistance) * (1 - Math.exp(-CAMERA.occlusionReleaseSharpness * dt));
+    this.visibleDistance = Math.min(this.visibleDistance, full);
+    return this.desired.copy(this.focus).addScaledVector(this.dir, this.visibleDistance);
   }
 }

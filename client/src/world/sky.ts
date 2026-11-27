@@ -15,6 +15,7 @@ export function createSky(seed: number) {
       uTop: { value: new THREE.Color(COLORS.skyTop) },
       uMid: { value: new THREE.Color(COLORS.skyMid) },
       uHorizon: { value: new THREE.Color(COLORS.skyHorizon) },
+      uGlow: { value: new THREE.Color(COLORS.skyGlow) },
     },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
@@ -23,11 +24,13 @@ export function createSky(seed: number) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHorizon;
+      uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHorizon; uniform vec3 uGlow;
       varying vec3 vDir;
       void main() {
         float h = clamp(vDir.y, 0.0, 1.0);
-        vec3 c = mix(uHorizon, uMid, smoothstep(0.0, 0.25, h));
+        // 지평선 바로 위 분홍·주황 노을 → 보라 → 남색 → 깊은 밤
+        vec3 c = mix(uGlow, uHorizon, smoothstep(0.0, 0.07, h));
+        c = mix(c, uMid, smoothstep(0.05, 0.28, h));
         c = mix(c, uTop, smoothstep(0.2, 0.85, h));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>

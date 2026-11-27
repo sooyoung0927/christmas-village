@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COLORS, SNOWMAN } from '../constants';
+import { COLORS, SNOWMAN, SNOWMAN_POSE } from '../constants';
 import { addMesh, stdMat } from '../utils/materials';
 import { addAccessory, onSphere, type Accessory, type SnowmanLayout } from './accessories';
 
@@ -11,6 +11,9 @@ export interface SnowmanAppearance {
   accessory: Accessory;
 }
 
+/** 포토존 포즈 */
+export type SnowmanPose = 'wave' | 'cheer' | 'heart' | 'jump';
+
 /** 구체를 쌓은 눈사람. root 원점 = 발밑, +Z가 정면. setAppearance로 언제든 다시 만든다. */
 export class Snowman {
   readonly root = new THREE.Group();
@@ -20,6 +23,11 @@ export class Snowman {
   height = 0;
   private appearance: SnowmanAppearance | null = null;
   private walkPhase = 0;
+  /** [왼팔(-1), 오른팔(+1)] 회전축 */
+  private arms: THREE.Group[] = [];
+  private pose: SnowmanPose | null = null;
+  /** 포즈 애니메이션 시간. 사진 찍는 순간에 맞추려고 밖에서 정할 수 있다 */
+  poseTime = 0;
 
   constructor(appearance: SnowmanAppearance) {
     this.root.add(this.body);
@@ -44,6 +52,13 @@ export class Snowman {
       if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose();
     });
     this.body.clear();
+    this.arms = [];
+  }
+
+  /** null이면 평소 자세 */
+  setPose(pose: SnowmanPose | null): void {
+    this.pose = pose;
+    this.poseTime = 0;
   }
 
   private build(app: SnowmanAppearance): void {
@@ -90,10 +105,11 @@ export class Snowman {
       const pivot = new THREE.Group();
       const pitch = armIdx === last ? -0.25 : 0.15;
       pivot.position.set(...onSphere(ac, ar * 0.9, s * (Math.PI / 2), pitch));
-      pivot.rotation.z = -s * 1.0;
+      pivot.rotation.z = -s * SNOWMAN.armRest;
       addMesh(pivot, armGeo, twig);
       addMesh(pivot, fingerGeo, twig, [0, armLen * 0.7, 0], { rotation: [0, 0, s * 0.7] });
       this.body.add(pivot);
+      this.arms.push(pivot);
     }
 
     // 단추 (머리가 아닌 구에만, 넥타이와 겹치지 않게 넥타이일 땐 맨 아래 구만)
@@ -118,6 +134,50 @@ export class Snowman {
     this.body.position.y = Math.abs(Math.sin(this.walkPhase)) * SNOWMAN.walkBob * w;
     this.body.rotation.z = Math.sin(this.walkPhase) * SNOWMAN.walkTilt * w;
     const stretch = grounded ? 1 : 1 + SNOWMAN.airStretch;
+    this.body.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
+    for (const [i, arm] of this.arms.entries()) arm.rotation.z = -(i === 0 ? -1 : 1) * SNOWMAN.armRest;
+    if (this.pose) this.applyPose(dt);
+  }
+
+  /** 팔 각도(세로축에서 바깥으로 벌린 각, 작을수록 위로 / 음수면 머리 위로 모음)·몸 기울기·높이로 포즈를 만든다 */
+  private applyPose(dt: number): void {
+    const P = SNOWMAN_POSE;
+    this.poseTime += dt;
+    const t = this.poseTime;
+    let left: number = P.armRest;
+    let right: number = P.armRest;
+    let tilt = 0;
+    let lift = 0;
+    let stretch = 1;
+    switch (this.pose) {
+      case 'wave':
+        right = P.waveArm + Math.sin(t * P.waveSpeed) * P.waveAmount;
+        tilt = -P.waveTilt;
+        break;
+      case 'cheer': {
+        const hop = Math.abs(Math.sin(t * P.cheerSpeed));
+        left = right = P.cheerArm;
+        lift = hop * P.cheerHop;
+        break;
+      }
+      case 'heart':
+        // 팔을 머리 위로 모으고 고개(몸)를 갸우뚱
+        left = right = P.heartArm;
+        tilt = P.heartTilt + Math.sin(t * P.heartSpeed) * P.heartSway;
+        break;
+      case 'jump': {
+        const k = Math.max(0, Math.sin(t * P.jumpSpeed));
+        left = right = P.jumpArm;
+        lift = k * P.jumpHeight;
+        stretch = 1 + k * SNOWMAN.airStretch * 2;
+        break;
+      }
+    }
+    // 왼팔(s=-1)은 +각, 오른팔(s=+1)은 -각
+    this.arms[0].rotation.z = left;
+    this.arms[1].rotation.z = -right;
+    this.body.rotation.z = tilt;
+    this.body.position.y = lift;
     this.body.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
   }
 }

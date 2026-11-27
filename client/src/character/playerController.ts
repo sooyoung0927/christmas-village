@@ -49,6 +49,19 @@ export class PlayerController {
     this.marker.show(p, this.collision.groundHeightAt(p.x, p.z));
   }
 
+  /** 순간이동 (지도). 장애물 밖, 바닥 높이에 놓는다 */
+  teleport(x: number, z: number, facing: number): void {
+    this.position.set(x, 0, z);
+    this.collision.resolve(this.position, PLAYER.radius);
+    this.position.y = this.collision.groundHeightAt(this.position.x, this.position.z);
+    this.velocity.set(0, 0, 0);
+    this.velocityY = 0;
+    this.grounded = true;
+    this.facing = facing;
+    this.snowman.root.rotation.y = facing;
+    this.clearTarget();
+  }
+
   setScripted(on: boolean): void {
     this.scripted = on;
     this.velocity.set(0, 0, 0);
