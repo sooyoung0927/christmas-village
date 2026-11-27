@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { COLORS, PHOTO_STUDIO, PINES } from '../../constants';
 import type { CircleCollider } from '../../core/collision';
 import { addMesh, stdMat } from '../../utils/materials';
-import { getPineGeometry, getPineMaterial } from '../pines';
+import { createStringLights, type StringSpan } from '../lightFx';
+import { getPineGeometry, getPineMaterial, pineLightSpans } from '../pines';
 import { awningTexture, floorTexture, kioskHeaderTexture, kioskScreenTexture, neonSignTexture } from './textures';
 
 /** BoxGeometry 면 순서: +X, -X, +Y, -Y, +Z, -Z */
@@ -200,14 +201,18 @@ export function createPhotoStudio() {
   kiosk.group.rotation.y = 0.35;
   group.add(kiosk.group);
 
-  // ── 양옆 작은 전나무
-  for (const fp of S.flankPines) {
+  // ── 양옆 전나무 (전구를 나선으로 감았다)
+  const pineSpans: StringSpan[] = [];
+  for (const [i, fp] of S.flankPines.entries()) {
+    pineSpans.push(...pineLightSpans(new THREE.Vector3(fp.x, 0, fp.z), fp.scale, i * 1.7));
     const pine = new THREE.Mesh(getPineGeometry(), getPineMaterial());
     pine.position.set(fp.x, 0, fp.z);
     pine.scale.setScalar(fp.scale);
     pine.castShadow = pine.receiveShadow = true;
     group.add(pine);
   }
+  const pineBulbs = createStringLights(pineSpans, 23);
+  group.add(pineBulbs.object);
 
   // ── 월드 좌표 정보 / 충돌
   group.updateMatrixWorld(true);
@@ -253,6 +258,7 @@ export function createPhotoStudio() {
     /** 출입구 앞 (지도·초대 도착 자리)과 건물을 바라보는 방향 */
     entrance: toWorld(0, S.entranceOut),
     entranceFacing: group.rotation.y + Math.PI,
+    update: pineBulbs.update,
   };
 }
 

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { COLORS, PHOTO_STUDIO, PINES, WORLD } from '../constants';
 import type { CircleCollider } from '../core/collision';
+import type { StringSpan } from './lightFx';
 import { paintGeometry } from '../utils/materials';
 import { createRng, range } from '../utils/random';
 
@@ -75,4 +76,27 @@ export function createPines(seed: number) {
   mesh.count = placed;
 
   return { object: mesh, colliders };
+}
+
+/**
+ * 전나무(getPineGeometry)를 아래에서 위로 감아 올라가는 나선 전구줄 구간들.
+ * center는 나무 밑동 (전구줄과 같은 좌표계), scale은 나무 배율.
+ */
+export function pineLightSpans(center: THREE.Vector3, scale: number, phase = 0): StringSpan[] {
+  const top = PINES.tiers[PINES.tiers.length - 1];
+  const height = (top.y + top.height) * scale;
+  const baseR = PINES.tiers[0].radius * scale;
+  const turns = PINES.lightTurns;
+  const n = 40;
+  const pts: THREE.Vector3[] = [];
+  for (let k = 0; k <= n; k++) {
+    const f = k / n;
+    const y = PINES.lightStart * scale + f * (height - PINES.lightTopGap * scale);
+    const r = baseR * (1 - f * 0.92) + 0.08;
+    const t = f * turns * Math.PI * 2 + phase;
+    pts.push(new THREE.Vector3(center.x + Math.cos(t) * r, center.y + y, center.z + Math.sin(t) * r));
+  }
+  const spans: StringSpan[] = [];
+  for (let k = 0; k < n; k++) spans.push({ from: pts[k], to: pts[k + 1], sag: 0 });
+  return spans;
 }

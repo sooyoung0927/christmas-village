@@ -107,7 +107,6 @@ export const GLOW = {
   bulb: 3.6,
   window: 2.5,
   lantern: 3.6,
-  stallInside: 2.0,
   star: 4.0,
 };
 
@@ -209,6 +208,10 @@ export const PINES = {
   snowCapHeight: 0.75,
   /** 인생사진관 주변에서는 나무를 심지 않는다 */
   studioClearance: 14,
+  /** 전구를 감은 전나무: 감는 바퀴 수, 시작 높이, 꼭대기에서 남기는 높이 (배율 1 기준) */
+  lightTurns: 3.4,
+  lightStart: 0.9,
+  lightTopGap: 1.4,
 };
 
 // ─────────────────────────────────────────── 중앙 트리
@@ -792,39 +795,6 @@ export const VILLAGE = {
   eaveBulbSpacing: 0.55,
 };
 
-/** 광장의 작은 나무 노점 (글뤼바인, 군밤 등) */
-export const MARKET = {
-  radius: 16.5,
-  /** 노점이 서는 방향(라디안, x=cos, z=sin). 소원 트리 앞 길·각 구역 방향은 비운다 */
-  angles: [0.62, 1.05, 2.1, 2.52, -0.55, -2.6],
-  signs: ['🍷 글뤼바인', '🌰 군밤', '🍪 진저브레드', '☕ 핫초코', '🎁 오너먼트', '🥨 프레첼'],
-  width: 3.0,
-  depth: 2.1,
-  height: 2.3,
-  counterHeight: 1.05,
-  roofRise: 0.9,
-  roofOverhang: 0.35,
-  woodColors: [0x9a6238, 0xa8703e, 0x8a5430],
-  roofColor: 0x5a2e24,
-  awningColors: ['#c8303a', '#2f7a46'],
-  insideColor: 0xffb45a,
-  lightIntensity: 7,
-  lightDistance: 9,
-  colliderRadius: 1.8,
-  /** 뒷면 창문·화환 (뒤에서 봐도 따뜻하게) */
-  backWindow: { width: 1.2, height: 0.7, y: 1.45 },
-  wreathRadius: 0.32,
-};
-
-/** 광장 곳곳의 전구 두른 작은 전나무 */
-export const MINI_TREES = {
-  radius: 10.5,
-  angles: [0.3, 1.1, 2.04, 2.84, -1.05, -2.09],
-  scale: 0.62,
-  bulbs: 46,
-  colliderRadius: 0.9,
-};
-
 /** 광장 가로등: 둥글게 서 있고, 등끼리 전구줄로 잇는다 */
 export const LAMPS = {
   radius: 21,
@@ -855,8 +825,6 @@ export const LIGHT_POOL = {
   color: 0xffa94d,
   lampRadius: 4.2,
   lampStrength: 0.55,
-  stallRadius: 4.5,
-  stallStrength: 0.5,
   treeRadius: 13,
   treeStrength: 0.45,
 };

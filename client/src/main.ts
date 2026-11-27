@@ -43,12 +43,11 @@ quality.apply();
 const cam = new ThirdPersonCamera(window.innerWidth / window.innerHeight);
 cam.addOccluders(...world.cameraOccluders);
 
-// 불빛 번짐·톤매핑 후처리. 화질 'low'면 번짐과 노점 조명을 끈다
+// 불빛 번짐·톤매핑 후처리. 화질 'low'면 번짐을 끈다
 const postfx = new PostFx(renderer, scene, cam.camera);
 quality.onChange((p) => {
   postfx.setEnabled(p.bloom);
   postfx.resize();
-  world.setMarketLights(p.shadows);
 });
 quality.apply();
 const input = new KeyboardInput(window);
