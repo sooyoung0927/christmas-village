@@ -1,4 +1,5 @@
 import { errorJson, json } from './http';
+import { createLetter, listLetters } from './letters';
 import { finishSession, getRankings, startSession } from './snowball';
 import { createWish, listWishes, setWishHidden } from './wishes';
 
@@ -23,6 +24,11 @@ export default {
         return errorJson(405, 'METHOD_NOT_ALLOWED', '허용되지 않은 요청이에요');
       }
 
+      if (pathname === '/api/letters') {
+        if (req.method === 'GET') return await listLetters(req, env);
+        if (req.method === 'POST') return await createLetter(req, env);
+        return errorJson(405, 'METHOD_NOT_ALLOWED', '허용되지 않은 요청이에요');
+      }
       if (pathname === '/api/snowball/rankings' && req.method === 'GET') return await getRankings(req, env);
       if (pathname === '/api/snowball/sessions' && req.method === 'POST') return await startSession(req, env);
       const finish = SNOWBALL_FINISH_RE.exec(pathname);

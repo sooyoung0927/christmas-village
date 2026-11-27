@@ -105,7 +105,7 @@ export function openWishCard(opts: WishCardOptions): void {
   makeRow(
     '누가 볼 수 있나요?',
     VISIBILITY,
-    (v, b) => b.append(el('span', 'ob-option-icon', v === 'public' ? '🌍' : '🔒'), el('span', 'ob-option-text', v === 'public' ? '모두에게 공개' : '나만 보기')),
+    (v, b) => b.append(el('span', 'ob-option-icon', v === 'public' ? '👥' : '🔒'), el('span', 'ob-option-text', v === 'public' ? '모두에게 공개' : '나만 보기')),
     () => (draft.isPrivate ? 'private' : 'public'),
     (v) => (draft.isPrivate = v === 'private'),
   );

@@ -148,3 +148,9 @@ html, body {
   backdrop-filter: blur(6px);
 }
 .hud-btn:hover { border-color: var(--gold); }
+
+/* 숨은 선물 찾기 진행도 */
+.hunt-counter.done {
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(255, 190, 90, 0.5);
+}

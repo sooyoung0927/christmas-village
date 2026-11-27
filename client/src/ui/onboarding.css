@@ -104,3 +104,14 @@
 }
 .ob-actions .btn { flex: 1; }
 .ob-actions .btn-primary { flex: 1.6; }
+
+/* 숨은 선물을 찾아야 열리는 장식 */
+.ob-option.locked { opacity: 0.55; border-style: dashed; }
+.ob-option.locked .ob-option-text { font-size: 12px; }
+.ob-lock-hint {
+  min-height: 0;
+  margin: 6px 2px 0;
+  color: var(--gold);
+  font-size: 13px;
+}
+.ob-lock-hint:empty { display: none; }

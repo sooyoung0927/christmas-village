@@ -279,10 +279,6 @@ export const PHOTO_STUDIO = {
   tapRadius: 14,
   photoSpot: { x: 0.2, z: -4.9 },
   backdrop: { width: 6.4, height: 3.7, inset: 0.06 },
-  ringLights: [
-    { x: -2.0, z: -5.7 },
-    { x: 2.4, z: -5.7 },
-  ],
   flankPines: [
     { x: -5.6, z: 0.9, scale: 1.1 },
     { x: 5.6, z: 0.9, scale: 1.1 },
@@ -300,7 +296,6 @@ export const PHOTO_STUDIO = {
     kioskBody: 0xfdf6ee,
     kioskTrim: 0xf06a8a,
     windowGlow: 0xffc875,
-    ringLight: 0xfff1e0,
     signLight: 0xff9ad8,
     roomLight: 0xffd2dc,
   },
@@ -421,6 +416,28 @@ export const ACCESSORY = {
     tiltBack: -0.15,
     pompom: 0.2,
   },
+  earmuffs: {
+    /** 머리띠 굵기, 귀마개 털공 크기 (머리 반지름 배율) */
+    band: 0.06,
+    puff: 0.32,
+    color: 0xf7a8c4,
+    bandColor: 0xfaf5ec,
+  },
+  antlers: {
+    length: 0.75,
+    radius: 0.05,
+    spread: 0.45,
+    color: 0x9a6a3e,
+    /** 루돌프 빨간 코 */
+    nose: 0xff2a2a,
+  },
+  crown: {
+    height: 0.42,
+    radius: 0.62,
+    points: 5,
+    color: 0xf2c14e,
+    gems: [0xd8263a, 0x2f8ad8, 0x2fb86a],
+  },
   tie: {
     knotSize: 0.1,
     bladeTop: 0.07,
@@ -515,10 +532,11 @@ export const WISH_PLACE = {
   blockedColor: 0xff7a7a,
   /** ◀ ▶ 한 번에 트리를 도는 각도 */
   rotateStep: Math.PI / 6,
-  camera: { pitch: 0.12, distance: 12 },
+  /** 트리 전체가 한눈에 들어오게 멀리서 (걸 곳 고르기를 시작하면 자동으로 이 거리로) */
+  camera: { pitch: 0.12, distance: 17 },
   /** 카메라가 바라보는 높이 = 미리보기 높이를 이 범위로 */
-  focusMin: 2.5,
-  focusMax: 8,
+  focusMin: 4.5,
+  focusMax: 7,
 };
 
 export const MEMO = {
@@ -940,6 +958,57 @@ export const NPC = {
   /** 같이 사진 찍기: 플레이어는 눈꽃이 옆(화면 오른쪽)에 서고, 트리가 둘 뒤 가운데 오도록 찍는다 */
   photo: { sideGap: 1.5, view: { pitch: -0.02, distance: 8, focusHeight: 3.2 } },
 };
+
+// ─────────────────────────────────────────── 미래의 나에게 편지 (우체통 + 게시판)
+/** 광장 북서쪽. 로컬 +Z가 광장 중앙 쪽, 우체통 오른쪽에 나무 게시판 */
+export const POSTBOX = {
+  position: { x: -8.6, z: -11.6 },
+  /** 우체통·게시판 중 가까운 쪽에서 이 거리 안이면 버튼 */
+  interactRadius: 3.6,
+  tapRadius: 14,
+  box: { radius: 0.38, height: 1.25, color: 0xc8202f, capColor: 0x9a1828 },
+  board: { x: 2.3, width: 2.6, height: 1.6, y: 1.45, postHeight: 2.6, wood: 0x7a4a2a, cork: 0xc9a06a },
+  colliderRadius: 0.6,
+  /** 편지가 우체통 투입구로 날아가는 시간 */
+  flyTime: 0.8,
+};
+
+// ─────────────────────────────────────────── 숨은 선물 찾기
+/**
+ * 마을 곳곳에 숨긴 선물 7개 (월드 좌표, 걸을 수 있는 곳). 찾으면 잠긴 장식이 열린다.
+ * 진행도는 이 기기(localStorage)에만 저장한다.
+ */
+export const HUNT = {
+  storageKey: 'cv.gifts',
+  spots: [
+    { id: 'tree', x: 1.3, z: -4.85, hint: '트리 가지 밑' },
+    { id: 'studio', x: -32.6, z: -11.0, hint: '인생사진관 뒤' },
+    { id: 'booth', x: 33.0, z: -11.2, hint: '눈덩이 부스 뒤' },
+    { id: 'slide', x: 2.2, z: -31.0, hint: '미끄럼틀 밑' },
+    { id: 'gate', x: 0, z: 38.6, hint: '광장 입구 길 끝' },
+    { id: 'post', x: -9.7, z: -13.1, hint: '우체통 뒤' },
+    { id: 'lamp', x: 11.9, z: -16.3, hint: '가로등 아래' },
+  ],
+  size: 0.42,
+  colors: [0xc8202f, 0x2f7a46, 0x2f5fb8, 0xe8b84a],
+  ribbon: 0xfff3dc,
+  /** 이 거리 안에 들어가면 줍는다 */
+  pickRadius: 1.4,
+  bobSpeed: 2.2,
+  bobAmount: 0.08,
+  spinSpeed: 0.8,
+  /** 가끔 반짝 (찾기 힌트) */
+  sparkleEvery: 2.6,
+  sparkleSize: 0.9,
+  collectTime: 0.9,
+};
+
+/** 숨은 선물을 이만큼 찾으면 열리는 장식 */
+export const UNLOCKS = {
+  earmuffs: 2,
+  antlers: 4,
+  crown: 7,
+} as const;
 
 // ─────────────────────────────────────────── 지도
 export const MAP = {

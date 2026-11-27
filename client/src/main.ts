@@ -15,6 +15,8 @@ import { QualityManager } from './core/quality';
 import { createRenderer } from './core/renderer';
 import { globalUniforms } from './core/uniforms';
 import { takeInvite } from './invite';
+import { GiftHunt } from './hunt/giftHunt';
+import { LetterFeature } from './letter/letterFeature';
 import { MapFeature } from './map/mapFeature';
 import { NpcFeature } from './npc/npcFeature';
 import { PhotoFeature } from './photo/photoFeature';
@@ -167,6 +169,12 @@ const slide = new SlideFeature({ slide: world.slide, player, cam, ui, canStart: 
 const burn = new BurnFeature({ scene, fire: world.campfire, player, snowman, nameTag, cam, ui, canStart: () => !!profile });
 const rest = new RestFeature({ spots: world.benchSpots, player, nameTag, cam, ui, canStart: () => !!profile });
 
+// ── 미래의 나에게 편지 (우체통 + 게시판)
+const letters = new LetterFeature({ scene, postbox: world.postbox, player, snowman, ui, getProfile: () => profile });
+
+// ── 숨은 선물 찾기 (찾으면 잠긴 장식이 열린다)
+const hunt = new GiftHunt({ scene, player, ui, canCollect: () => !!profile });
+
 // ── 포토존 사진
 const photo = new PhotoFeature({ renderer, studio: world.photoStudio, player, snowman, nameTag, cam, ui, getProfile: () => profile });
 
@@ -197,6 +205,7 @@ const map = new MapFeature({
     { icon: '📸', label: '인생사진관', x: studio.entrance.x, z: studio.entrance.z, facing: studio.entranceFacing },
     { icon: '☃️', label: '눈덩이 게임', x: booth.throwSpot.x, z: booth.throwSpot.z, facing: booth.facing },
     { icon: '🔥', label: '캠프파이어', x: fireSpot.x, z: fireSpot.z, facing: zoneFacing(fireSpot.x, fireSpot.z, world.campfire.center.x, world.campfire.center.z) },
+    { icon: '📮', label: '우체통', ...world.postbox.arrival },
     { icon: '🛝', label: '미끄럼틀', x: stair.x, z: stair.z, facing: zoneFacing(stair.x, stair.z, world.slide.stairTop.x, world.slide.stairTop.z) },
   ],
 });
@@ -224,8 +233,9 @@ attachGestures(renderer.domElement, {
     // 게임 중이면 던지기
     if (snowball.handleTap(raycaster)) return;
     if (ui.isBusy) return;
-    // 트리 앞 눈꽃이
+    // 트리 앞 눈꽃이, 우체통·게시판
     if (npc.handleTap(raycaster)) return;
+    if (letters.handleTap(raycaster)) return;
     // 인생사진관 사진 기기
     if (photo.handleTap(raycaster)) return;
     // 메모를 누르면 읽기, 아니면 바닥으로 이동
@@ -262,6 +272,8 @@ renderer.setAnimationLoop((now) => {
   slide.update(dt);
   photo.update(dt);
   npc.update(dt);
+  letters.update(dt);
+  hunt.update(t, dt);
   burn.update(dt);
   rest.update(dt);
 

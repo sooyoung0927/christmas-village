@@ -1,5 +1,7 @@
 import './onboarding.css';
 import { ACCESSORIES, type Accessory } from '../character/accessories';
+import { huntProgress, isUnlocked, requiredGifts } from '../hunt/progress';
+import { iGa } from '../utils/korean';
 import { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../character/snowman';
 import { NICKNAME_MAX } from '../../../shared/wish';
 import { normalizeNickname, validateNickname } from '../profile/profile';
@@ -24,6 +26,9 @@ const ACCESSORY_LABELS: Record<Accessory, { icon: string; label: string }> = {
   scarf: { icon: '🧣', label: '목도리' },
   santaHat: { icon: '🎅', label: '산타모자' },
   tie: { icon: '👔', label: '넥타이' },
+  earmuffs: { icon: '🎧', label: '귀마개' },
+  antlers: { icon: '🦌', label: '루돌프 뿔' },
+  crown: { icon: '👑', label: '왕관' },
 };
 
 /** 눈사람 단수 아이콘 (원 쌓기 SVG) */
@@ -59,11 +64,11 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   card.append(el('h2', 'ob-title', opts.mode === 'create' ? '나만의 눈사람을 만들어요' : '눈사람 꾸미기'));
 
   // ── 선택지 그룹 공통
-  const makeGroup = <T>(title: string, values: readonly T[], render: (v: T, btn: HTMLButtonElement) => void, get: () => T, set: (v: T) => void) => {
+  const makeGroup = <T>(title: string, values: readonly T[], render: (v: T, btn: HTMLButtonElement) => void, get: () => T, set: (v: T) => void, cols = values.length) => {
     const section = el('section', 'ob-section');
     section.append(el('h3', 'ob-label', title));
     const row = el('div', 'ob-options');
-    row.style.setProperty('--cols', String(values.length));
+    row.style.setProperty('--cols', String(cols));
     const buttons: HTMLButtonElement[] = [];
     const refresh = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(values[i] === get())));
     values.forEach((v) => {
@@ -94,15 +99,31 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
     (n) => (draft.appearance.tiers = n),
   );
 
+  // 장식: 숨은 선물을 찾아야 열리는 것은 🔒와 필요한 개수를 보여 주고, 누르면 힌트만
+  const found = huntProgress.count;
+  const lockHint = el('p', 'ob-lock-hint');
+  lockHint.setAttribute('aria-live', 'polite');
   makeGroup(
-    '장식',
+    `장식 · 🎁 숨은 선물 ${found}/${huntProgress.total}`,
     ACCESSORIES,
     (a, b) => {
-      b.append(el('span', 'ob-option-icon', ACCESSORY_LABELS[a].icon), el('span', 'ob-option-text', ACCESSORY_LABELS[a].label));
+      const locked = !isUnlocked(a, found);
+      b.classList.toggle('locked', locked);
+      b.append(el('span', 'ob-option-icon', locked ? '🔒' : ACCESSORY_LABELS[a].icon), el('span', 'ob-option-text', locked ? `선물 ${requiredGifts(a)}개` : ACCESSORY_LABELS[a].label));
+      if (locked) b.title = `광장 곳곳에 숨은 선물을 ${requiredGifts(a)}개 찾으면 ${iGa(`'${ACCESSORY_LABELS[a].label}'`)} 열려요`;
     },
     () => draft.appearance.accessory,
-    (a) => (draft.appearance.accessory = a),
+    (a) => {
+      if (!isUnlocked(a, found)) {
+        lockHint.textContent = `🔒 광장을 돌아다니며 숨은 선물을 ${requiredGifts(a)}개 찾으면 ${iGa(ACCESSORY_LABELS[a].label)} 열려요 (지금 ${found}개)`;
+        return;
+      }
+      lockHint.textContent = '';
+      draft.appearance.accessory = a;
+    },
+    4,
   );
+  card.append(lockHint);
 
   // ── 닉네임
   const nickSection = el('section', 'ob-section');

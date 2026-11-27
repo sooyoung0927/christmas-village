@@ -54,7 +54,7 @@ function createKiosk(): { group: THREE.Group; pick: THREE.Mesh[] } {
 
 /**
  * 인생사진관: 네온 간판 + 줄무늬 차양 + 반목조 외벽 + 눈 덮인 박공지붕.
- * 안은 분홍 벽, 체크 바닥, 촬영 배경판, 링 조명, 사진 기기.
+ * 안은 분홍 벽, 체크 바닥, 촬영 배경판, 사진 기기.
  * 로컬 +Z가 광장 중앙, 앞벽 z=0, 뒷벽 z=-depth.
  */
 export function createPhotoStudio() {
@@ -162,7 +162,7 @@ export function createPhotoStudio() {
     cast: false,
   });
 
-  // ── 촬영 배경판 + 꼬마전구 + 링 조명
+  // ── 촬영 배경판 + 꼬마전구
   const B = S.backdrop;
   const backZ = -D + t + B.inset;
   addMesh(group, new THREE.BoxGeometry(B.width + 0.2, B.height + 0.2, 0.06), stdMat(COLORS.gold, { roughness: 0.4, metalness: 0.3 }), [0, 0.1 + B.height / 2, backZ + 0.03], { cast: false });
@@ -176,13 +176,6 @@ export function createPhotoStudio() {
     const y = 0.1 + B.height - 0.25 - Math.sin(f * Math.PI) * 0.25;
     const col = bulbColors[i % bulbColors.length];
     addMesh(group, bulbGeo, stdMat(col, { emissive: col, emissiveIntensity: 1.4 }), [x, y, backdropFront + 0.03], { cast: false });
-  }
-  const ring = stdMat(C.ringLight, { emissive: C.ringLight, emissiveIntensity: 0.8 });
-  for (const rl of S.ringLights) {
-    addMesh(group, new THREE.CylinderGeometry(0.03, 0.04, 1.75, 6), stdMat(0x333333), [rl.x, 0.875, rl.z]);
-    const torus = addMesh(group, new THREE.TorusGeometry(0.34, 0.05, 10, 32), ring, [rl.x, 2.05, rl.z], { cast: false });
-    // 촬영 자리 쪽으로 반쯤 돌린다
-    torus.rotation.y = Math.atan2(S.photoSpot.x - rl.x, S.photoSpot.z - rl.z) * 0.5;
   }
   const snowTextAnchor = new THREE.Group();
   snowTextAnchor.position.set(0, 0, backdropFront);
@@ -233,10 +226,6 @@ export function createPhotoStudio() {
   blockLine(hw, -t / 2, W / 2, -t / 2);
   const kw = toWorld(K.x, K.z);
   colliders.push({ x: kw.x, z: kw.z, radius: Math.max(K.width, K.depth) * 0.65 });
-  for (const rl of S.ringLights) {
-    const w = toWorld(rl.x, rl.z);
-    colliders.push({ x: w.x, z: w.z, radius: 0.25 });
-  }
   for (const fp of S.flankPines) {
     const w = toWorld(fp.x, fp.z);
     colliders.push({ x: w.x, z: w.z, radius: PINES.colliderRadius * fp.scale });

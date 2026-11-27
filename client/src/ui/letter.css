@@ -1,0 +1,143 @@
+/* ── 편지 쓰기: 줄 쳐진 편지지 */
+.letter-hint {
+  margin: -4px 0 10px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-dim);
+}
+.letter-paper {
+  padding: 10px 14px 8px;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 26px, rgba(90, 58, 34, 0.14) 26px 27px) 0 6px / 100% 27px,
+    #fbf5e8;
+  box-shadow: inset 0 0 0 2px rgba(90, 58, 34, 0.1);
+}
+.letter-text {
+  display: block;
+  width: 100%;
+  resize: none;
+  border: none;
+  background: transparent;
+  color: var(--paper-ink);
+  font: inherit;
+  font-size: 17px;
+  line-height: 27px;
+  outline: none;
+}
+.letter-text::placeholder { color: rgba(90, 58, 34, 0.45); }
+.letter-counter {
+  text-align: right;
+  font-size: 13px;
+  color: rgba(90, 58, 34, 0.7);
+}
+.letter-counter.over { color: #c8402f; }
+
+/* ── 내 편지함: 코르크 게시판에 꽂힌 봉투들 */
+.letter-layer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 14, 40, 0.45);
+  z-index: 30;
+}
+.letter-board {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  max-height: 100%;
+  padding: 16px;
+  animation: ob-up 0.25s ease-out;
+}
+.letter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+  min-height: 160px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 12px;
+  background: #b98a56 radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1.5px) 0 0 / 7px 7px;
+  box-shadow: inset 0 0 0 4px #6e4528, inset 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+.letter-empty {
+  grid-column: 1 / -1;
+  margin: auto;
+  padding: 20px 8px;
+  color: #fff8eb;
+  text-align: center;
+  font-size: 15px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.letter-env {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 18px 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: linear-gradient(160deg, #fffaf0, #f3e6cc);
+  color: var(--paper-ink);
+  font: inherit;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+  transform: rotate(var(--tilt, 0deg));
+  cursor: pointer;
+}
+/* 봉투 뚜껑 삼각형 */
+.letter-env::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 42%;
+  background: linear-gradient(to bottom right, transparent 49%, rgba(90, 58, 34, 0.12) 50%) left / 50% 100% no-repeat,
+    linear-gradient(to bottom left, transparent 49%, rgba(90, 58, 34, 0.12) 50%) right / 50% 100% no-repeat;
+  pointer-events: none;
+}
+.letter-env:disabled { cursor: default; opacity: 1; }
+.letter-env.opened:hover { filter: brightness(1.05); }
+.letter-seal {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #a8202d;
+  box-shadow: 0 0 0 3px rgba(168, 32, 45, 0.25);
+  font-size: 16px;
+  z-index: 1;
+}
+.letter-env.opened .letter-seal { background: #f0c77e; box-shadow: 0 0 10px rgba(255, 190, 90, 0.6); }
+.letter-env-date { font-size: 13px; opacity: 0.75; }
+.letter-env-state { font-size: 15px; color: #a8202d; }
+.letter-env.opened .letter-env-state { color: #2f7a46; }
+
+.letter-reader {
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 26px, rgba(90, 58, 34, 0.14) 26px 27px) 0 34px / 100% 27px,
+    #fbf5e8;
+  color: var(--paper-ink);
+}
+.letter-reader-date { margin: 0 0 8px; font-size: 14px; opacity: 0.7; }
+.letter-reader-text { margin: 0; font-size: 17px; line-height: 27px; white-space: pre-wrap; }
+.letter-reader-back {
+  margin-top: 12px;
+  padding: 6px 12px;
+  border: 1px solid rgba(90, 58, 34, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--paper-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.letter-board .ob-actions { margin-top: 12px; }

@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { ACCESSORY, COLORS } from '../constants';
 import { addMesh, stdMat } from '../utils/materials';
 
-export type Accessory = 'none' | 'scarf' | 'santaHat' | 'tie';
-export const ACCESSORIES: readonly Accessory[] = ['none', 'scarf', 'santaHat', 'tie'];
+export type Accessory = 'none' | 'scarf' | 'santaHat' | 'tie' | 'earmuffs' | 'antlers' | 'crown';
+/** 꾸미기 화면 순서. 뒤의 세 개는 숨은 선물을 찾아야 열린다 (UNLOCKS) */
+export const ACCESSORIES: readonly Accessory[] = ['none', 'scarf', 'santaHat', 'tie', 'earmuffs', 'antlers', 'crown'];
 
 /** 눈사람 몸 구조 (아래 → 위 구의 중심 높이/반지름) */
 export interface SnowmanLayout {
@@ -80,6 +81,67 @@ function addTie(parent: THREE.Object3D, L: SnowmanLayout): number {
   return 0;
 }
 
+/** 귀마개: 머리 위를 넘는 머리띠 + 양옆 털공 */
+function addEarmuffs(parent: THREE.Object3D, L: SnowmanLayout): number {
+  const E = ACCESSORY.earmuffs;
+  const last = L.radii.length - 1;
+  const hc = L.centers[last];
+  const hr = L.radii[last];
+  // 반원 머리띠 (좌우 귀를 잇는 아치)
+  const band = new THREE.TorusGeometry(hr * 1.02, hr * E.band, 8, 24, Math.PI);
+  addMesh(parent, band, stdMat(E.bandColor), [0, hc, 0], { cast: false });
+  const puff = new THREE.SphereGeometry(hr * E.puff, 14, 10);
+  for (const s of [-1, 1]) addMesh(parent, puff, stdMat(E.color, { roughness: 1 }), [s * hr * 1.0, hc, 0], { scale: [0.7, 1, 1] });
+  return hr * (0.02 + E.band);
+}
+
+/** 루돌프 뿔: 머리 위 좌우로 갈라진 가지 + 빨간 코 */
+function addAntlers(parent: THREE.Object3D, L: SnowmanLayout): number {
+  const A = ACCESSORY.antlers;
+  const last = L.radii.length - 1;
+  const hc = L.centers[last];
+  const hr = L.radii[last];
+  const mat = stdMat(A.color);
+  const len = hr * A.length;
+  const branch = (len2: number, r: number) => {
+    const g = new THREE.CylinderGeometry(r * 0.7, r, len2, 6);
+    g.translate(0, len2 / 2, 0);
+    return g;
+  };
+  for (const s of [-1, 1]) {
+    const root = new THREE.Group();
+    root.position.set(...onSphere(hc, hr * 0.92, s * A.spread, 1.0));
+    root.rotation.z = -s * 0.45;
+    addMesh(root, branch(len, hr * A.radius), mat);
+    // 곁가지 두 개
+    addMesh(root, branch(len * 0.45, hr * A.radius * 0.8), mat, [0, len * 0.45, 0], { rotation: [0, 0, s * 0.9] });
+    addMesh(root, branch(len * 0.35, hr * A.radius * 0.7), mat, [0, len * 0.75, 0], { rotation: [0, 0, -s * 0.8] });
+    parent.add(root);
+  }
+  // 당근 코 위에 씌우는 빨간 코
+  addMesh(parent, new THREE.SphereGeometry(hr * 0.15, 12, 10), stdMat(A.nose, { emissive: A.nose, emissiveIntensity: 0.6 }), [0, hc - hr * 0.03, hr * 1.12], { cast: false });
+  return len * 0.85 - hr * 0.08;
+}
+
+/** 금빛 왕관: 뾰족한 테두리 + 보석 */
+function addCrown(parent: THREE.Object3D, L: SnowmanLayout): number {
+  const C = ACCESSORY.crown;
+  const last = L.radii.length - 1;
+  const hc = L.centers[last];
+  const hr = L.radii[last];
+  const r = hr * C.radius;
+  const h = hr * C.height;
+  const y = hc + Math.sqrt(Math.max(hr * hr - r * r, 0)) - h * 0.1;
+  const gold = stdMat(C.color, { metalness: 0.6, roughness: 0.3, emissive: C.color, emissiveIntensity: 0.15 });
+  addMesh(parent, new THREE.CylinderGeometry(r, r * 1.02, h * 0.45, 20, 1, true), gold, [0, y + h * 0.22, 0]);
+  for (let i = 0; i < C.points; i++) {
+    const a = (i / C.points) * Math.PI * 2;
+    addMesh(parent, new THREE.ConeGeometry(hr * 0.1, h * 0.6, 6), gold, [Math.sin(a) * r, y + h * 0.75, Math.cos(a) * r]);
+    addMesh(parent, new THREE.SphereGeometry(hr * 0.06, 8, 6), stdMat(C.gems[i % C.gems.length], { metalness: 0.2, roughness: 0.2 }), [Math.sin(a) * r * 1.02, y + h * 0.22, Math.cos(a) * r * 1.02], { cast: false });
+  }
+  return y + h - (hc + hr);
+}
+
 /** 장식을 parent에 추가하고, 머리 꼭대기 위로 추가된 높이를 반환한다. */
 export function addAccessory(kind: Accessory, parent: THREE.Object3D, layout: SnowmanLayout): number {
   switch (kind) {
@@ -89,6 +151,12 @@ export function addAccessory(kind: Accessory, parent: THREE.Object3D, layout: Sn
       return addSantaHat(parent, layout);
     case 'tie':
       return addTie(parent, layout);
+    case 'earmuffs':
+      return addEarmuffs(parent, layout);
+    case 'antlers':
+      return addAntlers(parent, layout);
+    case 'crown':
+      return addCrown(parent, layout);
     case 'none':
       return 0;
   }
