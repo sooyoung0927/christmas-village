@@ -182,8 +182,8 @@ const spawn = WORLD.playerSpawn;
 const booth = world.snowballBooth;
 const studio = world.photoStudio;
 const stair = world.slide.stairBottom;
-// 캠프파이어: 광장 쪽에서 불을 보며 도착
-const fireSpot = world.campfire.center.clone().addScaledVector(world.campfire.center.clone().setY(0).normalize(), -3.6);
+// 캠프파이어: 바깥쪽(두 벤치 사이)에서 불을 보며 도착 → 불 너머로 트리가 보인다
+const fireSpot = world.campfire.center.clone().addScaledVector(world.campfire.center.clone().setY(0).normalize(), 5);
 const map = new MapFeature({
   renderer,
   renderMain: () => postfx.render(cam.camera),

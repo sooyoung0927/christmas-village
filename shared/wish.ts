@@ -39,6 +39,8 @@ export interface Wish {
   angle: number;
   /** 직접 고른 메모 중심 높이. 위치 고르기 이전 소원은 null (height 단으로 배치) */
   y: number | null;
+  /** 나만 보기 소원 (쓴 사람에게만 내려온다) */
+  isPrivate: boolean;
   createdAt: number;
 }
 
@@ -50,6 +52,8 @@ export interface NewWishRequest {
   angle: number;
   /** WISH_Y_MIN ~ WISH_Y_MAX */
   y: number;
+  /** true면 다른 사람에게 보이지 않는다 */
+  isPrivate: boolean;
 }
 
 export type WishErrorCode = 'INVALID_REQUEST' | 'INVALID_NICKNAME' | 'INVALID_CONTENT' | 'PROFANITY_NICKNAME' | 'PROFANITY_CONTENT' | 'RATE_LIMITED';

@@ -88,7 +88,19 @@
   font-size: 14px;
   opacity: 0.75;
 }
-.wish-view-close { width: 100%; }
+.wish-view-close {
+  width: 100%;
+  /* 종이 위 버튼: 어두운 카드용 버튼 색 대신 종이에 맞춘 진한 글씨 */
+  background: rgba(255, 255, 255, 0.65);
+  border: 1.5px solid rgba(90, 58, 34, 0.25);
+  color: var(--paper-ink);
+}
+.wish-view-close:hover { background: rgba(255, 255, 255, 0.85); }
+.wish-view-private {
+  margin: -8px 0 12px;
+  font-size: 13px;
+  color: rgba(90, 58, 34, 0.7);
+}
 
 @keyframes wish-fade {
   from { opacity: 0; }

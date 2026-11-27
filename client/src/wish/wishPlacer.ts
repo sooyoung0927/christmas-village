@@ -31,7 +31,7 @@ export class WishPlacer {
     private readonly memos: WishMemos,
     private readonly cam: ThirdPersonCamera,
     private readonly canvas: HTMLElement,
-    preview: Pick<Wish, 'nickname' | 'content' | 'color'>,
+    preview: Pick<Wish, 'nickname' | 'content' | 'color' | 'isPrivate'>,
     startAngle: number,
     private readonly onChange: (blocked: boolean) => void,
   ) {

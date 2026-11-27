@@ -30,22 +30,30 @@ interface WishRow {
   height: WishHeight;
   angle: number;
   y: number | null;
+  is_private: number;
   created_at: number;
 }
 
 function toWish(r: WishRow): Wish {
-  return { id: r.id, nickname: r.nickname, content: r.content, color: r.color, height: r.height, angle: r.angle, y: r.y, createdAt: r.created_at };
+  return { id: r.id, nickname: r.nickname, content: r.content, color: r.color, height: r.height, angle: r.angle, y: r.y, isPrivate: r.is_private === 1, createdAt: r.created_at };
 }
 
-/** GET /api/wishes?limit=N — 숨기지 않은 최신 소원 */
+/**
+ * GET /api/wishes?limit=N&playerId=... — 숨기지 않은 최신 소원.
+ * 비공개 소원은 쓴 사람(playerId가 같을 때)에게만 내려준다.
+ */
 export async function listWishes(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
+  const pid = url.searchParams.get('playerId');
+  const viewer = isUuid(pid) ? pid.toLowerCase() : '';
   const requested = Number(url.searchParams.get('limit') ?? WISH_RENDER_LIMIT);
   const limit = Number.isFinite(requested) ? Math.min(Math.max(Math.floor(requested), 1), WISH_RENDER_LIMIT) : WISH_RENDER_LIMIT;
   const { results } = await env.DB.prepare(
-    'SELECT id, nickname, content, color, height, angle, y, created_at FROM wishes WHERE hidden = 0 ORDER BY id DESC LIMIT ?1',
+    `SELECT id, nickname, content, color, height, angle, y, is_private, created_at FROM wishes
+     WHERE hidden = 0 AND (is_private = 0 OR player_id = ?2)
+     ORDER BY id DESC LIMIT ?1`,
   )
-    .bind(limit)
+    .bind(limit, viewer)
     .all<WishRow>();
   return json({ wishes: results.map(toWish) });
 }
@@ -59,6 +67,7 @@ function validate(body: unknown): Validated {
 
   if (!isUuid(b.playerId)) return bad('INVALID_REQUEST', '플레이어 정보가 올바르지 않아요');
   if (typeof b.color !== 'string' || !WISH_COLORS.includes(b.color as WishColor)) return bad('INVALID_REQUEST', '메모지 색이 올바르지 않아요');
+  if (typeof b.isPrivate !== 'boolean') return bad('INVALID_REQUEST', '공개 여부가 올바르지 않아요');
   if (typeof b.y !== 'number' || !Number.isFinite(b.y) || b.y < WISH_Y_MIN || b.y > WISH_Y_MAX) return bad('INVALID_REQUEST', '높이가 올바르지 않아요');
   if (typeof b.angle !== 'number' || !Number.isFinite(b.angle)) return bad('INVALID_REQUEST', '위치가 올바르지 않아요');
 
@@ -75,7 +84,7 @@ function validate(body: unknown): Validated {
   const angle = ((b.angle % TWO_PI) + TWO_PI) % TWO_PI;
   return {
     ok: true,
-    value: { playerId: b.playerId.toLowerCase(), nickname, content, color: b.color as WishColor, angle, y: b.y },
+    value: { playerId: b.playerId.toLowerCase(), nickname, content, color: b.color as WishColor, angle, y: b.y, isPrivate: b.isPrivate },
   };
 }
 
@@ -89,12 +98,12 @@ export async function createWish(req: Request, env: Env): Promise<Response> {
 
   // "최근 1분 안에 쓴 게 없을 때만" 넣는다. 검사와 저장이 한 쿼리라 동시 요청도 하나만 성공한다.
   const inserted = await env.DB.prepare(
-    `INSERT INTO wishes (player_id, nickname, content, color, height, angle, y, created_at)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?9, ?7
+    `INSERT INTO wishes (player_id, nickname, content, color, height, angle, y, is_private, created_at)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?9, ?10, ?7
      WHERE NOT EXISTS (SELECT 1 FROM wishes WHERE player_id = ?1 AND created_at > ?8)
-     RETURNING id, nickname, content, color, height, angle, y, created_at`,
+     RETURNING id, nickname, content, color, height, angle, y, is_private, created_at`,
   )
-    .bind(w.playerId, w.nickname, w.content, w.color, heightBand(w.y), w.angle, now, now - WISH_RATE_LIMIT_MS, w.y)
+    .bind(w.playerId, w.nickname, w.content, w.color, heightBand(w.y), w.angle, now, now - WISH_RATE_LIMIT_MS, w.y, w.isPrivate ? 1 : 0)
     .first<WishRow>();
 
   if (!inserted) {

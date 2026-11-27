@@ -53,7 +53,7 @@ export class WishFeature {
     if (this.loading) return;
     this.loading = true;
     try {
-      this.memos.setWishes(await fetchWishes());
+      this.memos.setWishes(await fetchWishes(this.d.getProfile()?.playerId));
     } catch (e) {
       // 처음 불러오기 실패만 알려준다 (주기적 갱신 실패는 조용히)
       if (initial) showToast(e instanceof ApiError ? '소원 트리를 불러오지 못했어요' : String(e));
@@ -129,6 +129,7 @@ export class WishFeature {
           color: draft.color,
           angle: placer.angle,
           y: placer.y,
+          isPrivate: draft.isPrivate,
         });
         close();
         this.startHang(wish);

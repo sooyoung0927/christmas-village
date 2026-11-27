@@ -21,12 +21,8 @@ export interface BurnFeatureDeps {
   canStart(): boolean;
 }
 
-const FAREWELLS = [
-  '훨훨 날려 보냈어요. 내년엔 좋은 일만 가득하길! ✨',
-  '타닥타닥… 걱정이 불티가 되어 하늘로 날아갔어요 🔥',
-  '이제 다 잊어도 괜찮아요. 올해도 정말 수고했어요 💛',
-  '나쁜 기억은 재가 되었어요. 따뜻한 겨울 보내요 ☃️',
-];
+/** 다 탄 뒤 짧게 (담백하게) */
+const FAREWELLS = ['다 타서 재가 됐어요.', '불에 태웠어요. 이제 내려놓아도 괜찮아요.', '연기와 함께 날아갔어요.', '올해도 수고했어요.'];
 
 /** 구겨진 쪽지 텍스처 (적은 글이 보인다) */
 function noteTexture(text: string): THREE.CanvasTexture {

@@ -5,6 +5,8 @@ import { WISH_PAPER } from '../constants';
 export interface WishDraft {
   content: string;
   color: WishColor;
+  /** 나만 보기 */
+  isPrivate: boolean;
 }
 
 export interface WishCardOptions {
@@ -16,6 +18,8 @@ export interface WishCardOptions {
   onCancel(): void;
 }
 
+const VISIBILITY = ['public', 'private'] as const;
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -25,7 +29,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 
 /** 소원 쓰기 카드 (내용 60자, 메모지 4색). 걸 곳은 다음 단계에서 트리를 보며 고른다. */
 export function openWishCard(opts: WishCardOptions): void {
-  const draft: WishDraft = opts.initial ? { ...opts.initial } : { content: '', color: WISH_COLORS[0] };
+  const draft: WishDraft = opts.initial ? { ...opts.initial } : { content: '', color: WISH_COLORS[0], isPrivate: false };
 
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card');
@@ -96,6 +100,14 @@ export function openWishCard(opts: WishCardOptions): void {
       draft.color = c;
       applyColor();
     },
+  );
+
+  makeRow(
+    '누가 볼 수 있나요?',
+    VISIBILITY,
+    (v, b) => b.append(el('span', 'ob-option-icon', v === 'public' ? '🌍' : '🔒'), el('span', 'ob-option-text', v === 'public' ? '모두에게 공개' : '나만 보기')),
+    () => (draft.isPrivate ? 'private' : 'public'),
+    (v) => (draft.isPrivate = v === 'private'),
   );
 
   const error = el('p', 'ob-error');

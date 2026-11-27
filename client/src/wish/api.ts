@@ -3,8 +3,10 @@ import { request } from '../core/http';
 
 export { ApiError } from '../core/http';
 
-export async function fetchWishes(): Promise<Wish[]> {
-  const data = await request<{ wishes: Wish[] }>('/api/wishes');
+/** playerId를 주면 내 비공개 소원도 함께 받는다 */
+export async function fetchWishes(playerId?: string): Promise<Wish[]> {
+  const q = playerId ? `?playerId=${encodeURIComponent(playerId)}` : '';
+  const data = await request<{ wishes: Wish[] }>(`/api/wishes${q}`);
   return data.wishes;
 }
 

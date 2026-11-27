@@ -832,26 +832,32 @@ export const LIGHT_POOL = {
 // ─────────────────────────────────────────── 캠프파이어 / 벤치 (불멍·트리멍)
 export const CAMPFIRE = {
   position: { x: 12, z: 9.5 },
-  stoneCount: 11,
-  stoneRingRadius: 0.95,
-  stoneSize: 0.24,
-  logLength: 1.3,
-  logRadius: 0.11,
-  /** 불꽃 원뿔들: 반지름, 높이, 색, 밝기 배율 (바깥 → 안쪽) */
+  stoneCount: 14,
+  stoneRingRadius: 1.45,
+  stoneSize: 0.34,
+  logCount: 6,
+  logLength: 1.9,
+  logRadius: 0.15,
+  /**
+   * 불꽃: 셰이더로 그린 일렁이는 불꽃 판들 (항상 카메라를 향하되 세로는 곧게).
+   * w·h = 크기, x·z = 불 중심에서 어긋남, seed = 무늬, glow = 밝기 (가운데일수록 밝게)
+   */
   flames: [
-    { radius: 0.5, height: 1.25, color: 0xff4a12, glow: 1.25 },
-    { radius: 0.36, height: 1.0, color: 0xff8a1e, glow: 1.45 },
-    { radius: 0.2, height: 0.7, color: 0xffd060, glow: 1.9 },
+    { w: 2.6, h: 2.5, x: 0, z: 0, seed: 0.0, glow: 0.7 },
+    { w: 1.5, h: 1.9, x: 0.55, z: 0.25, seed: 3.7, glow: 0.56 },
+    { w: 1.4, h: 1.7, x: -0.55, z: -0.2, seed: 7.3, glow: 0.56 },
+    { w: 1.1, h: 1.2, x: 0.1, z: -0.45, seed: 13.9, glow: 0.52 },
+    { w: 1.0, h: 1.1, x: 0.05, z: 0.05, seed: 11.1, glow: 0.95 },
   ],
-  flickerSpeed: 9,
-  flickerAmount: 0.18,
-  light: { color: 0xff8a3a, intensity: 22, distance: 13, height: 1.2, flicker: 0.25 },
-  poolRadius: 6,
-  poolStrength: 0.7,
-  embers: { count: 70, size: 0.07, rise: 1.6, spread: 0.45, life: 1.8, color: 0xffa040, glow: 3.5 },
-  colliderRadius: 1.25,
+  flameSpeed: 1.7,
+  light: { color: 0xff8a3a, intensity: 22, distance: 16, height: 1.5, flicker: 0.25 },
+  poolRadius: 8.5,
+  poolStrength: 0.55,
+  /** 불티: 번짐 문턱(POSTFX.bloomThreshold)보다 어둡게 해야 불 위가 하얀 연기처럼 뭉개지지 않는다 */
+  embers: { count: 90, size: 0.06, rise: 2.4, spread: 0.6, life: 2.0, color: 0xffa040, glow: 1.2 },
+  colliderRadius: 1.8,
   /** 불 중심에서 이 거리 안이면 "걱정 태우기" 버튼 */
-  interactRadius: 4.5,
+  interactRadius: 5.8,
 };
 
 export const BURN = {
@@ -864,9 +870,8 @@ export const BURN = {
   paperHeight: 0.36,
   /** 다 타면 불이 확 일어난다 */
   flareTime: 1.6,
-  flareScale: 0.7,
   emberBurst: 3.5,
-  camera: { pitch: 0.3, distance: 5.5, focusHeight: 0.9 },
+  camera: { pitch: 0.3, distance: 7.5, focusHeight: 1.1 },
   /** 플레이어 등 뒤에서 옆으로 돌아간 각도 (눈사람이 불을 가리지 않게) */
   cameraSide: 0.75,
 };
@@ -880,7 +885,7 @@ export const BENCHES = {
   wood: 0x8a5a34,
   iron: 0x2a2420,
   /** 불 주변 벤치: 불 중심에서 거리, 각도(라디안, 불 기준 바깥 방향 ± 오프셋) */
-  fireDistance: 2.9,
+  fireDistance: 4.0,
   fireAngles: [-0.7, 0.7],
   /** 트리 앞 벤치: 트리 중심에서 거리, 각도 */
   treeDistance: 10,
@@ -894,9 +899,9 @@ export const REST = {
   sitDuration: 0.6,
   /** 카메라: 앉은 사람 등 뒤에서 바라보는 대상까지 */
   /** 트리는 크니까 더 멀리서 (트리 꼭대기와 벤치에 앉은 눈사람이 함께 보이게) */
-  backOffset: { fire: 4.2, tree: 10 },
+  backOffset: { fire: 4.8, tree: 10 },
   pitch: { fire: 0.34, tree: 0.0 },
-  focusHeight: { fire: 0.6, tree: 4.0 },
+  focusHeight: { fire: 0.9, tree: 4.0 },
   /** 앉은 사람이 대상을 가리지 않게 옆으로 돌아간 각도 */
   sideOffset: { fire: 0.55, tree: 0.3 },
   /** 천천히 좌우로 흔들리는 카메라 */

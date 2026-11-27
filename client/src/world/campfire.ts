@@ -3,6 +3,7 @@ import { BENCHES, BURN, CAMPFIRE, COLORS } from '../constants';
 import type { CircleCollider } from '../core/collision';
 import { addMesh, stdMat } from '../utils/materials';
 import { createRng, range } from '../utils/random';
+import { createFlameMaterial } from './flameMaterial';
 import { createLightPool } from './lightFx';
 
 let emberTex: THREE.CanvasTexture | null = null;
@@ -66,29 +67,26 @@ export function createCampfire() {
   }
   // 장작 (원뿔 모양으로 기대 세움)
   const logMat = stdMat(0x4a2e1c);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    const log = addMesh(group, new THREE.CylinderGeometry(C.logRadius, C.logRadius * 1.1, C.logLength, 7), logMat, [Math.cos(a) * 0.3, 0.35, Math.sin(a) * 0.3]);
+  for (let i = 0; i < C.logCount; i++) {
+    const a = (i / C.logCount) * Math.PI * 2;
+    const log = addMesh(group, new THREE.CylinderGeometry(C.logRadius, C.logRadius * 1.1, C.logLength, 7), logMat, [Math.cos(a) * 0.42, 0.45, Math.sin(a) * 0.42]);
     log.rotation.set(0, -a, 0);
     log.rotateZ(0.9);
   }
   // 숯불 바닥
-  addMesh(group, new THREE.CircleGeometry(0.55, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff6a20).multiplyScalar(1.8) }), [0, 0.06, 0], { rotation: [-Math.PI / 2, 0, 0], cast: false });
+  addMesh(group, new THREE.CircleGeometry(0.8, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff6a20).multiplyScalar(1.8) }), [0, 0.06, 0], { rotation: [-Math.PI / 2, 0, 0], cast: false });
 
-  // 불꽃 (더하기 혼합 원뿔들, 매 프레임 높이·폭이 일렁인다)
-  const flames = C.flames.map((f, i) => {
-    const mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(f.color).multiplyScalar(f.glow),
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const geo = new THREE.ConeGeometry(f.radius, f.height, 9, 1, true);
-    geo.translate(0, f.height / 2, 0);
-    const m = addMesh(group, geo, mat, [0, 0.12, 0], { cast: false });
-    m.rotation.y = i * 0.7;
-    return m;
+  // 불꽃: 셰이더로 그린 판 여러 장 (원통형 빌보드)
+  const flameGeo = new THREE.PlaneGeometry(1, 1);
+  flameGeo.translate(0, 0.5, 0);
+  const flames = C.flames.map((f) => {
+    const mat = createFlameMaterial(f.w, f.h, f.seed, f.glow);
+    const m = new THREE.Mesh(flameGeo, mat);
+    m.position.set(f.x, 0.15, f.z);
+    m.frustumCulled = false;
+    m.renderOrder = 2;
+    group.add(m);
+    return mat;
   });
 
   // 불티 (위로 솟다 사라지는 점들)
@@ -97,7 +95,7 @@ export function createCampfire() {
   const age = new Float32Array(E.count);
   const vel: THREE.Vector3[] = [];
   const respawn = (i: number, burst = 1) => {
-    pos.set([range(rng, -0.25, 0.25), 0.5, range(rng, -0.25, 0.25)], i * 3);
+    pos.set([range(rng, -0.4, 0.4), 0.8, range(rng, -0.4, 0.4)], i * 3);
     vel[i] = new THREE.Vector3(range(rng, -E.spread, E.spread), E.rise * range(rng, 0.7, 1.3) * burst, range(rng, -E.spread, E.spread));
   };
   for (let i = 0; i < E.count; i++) {
@@ -126,7 +124,7 @@ export function createCampfire() {
     object: group,
     colliders,
     /** 불꽃 중심 (월드) */
-    center: new THREE.Vector3(C.position.x, 0.6, C.position.z),
+    center: new THREE.Vector3(C.position.x, 0.8, C.position.z),
     /** 쪽지가 타들어갈 때 불이 확 일어난다 */
     flare() {
       flare = 1;
@@ -135,14 +133,10 @@ export function createCampfire() {
     update(t: number, dt: number) {
       flare = Math.max(0, flare - dt / BURN.flareTime);
       burst = 1 + (burst - 1) * Math.exp(-dt * 2);
-      const boost = 1 + flare * BURN.flareScale;
-      flames.forEach((m, i) => {
-        const n = Math.sin(t * C.flickerSpeed + i * 2.1) * 0.5 + Math.sin(t * C.flickerSpeed * 1.7 + i) * 0.5;
-        const h = (1 + n * C.flickerAmount) * boost;
-        const w = (1 - n * C.flickerAmount * 0.5) * (1 + flare * 0.3);
-        m.scale.set(w, h, w);
-        m.rotation.y += dt * (0.6 + i * 0.3);
-      });
+      for (const m of flames) {
+        m.uniforms.uTime.value = t * C.flameSpeed;
+        m.uniforms.uBoost.value = flare;
+      }
       light.intensity = C.light.intensity * (1 + Math.sin(t * 13) * C.light.flicker * 0.5 + Math.sin(t * 7.3) * C.light.flicker * 0.5) * (1 + flare);
       for (let i = 0; i < E.count; i++) {
         age[i] += dt;

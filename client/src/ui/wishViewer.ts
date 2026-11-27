@@ -31,7 +31,9 @@ export function showWish(wish: Wish): void {
   close.type = 'button';
   close.textContent = '닫기';
 
-  memo.append(text, by, close);
+  memo.append(text, by);
+  if (wish.isPrivate) memo.append(Object.assign(document.createElement('p'), { className: 'wish-view-private', textContent: '🔒 나만 볼 수 있는 소원이에요' }));
+  memo.append(close);
   layer.append(memo);
   document.body.append(layer);
   current = layer;

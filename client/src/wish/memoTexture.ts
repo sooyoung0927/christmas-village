@@ -52,7 +52,7 @@ function draw(ctx: CanvasRenderingContext2D, wish: Wish): void {
   ctx.font = `${Math.round(fontSize * 0.8)}px ${FONT_FAMILY}`;
   ctx.textAlign = 'right';
   ctx.globalAlpha = 0.75;
-  ctx.fillText(`- ${wish.nickname}`, w - p, h - p - fontSize * 0.8);
+  ctx.fillText(`${wish.isPrivate ? '🔒 ' : ''}- ${wish.nickname}`, w - p, h - p - fontSize * 0.8);
   ctx.globalAlpha = 1;
   ctx.textAlign = 'left';
 }
