@@ -12,7 +12,7 @@ import { attachGestures } from './core/gestures';
 import { KeyboardInput } from './core/keyboard';
 import { PostFx } from './core/postfx';
 import { QualityManager } from './core/quality';
-import { createRenderer } from './core/renderer';
+import { createRenderer, isWebGLAvailable, showUnsupported } from './core/renderer';
 import { globalUniforms } from './core/uniforms';
 import { takeInvite } from './invite';
 import { GiftHunt } from './hunt/giftHunt';
@@ -40,6 +40,10 @@ const hint = document.getElementById('hud')!;
 const customizeBtn = document.getElementById('btn-customize')!;
 const mapBtn = document.getElementById('btn-map')!;
 
+if (!isWebGLAvailable()) {
+  showUnsupported(container);
+  throw new Error('WebGL을 쓸 수 없는 브라우저');
+}
 const renderer = createRenderer(container);
 const scene = new THREE.Scene();
 const world = createWorld(scene);

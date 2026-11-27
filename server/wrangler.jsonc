@@ -3,12 +3,19 @@
   "name": "christmas-village",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-20",
+  "workers_dev": true,
+  "preview_urls": false,
+  // 화면(Vite 빌드 결과)도 이 Worker가 같이 보낸다 → 주소 하나에서 사이트 + API + WebSocket.
+  // /api/* 는 Worker가 먼저, 나머지는 정적 파일. 배포 전에 루트에서 `npm run build` 필요
+  "assets": {
+    "directory": "../client/dist",
+    "run_worker_first": ["/api/*"]
+  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "christmas-village",
-      // 배포(7단계) 때 `wrangler d1 create christmas-village`로 만든 실제 ID로 교체. 로컬 개발은 이 값 그대로 동작.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "6ca2e510-66fb-42f6-ba1f-72672fce7ab3",
       "migrations_dir": "migrations"
     }
   ],

@@ -70,6 +70,7 @@ export class QualityManager {
     } catch {
       /* noop */
     }
-    return QUALITY.defaultLevel;
+    // 저장된 값이 없으면: 터치 기기(휴대폰·태블릿)는 가볍게, 나머지는 선명하게
+    return matchMedia('(pointer: coarse)').matches ? 'low' : QUALITY.defaultLevel;
   }
 }

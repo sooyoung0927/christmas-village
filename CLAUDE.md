@@ -37,7 +37,7 @@
 4. (완료) 눈덩이 게임 + 랭킹
 5. (완료) 사진 찍기, 미끄럼틀, 지도, 배경음악
 6. (완료) 멀티플레이 + 모바일 조작
-7. 배포와 점검
+7. (완료) 배포와 점검 — https://christmas-village.christmas-village-server.workers.dev
 
 ## 정책
 
