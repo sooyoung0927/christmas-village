@@ -13,6 +13,7 @@ import type { UiLock } from '../ui/uiLock';
 import type { SnowballBooth } from '../world/snowballBooth/booth';
 import { fetchRankings, finishSession, startSession } from './api';
 import { Snowballs, type HitInfo } from './snowballs';
+import { actionBar } from '../ui/actionBar';
 
 export interface SnowballFeatureDeps {
   booth: SnowballBooth;
@@ -70,7 +71,7 @@ export class SnowballFeature {
     this.button.className = 'action-btn hidden';
     this.button.textContent = '☃️ 눈덩이 게임';
     this.button.addEventListener('click', () => this.openMenu());
-    document.body.append(this.button);
+    actionBar().append(this.button);
   }
 
   /** 게임 중이면 카메라 드래그·줌을 막는다 */

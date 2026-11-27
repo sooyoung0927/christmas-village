@@ -18,6 +18,8 @@ import { takeInvite } from './invite';
 import { MapFeature } from './map/mapFeature';
 import { PhotoFeature } from './photo/photoFeature';
 import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
+import { BurnFeature } from './rest/burnFeature';
+import { RestFeature } from './rest/restFeature';
 import { SlideFeature } from './slide/slideFeature';
 import { SnowballFeature } from './snowball/snowballFeature';
 import { attachMusicPanel } from './ui/musicPanel';
@@ -154,6 +156,10 @@ const snowball = new SnowballFeature({ booth: world.snowballBooth, player, snowm
 // ── 미끄럼틀
 const slide = new SlideFeature({ slide: world.slide, player, cam, ui, canStart: () => !!profile });
 
+// ── 캠프파이어 걱정 태우기 + 벤치 불멍·트리멍
+const burn = new BurnFeature({ scene, fire: world.campfire, player, snowman, nameTag, cam, ui, canStart: () => !!profile });
+const rest = new RestFeature({ spots: world.benchSpots, player, nameTag, cam, ui, canStart: () => !!profile });
+
 // ── 포토존 사진
 const photo = new PhotoFeature({ renderer, studio: world.photoStudio, player, snowman, nameTag, cam, ui, getProfile: () => profile });
 
@@ -163,6 +169,8 @@ const spawn = WORLD.playerSpawn;
 const booth = world.snowballBooth;
 const studio = world.photoStudio;
 const stair = world.slide.stairBottom;
+// 캠프파이어: 광장 쪽에서 불을 보며 도착
+const fireSpot = world.campfire.center.clone().addScaledVector(world.campfire.center.clone().setY(0).normalize(), -3.6);
 const map = new MapFeature({
   renderer,
   renderMain: () => postfx.render(cam.camera),
@@ -175,6 +183,7 @@ const map = new MapFeature({
     { icon: '🎄', label: '소원 트리', x: 0, z: WISH_TREE.interactRadius - 1.5, facing: Math.PI },
     { icon: '📸', label: '인생사진관', x: studio.entrance.x, z: studio.entrance.z, facing: studio.entranceFacing },
     { icon: '☃️', label: '눈덩이 게임', x: booth.throwSpot.x, z: booth.throwSpot.z, facing: booth.facing },
+    { icon: '🔥', label: '캠프파이어', x: fireSpot.x, z: fireSpot.z, facing: zoneFacing(fireSpot.x, fireSpot.z, world.campfire.center.x, world.campfire.center.z) },
     { icon: '🛝', label: '미끄럼틀', x: stair.x, z: stair.z, facing: zoneFacing(stair.x, stair.z, world.slide.stairTop.x, world.slide.stairTop.z) },
   ],
 });
@@ -232,11 +241,13 @@ renderer.setAnimationLoop((now) => {
 
   player.update(dt, cam.yaw);
   cam.update(dt, player.position);
-  world.update(t, cam.camera.position, player.position);
+  world.update(t, dt, cam.camera.position, player.position);
   wishes.update(t, dt);
   snowball.update(dt);
   slide.update(dt);
   photo.update(dt);
+  burn.update(dt);
+  rest.update(dt);
 
   postfx.render(cam.camera);
   photo.afterRender();

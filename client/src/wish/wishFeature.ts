@@ -14,6 +14,7 @@ import { ApiError, fetchWishes, postWish } from './api';
 import { HangSequence } from './hangSequence';
 import { WishMemos } from './wishMemos';
 import { WishPlacer } from './wishPlacer';
+import { actionBar } from '../ui/actionBar';
 
 export interface WishFeatureDeps {
   scene: THREE.Scene;
@@ -43,7 +44,7 @@ export class WishFeature {
     this.button.className = 'action-btn hidden';
     this.button.textContent = '🎄 소원 걸기';
     this.button.addEventListener('click', () => this.openCard());
-    document.body.append(this.button);
+    actionBar().append(this.button);
 
     void this.refresh(true);
   }

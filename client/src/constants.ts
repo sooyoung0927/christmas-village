@@ -829,6 +829,81 @@ export const LIGHT_POOL = {
   treeStrength: 0.45,
 };
 
+// ─────────────────────────────────────────── 캠프파이어 / 벤치 (불멍·트리멍)
+export const CAMPFIRE = {
+  position: { x: 12, z: 9.5 },
+  stoneCount: 11,
+  stoneRingRadius: 0.95,
+  stoneSize: 0.24,
+  logLength: 1.3,
+  logRadius: 0.11,
+  /** 불꽃 원뿔들: 반지름, 높이, 색, 밝기 배율 (바깥 → 안쪽) */
+  flames: [
+    { radius: 0.5, height: 1.25, color: 0xff4a12, glow: 1.25 },
+    { radius: 0.36, height: 1.0, color: 0xff8a1e, glow: 1.45 },
+    { radius: 0.2, height: 0.7, color: 0xffd060, glow: 1.9 },
+  ],
+  flickerSpeed: 9,
+  flickerAmount: 0.18,
+  light: { color: 0xff8a3a, intensity: 22, distance: 13, height: 1.2, flicker: 0.25 },
+  poolRadius: 6,
+  poolStrength: 0.7,
+  embers: { count: 70, size: 0.07, rise: 1.6, spread: 0.45, life: 1.8, color: 0xffa040, glow: 3.5 },
+  colliderRadius: 1.25,
+  /** 불 중심에서 이 거리 안이면 "걱정 태우기" 버튼 */
+  interactRadius: 4.5,
+};
+
+export const BURN = {
+  maxChars: 60,
+  /** 쪽지가 손에서 불까지 날아가는 시간, 타는 시간 */
+  flyTime: 1.0,
+  burnTime: 1.4,
+  arcHeight: 1.4,
+  paperWidth: 0.5,
+  paperHeight: 0.36,
+  /** 다 타면 불이 확 일어난다 */
+  flareTime: 1.6,
+  flareScale: 0.7,
+  emberBurst: 3.5,
+  camera: { pitch: 0.3, distance: 5.5, focusHeight: 0.9 },
+  /** 플레이어 등 뒤에서 옆으로 돌아간 각도 (눈사람이 불을 가리지 않게) */
+  cameraSide: 0.75,
+};
+
+/** 벤치: 앉으면 바라보는 것(fire/tree)을 등 뒤 카메라로 멍하니 */
+export const BENCHES = {
+  seatHeight: 0.46,
+  width: 1.8,
+  depth: 0.5,
+  backHeight: 0.5,
+  wood: 0x8a5a34,
+  iron: 0x2a2420,
+  /** 불 주변 벤치: 불 중심에서 거리, 각도(라디안, 불 기준 바깥 방향 ± 오프셋) */
+  fireDistance: 2.9,
+  fireAngles: [-0.7, 0.7],
+  /** 트리 앞 벤치: 트리 중심에서 거리, 각도 */
+  treeDistance: 10,
+  treeAngles: [2.35, 2.95],
+  /** 벤치 앞 이 거리 안이면 "앉기" 버튼 */
+  interactRadius: 1.9,
+  colliderRadius: 0.75,
+};
+
+export const REST = {
+  sitDuration: 0.6,
+  /** 카메라: 앉은 사람 등 뒤에서 바라보는 대상까지 */
+  /** 트리는 크니까 더 멀리서 (트리 꼭대기와 벤치에 앉은 눈사람이 함께 보이게) */
+  backOffset: { fire: 4.2, tree: 10 },
+  pitch: { fire: 0.34, tree: 0.0 },
+  focusHeight: { fire: 0.6, tree: 4.0 },
+  /** 앉은 사람이 대상을 가리지 않게 옆으로 돌아간 각도 */
+  sideOffset: { fire: 0.55, tree: 0.3 },
+  /** 천천히 좌우로 흔들리는 카메라 */
+  swayAmount: 0.12,
+  swaySpeed: 0.25,
+};
+
 // ─────────────────────────────────────────── 지도
 export const MAP = {
   /** 항공샷 카메라 높이 */

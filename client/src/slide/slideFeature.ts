@@ -4,6 +4,7 @@ import type { PlayerController } from '../character/playerController';
 import { SLIDE, SLIDE_RIDE } from '../constants';
 import type { UiLock } from '../ui/uiLock';
 import type { Slide } from '../world/slide/slide';
+import { actionBar } from '../ui/actionBar';
 
 export interface SlideFeatureDeps {
   slide: Slide;
@@ -51,7 +52,7 @@ export class SlideFeature {
     this.button.className = 'action-btn hidden';
     this.button.textContent = '🛝 미끄럼틀 타기';
     this.button.addEventListener('click', () => this.begin());
-    document.body.append(this.button);
+    actionBar().append(this.button);
   }
 
   private near(): boolean {

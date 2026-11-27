@@ -12,6 +12,7 @@ import type { PhotoStudio } from '../world/photoStudio/studio';
 import { Hearts } from './hearts';
 import { composePolaroid, grabSquare } from './polaroid';
 import { SnowText } from './snowText';
+import { actionBar } from '../ui/actionBar';
 
 export interface PhotoFeatureDeps {
   renderer: THREE.WebGLRenderer;
@@ -50,7 +51,7 @@ export class PhotoFeature {
     this.button.className = 'action-btn hidden';
     this.button.textContent = '📸 인생사진 찍기';
     this.button.addEventListener('click', () => this.begin());
-    document.body.append(this.button);
+    actionBar().append(this.button);
   }
 
   /** 사진 기기까지 거리 */

@@ -96,11 +96,17 @@
 }
 
 /* ── 트리 근처에서 뜨는 행동 버튼 */
-.action-btn {
+.action-bar {
   position: fixed;
   left: 50%;
   bottom: 64px;
   transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  z-index: 10;
+  pointer-events: none;
+}
+.action-btn {
   padding: 12px 22px;
   border: 1.5px solid rgba(255, 236, 190, 0.8);
   border-radius: 999px;
@@ -108,15 +114,16 @@
   color: var(--primary-text);
   font: inherit;
   font-size: 17px;
+  white-space: nowrap;
   box-shadow: var(--primary-glow), 0 0 26px rgba(255, 180, 70, 0.35);
   cursor: pointer;
-  z-index: 10;
+  pointer-events: auto;
   animation: action-pop 0.25s ease-out;
 }
-.action-btn:active { transform: translateX(-50%) scale(0.96); }
+.action-btn:active { transform: scale(0.96); }
 @keyframes action-pop {
-  from { transform: translateX(-50%) translateY(10px); opacity: 0; }
-  to { transform: translateX(-50%); opacity: 1; }
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 
 /* ── 토스트 */
