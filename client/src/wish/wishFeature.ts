@@ -10,7 +10,8 @@ import type { UiLock } from '../ui/uiLock';
 import { openWishCard, type WishDraft } from '../ui/wishCard';
 import { WishPlacePanel } from '../ui/wishPlacePanel';
 import { showWish } from '../ui/wishViewer';
-import { ApiError, fetchWishes, postWish } from './api';
+import { ApiError, fetchWishes, postWish, reportWish } from './api';
+import { reportedWishes } from './reported';
 import { HangSequence } from './hangSequence';
 import { WishMemos } from './wishMemos';
 import { WishPlacer } from './wishPlacer';
@@ -66,8 +67,34 @@ export class WishFeature {
   handleTap(raycaster: THREE.Raycaster): boolean {
     const wish = this.memos.pick(raycaster);
     if (!wish) return false;
-    showWish(wish);
+    const me = this.d.getProfile();
+    // 다른 사람의 공개 소원만 신고할 수 있다
+    const canReport = !!me && !wish.mine && !wish.isPrivate;
+    showWish(wish, canReport ? { reported: reportedWishes.has(wish.id), onReport: () => this.report(wish, me.playerId) } : {});
     return true;
+  }
+
+  private async report(wish: Wish, playerId: string): Promise<boolean> {
+    try {
+      const { hidden } = await reportWish(wish.id, playerId);
+      reportedWishes.add(wish.id);
+      showToast(hidden ? '🚩 신고했어요. 이 소원은 이제 트리에서 내려졌어요' : '🚩 신고했어요. 여러 명이 신고하면 트리에서 내려가요', TOAST.longDuration);
+      if (hidden) void this.refresh();
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'ALREADY_REPORTED') {
+        reportedWishes.add(wish.id);
+        showToast('🚩 이미 신고한 소원이에요');
+        return true;
+      }
+      if (e instanceof ApiError && e.code === 'NOT_FOUND') {
+        showToast('이미 내려간 소원이에요');
+        void this.refresh();
+        return true;
+      }
+      showToast(e instanceof ApiError ? e.message : '신고하지 못했어요. 잠시 뒤 다시 시도해 주세요');
+      return false;
+    }
   }
 
   private nearTree(): boolean {

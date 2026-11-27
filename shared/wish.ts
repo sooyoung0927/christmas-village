@@ -9,6 +9,12 @@ export const WISH_MAX = 60;
 /** playerId당 소원 등록 간격 */
 export const WISH_RATE_LIMIT_MS = 60_000;
 
+/** 서로 다른 사람이 이만큼 신고하면 소원이 자동으로 숨겨진다 */
+export const REPORT_HIDE_THRESHOLD = 3;
+/** 한 사람이 REPORT_WINDOW_MS 동안 할 수 있는 신고 수 (장난 신고 방지) */
+export const REPORT_RATE_MAX = 5;
+export const REPORT_WINDOW_MS = 10 * 60_000;
+
 /** 3D로 그리는 최신 소원 개수 (서버 조회 최대치이기도 함) */
 export const WISH_RENDER_LIMIT = 80;
 
@@ -41,7 +47,14 @@ export interface Wish {
   y: number | null;
   /** 나만 보기 소원 (쓴 사람에게만 내려온다) */
   isPrivate: boolean;
+  /** 내가 쓴 소원 (playerId를 보내 조회했을 때만 true가 될 수 있다) */
+  mine: boolean;
   createdAt: number;
+}
+
+export interface ReportWishResponse {
+  /** 이번 신고로 숨겨졌는지 */
+  hidden: boolean;
 }
 
 export interface NewWishRequest {

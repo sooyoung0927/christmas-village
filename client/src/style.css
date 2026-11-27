@@ -148,6 +148,17 @@ html, body {
   backdrop-filter: blur(6px);
 }
 .hud-btn:hover { border-color: var(--gold); }
+.hud-btn { white-space: nowrap; }
+/* 좁은 화면: 줄바꿈 대신 버튼을 줄이고, 그래도 넘치면 다음 줄로 */
+@media (max-width: 520px) {
+  .hud-top {
+    left: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .hud-btn { padding: 6px 10px; font-size: 13px; }
+}
 
 /* 숨은 선물 찾기 진행도 */
 .hunt-counter.done {

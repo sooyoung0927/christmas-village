@@ -2,6 +2,9 @@ import {
   charLength,
   cleanText,
   heightBand,
+  REPORT_HIDE_THRESHOLD,
+  REPORT_RATE_MAX,
+  REPORT_WINDOW_MS,
   WISH_COLORS,
   WISH_MAX,
   WISH_MIN,
@@ -10,6 +13,7 @@ import {
   WISH_Y_MAX,
   WISH_Y_MIN,
   type NewWishRequest,
+  type ReportWishResponse,
   type Wish,
   type WishColor,
   type WishHeight,
@@ -31,11 +35,13 @@ interface WishRow {
   angle: number;
   y: number | null;
   is_private: number;
+  /** 조회한 사람이 쓴 소원이면 1 */
+  mine: number;
   created_at: number;
 }
 
 function toWish(r: WishRow): Wish {
-  return { id: r.id, nickname: r.nickname, content: r.content, color: r.color, height: r.height, angle: r.angle, y: r.y, isPrivate: r.is_private === 1, createdAt: r.created_at };
+  return { id: r.id, nickname: r.nickname, content: r.content, color: r.color, height: r.height, angle: r.angle, y: r.y, isPrivate: r.is_private === 1, mine: r.mine === 1, createdAt: r.created_at };
 }
 
 /**
@@ -49,7 +55,7 @@ export async function listWishes(req: Request, env: Env): Promise<Response> {
   const requested = Number(url.searchParams.get('limit') ?? WISH_RENDER_LIMIT);
   const limit = Number.isFinite(requested) ? Math.min(Math.max(Math.floor(requested), 1), WISH_RENDER_LIMIT) : WISH_RENDER_LIMIT;
   const { results } = await env.DB.prepare(
-    `SELECT id, nickname, content, color, height, angle, y, is_private, created_at FROM wishes
+    `SELECT id, nickname, content, color, height, angle, y, is_private, (player_id = ?2) AS mine, created_at FROM wishes
      WHERE hidden = 0 AND (is_private = 0 OR player_id = ?2)
      ORDER BY id DESC LIMIT ?1`,
   )
@@ -101,7 +107,7 @@ export async function createWish(req: Request, env: Env): Promise<Response> {
     `INSERT INTO wishes (player_id, nickname, content, color, height, angle, y, is_private, created_at)
      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?9, ?10, ?7
      WHERE NOT EXISTS (SELECT 1 FROM wishes WHERE player_id = ?1 AND created_at > ?8)
-     RETURNING id, nickname, content, color, height, angle, y, is_private, created_at`,
+     RETURNING id, nickname, content, color, height, angle, y, is_private, 1 AS mine, created_at`,
   )
     .bind(w.playerId, w.nickname, w.content, w.color, heightBand(w.y), w.angle, now, now - WISH_RATE_LIMIT_MS, w.y, w.isPrivate ? 1 : 0)
     .first<WishRow>();
@@ -128,5 +134,41 @@ export async function setWishHidden(req: Request, env: Env, id: number): Promise
   const hidden = body?.hidden === false ? 0 : 1;
   const res = await env.DB.prepare('UPDATE wishes SET hidden = ?1 WHERE id = ?2').bind(hidden, id).run();
   if (!res.meta.changes) return errorJson(404, 'NOT_FOUND', '해당 소원이 없어요');
+  // 잘못 숨겨진 소원을 되살릴 때는 쌓인 신고도 지운다 (다음 신고 한 번에 다시 숨겨지지 않게)
+  if (!hidden) await env.DB.prepare('DELETE FROM wish_reports WHERE wish_id = ?1').bind(id).run();
   return json({ id, hidden: hidden === 1 });
+}
+
+/**
+ * POST /api/wishes/:id/report  {playerId}
+ * 다른 사람의 공개 소원만 신고할 수 있다. 한 사람은 한 소원에 한 번,
+ * REPORT_WINDOW_MS 동안 REPORT_RATE_MAX번까지. 서로 다른 사람 REPORT_HIDE_THRESHOLD명이 모이면 숨긴다.
+ */
+export async function reportWish(req: Request, env: Env, id: number): Promise<Response> {
+  const body = (await readJson(req, MAX_BODY_BYTES)) as { playerId?: unknown } | null;
+  if (!isUuid(body?.playerId)) return errorJson(400, 'INVALID_REQUEST', '플레이어 정보가 올바르지 않아요');
+  const pid = body.playerId.toLowerCase();
+  const now = Date.now();
+
+  const wish = await env.DB.prepare('SELECT player_id, is_private, hidden FROM wishes WHERE id = ?1')
+    .bind(id)
+    .first<{ player_id: string; is_private: number; hidden: number }>();
+  if (!wish || wish.hidden || wish.is_private) return errorJson(404, 'NOT_FOUND', '해당 소원이 없어요');
+  if (wish.player_id === pid) return errorJson(400, 'OWN_WISH', '내 소원은 신고할 수 없어요');
+
+  const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM wish_reports WHERE player_id = ?1 AND created_at > ?2')
+    .bind(pid, now - REPORT_WINDOW_MS)
+    .first<{ n: number }>();
+  if ((recent?.n ?? 0) >= REPORT_RATE_MAX) return errorJson(429, 'RATE_LIMITED', '신고가 너무 많아요. 잠시 뒤에 다시 시도해 주세요');
+
+  // 신고 저장 + (모였으면) 숨김을 한 트랜잭션으로
+  const [ins, hide] = await env.DB.batch([
+    env.DB.prepare('INSERT OR IGNORE INTO wish_reports (wish_id, player_id, created_at) VALUES (?1, ?2, ?3)').bind(id, pid, now),
+    env.DB.prepare(
+      `UPDATE wishes SET hidden = 1
+       WHERE id = ?1 AND hidden = 0 AND (SELECT COUNT(*) FROM wish_reports WHERE wish_id = ?1) >= ?2`,
+    ).bind(id, REPORT_HIDE_THRESHOLD),
+  ]);
+  if (!ins.meta.changes) return errorJson(409, 'ALREADY_REPORTED', '이미 신고한 소원이에요');
+  return json({ hidden: hide.meta.changes > 0 } satisfies ReportWishResponse);
 }

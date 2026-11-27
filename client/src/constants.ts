@@ -1052,6 +1052,13 @@ export const MUSIC = {
   echo: { delay: 0.27, feedback: 0.28, wet: 0.22, lowpass: 2200 },
 };
 
+/** 소원 신고 (자동 숨김 기준·횟수 제한은 shared/wish.ts) */
+export const WISH_REPORT = {
+  /** 이 기기에서 신고한 소원 id */
+  storageKey: 'cv.reportedWishes',
+  rememberMax: 200,
+};
+
 export const TOAST = {
   duration: 2600,
   /** 안내가 긴 토스트 */

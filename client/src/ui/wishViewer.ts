@@ -9,8 +9,46 @@ function formatDate(ms: number): string {
   return `${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
 
+export interface WishViewOptions {
+  /** 있으면 '신고하기'를 보여 준다. 신고가 끝나면(성공) true */
+  onReport?: () => Promise<boolean>;
+  /** 이 기기에서 이미 신고한 소원 */
+  reported?: boolean;
+}
+
+/** 신고하기 → 한 번 더 확인 → 신고. 종이 아래쪽에 작게 */
+function reportRow(opts: WishViewOptions, dismiss: () => void): HTMLDivElement {
+  const row = document.createElement('div');
+  row.className = 'wish-view-report';
+  const mk = (text: string, cls = 'wish-view-report-btn') => Object.assign(document.createElement('button'), { type: 'button', className: cls, textContent: text });
+
+  const idle = () => {
+    if (opts.reported) {
+      row.replaceChildren(Object.assign(document.createElement('span'), { className: 'wish-view-report-done', textContent: '🚩 신고한 소원이에요' }));
+      return;
+    }
+    const open = mk('🚩 신고하기');
+    open.addEventListener('click', confirm);
+    row.replaceChildren(open);
+  };
+  const confirm = () => {
+    const q = Object.assign(document.createElement('span'), { className: 'wish-view-report-q', textContent: '불쾌한 소원인가요?' });
+    const yes = mk('신고', 'wish-view-report-btn strong');
+    const no = mk('취소');
+    no.addEventListener('click', idle);
+    yes.addEventListener('click', async () => {
+      yes.disabled = no.disabled = true;
+      if (await opts.onReport!()) dismiss();
+      else idle();
+    });
+    row.replaceChildren(q, yes, no);
+  };
+  idle();
+  return row;
+}
+
 /** 트리에 걸린 메모를 탭하면 크게 보여준다. 바깥을 누르거나 닫기로 닫힌다. */
-export function showWish(wish: Wish): void {
+export function showWish(wish: Wish, opts: WishViewOptions = {}): void {
   current?.remove();
   const layer = document.createElement('div');
   layer.className = 'wish-view-layer';
@@ -34,6 +72,7 @@ export function showWish(wish: Wish): void {
   memo.append(text, by);
   if (wish.isPrivate) memo.append(Object.assign(document.createElement('p'), { className: 'wish-view-private', textContent: '🔒 나만 볼 수 있는 소원이에요' }));
   memo.append(close);
+  if (opts.onReport) memo.append(reportRow(opts, () => dismiss()));
   layer.append(memo);
   document.body.append(layer);
   current = layer;

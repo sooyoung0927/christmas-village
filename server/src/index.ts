@@ -2,7 +2,7 @@ import { errorJson, json } from './http';
 import { PLAZA_COUNT } from '../../shared/plaza';
 import { createLetter, listLetters } from './letters';
 import { finishSession, getRankings, startSession } from './snowball';
-import { createWish, listWishes, setWishHidden } from './wishes';
+import { createWish, listWishes, reportWish, setWishHidden } from './wishes';
 
 export { Plaza } from './plaza';
 
@@ -15,6 +15,7 @@ export interface Env {
 }
 
 const ADMIN_HIDE_RE = /^\/api\/admin\/wishes\/(\d+)\/hidden$/;
+const WISH_REPORT_RE = /^\/api\/wishes\/(\d+)\/report$/;
 const SNOWBALL_FINISH_RE = /^\/api\/snowball\/sessions\/([^/]+)\/finish$/;
 const PLAZA_RE = /^\/api\/plaza\/(\d+)$/;
 
@@ -40,6 +41,9 @@ export default {
         if (req.method === 'POST') return await createWish(req, env);
         return errorJson(405, 'METHOD_NOT_ALLOWED', '허용되지 않은 요청이에요');
       }
+
+      const report = WISH_REPORT_RE.exec(pathname);
+      if (report && req.method === 'POST') return await reportWish(req, env, Number(report[1]));
 
       if (pathname === '/api/letters') {
         if (req.method === 'GET') return await listLetters(req, env);
