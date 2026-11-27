@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { ACCESSORY, COLORS } from '../constants';
 import { addMesh, stdMat } from '../utils/materials';
 
-export type Accessory = 'none' | 'scarf' | 'santaHat' | 'tie' | 'earmuffs' | 'antlers' | 'crown';
-/** 꾸미기 화면 순서. 뒤의 세 개는 숨은 선물을 찾아야 열린다 (UNLOCKS) */
-export const ACCESSORIES: readonly Accessory[] = ['none', 'scarf', 'santaHat', 'tie', 'earmuffs', 'antlers', 'crown'];
+import type { Accessory } from '../../../shared/appearance';
+
+// 장식 목록은 서버(멀티플레이 검증)와 함께 쓰는 shared/appearance.ts에 있다
+export { ACCESSORIES, type Accessory } from '../../../shared/appearance';
 
 /** 눈사람 몸 구조 (아래 → 위 구의 중심 높이/반지름) */
 export interface SnowmanLayout {

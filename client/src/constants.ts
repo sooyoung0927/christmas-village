@@ -376,6 +376,14 @@ export const CAMERA = {
   occluderLayer: 1,
 };
 
+/** 모바일 가상 조이스틱 */
+export const JOYSTICK = {
+  /** 손잡이가 움직일 수 있는 반지름 (px) */
+  radius: 46,
+  /** 이 비율 안쪽은 멈춤으로 본다 */
+  deadZone: 0.15,
+};
+
 export const INPUT = {
   /** 이 거리(px) 이상 움직이면 탭이 아니라 드래그 */
   tapMaxMove: 6,
@@ -1009,6 +1017,15 @@ export const UNLOCKS = {
   antlers: 4,
   crown: 7,
 } as const;
+
+// ─────────────────────────────────────────── 멀티플레이 (다른 사람 눈사람)
+export const REMOTE = {
+  /** 받은 위치를 따라가는 빠르기 (상태가 ~0.1초마다 오므로 그 사이를 메운다) */
+  followSharpness: 12,
+  turnSharpness: 10,
+  /** 이보다 멀리 뛰면 따라가지 않고 바로 그 자리로 (지도 순간이동 등) */
+  snapDistance: 6,
+};
 
 // ─────────────────────────────────────────── 지도
 export const MAP = {

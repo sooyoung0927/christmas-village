@@ -37,6 +37,16 @@ export class PlayerController {
     snowman.root.rotation.y = this.facing;
   }
 
+  /** 걷기 애니메이션 세기 0~1 (멀티플레이로 보낸다) */
+  get moveAmount(): number {
+    if (this.scripted) return this.scriptedMove;
+    return Math.min(1, Math.hypot(this.velocity.x, this.velocity.z) / PLAYER.speed);
+  }
+
+  get isGrounded(): boolean {
+    return this.scripted || this.grounded;
+  }
+
   /** 캐릭터가 바라보는 방향 (Y축 회전, 0 = +Z) */
   get facingAngle(): number {
     return this.facing;
@@ -103,7 +113,8 @@ export class PlayerController {
       const sin = Math.sin(cameraYaw);
       const cos = Math.cos(cameraYaw);
       // forward = (-sin, -cos), right = (cos, -sin)
-      this.dir.set(cos * ix - sin * iz, 0, -sin * ix - cos * iz).normalize();
+      // 조이스틱은 기울인 만큼 (작게 밀면 천천히), 키보드 대각선은 길이 1로
+      this.dir.set(cos * ix - sin * iz, 0, -sin * ix - cos * iz).clampLength(0, 1);
     } else if (this.moveTarget) {
       const dx = this.moveTarget.x - this.position.x;
       const dz = this.moveTarget.z - this.position.z;

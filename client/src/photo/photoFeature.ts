@@ -44,6 +44,8 @@ export interface PhotoFeatureDeps {
   cam: ThirdPersonCamera;
   ui: UiLock;
   getProfile(): Profile | null;
+  /** 지금 있는 광장 번호 (초대 링크에 넣어 친구가 같은 광장으로 오게) */
+  getRoom(): number;
 }
 
 type State = 'idle' | 'posing' | 'countdown' | 'armed' | 'capture' | 'result';
@@ -209,7 +211,7 @@ export class PhotoFeature {
     const image = composePolaroid(shot, nickname, this.set.place);
     openPhotoResult({
       image,
-      inviteUrl: makeInviteUrl(nickname, this.set.invite),
+      inviteUrl: makeInviteUrl(nickname, this.set.invite, this.d.getRoom()),
       inviteText: this.set.inviteText(nickname),
       onRetake: () => this.openPanel(),
       onClose: () => this.release(),

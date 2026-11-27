@@ -55,6 +55,10 @@ export class Snowman {
     this.arms = [];
   }
 
+  get currentPose(): SnowmanPose | null {
+    return this.pose;
+  }
+
   /** null이면 평소 자세 */
   setPose(pose: SnowmanPose | null): void {
     this.pose = pose;

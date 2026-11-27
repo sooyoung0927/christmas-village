@@ -11,5 +11,10 @@
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  // 멀티플레이 광장: 광장 하나 = Durable Object 하나 (WebSocket Hibernation)
+  "durable_objects": {
+    "bindings": [{ "name": "PLAZA", "class_name": "Plaza" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Plaza"] }]
 }

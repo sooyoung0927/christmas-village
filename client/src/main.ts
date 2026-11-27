@@ -18,6 +18,8 @@ import { takeInvite } from './invite';
 import { GiftHunt } from './hunt/giftHunt';
 import { LetterFeature } from './letter/letterFeature';
 import { MapFeature } from './map/mapFeature';
+import { PlazaClient } from './net/plazaClient';
+import { RemotePlayers } from './net/remotePlayers';
 import { NpcFeature } from './npc/npcFeature';
 import { PhotoFeature } from './photo/photoFeature';
 import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
@@ -25,6 +27,7 @@ import { BurnFeature } from './rest/burnFeature';
 import { RestFeature } from './rest/restFeature';
 import { SlideFeature } from './slide/slideFeature';
 import { SnowballFeature } from './snowball/snowballFeature';
+import { attachTouchControls, isTouchDevice } from './ui/joystick';
 import { attachMusicPanel } from './ui/musicPanel';
 import { openOnboarding, type OnboardingDraft } from './ui/onboarding';
 import { showToast } from './ui/toast';
@@ -67,8 +70,10 @@ snowman.root.add(nameTag.sprite);
 scene.add(snowman.root);
 
 // 화면을 차지하는 UI는 한 번에 하나. 열려 있는 동안 이동 입력과 HUD를 끈다.
+const touch = isTouchDevice() ? attachTouchControls(input) : null;
 const ui = new UiLock((busy) => {
   input.enabled = !busy;
+  touch?.setVisible(!busy);
   hint.classList.toggle('hidden', busy);
   customizeBtn.classList.toggle('hidden', busy || !profile);
   mapBtn.classList.toggle('hidden', busy || !profile);
@@ -102,6 +107,29 @@ const player = new PlayerController(snowman, input, world.collision, marker, WOR
 
 // ── 친구 초대 링크로 들어오면 인생사진관 기기 앞에서 시작 (처음 온 사람은 온보딩 뒤)
 const invite = takeInvite();
+
+// ── 멀티플레이: 광장(방) 접속 + 다른 사람 눈사람
+const remotes = new RemotePlayers(scene);
+const plazaPill = document.createElement('button');
+plazaPill.type = 'button';
+plazaPill.className = 'hud-btn plaza-pill';
+plazaPill.setAttribute('aria-label', '지금 있는 광장');
+document.querySelector('.hud-top')?.prepend(plazaPill);
+const refreshPill = () => {
+  plazaPill.textContent = plaza.isOnline ? `👥 광장 ${plaza.currentRoom} · ${remotes.count + 1}명` : plaza.currentRoom ? '👥 연결 중…' : '👥 혼자';
+};
+plazaPill.addEventListener('click', () =>
+  showToast(plaza.isOnline ? `광장 ${plaza.currentRoom}에 ${remotes.count + 1}명이 함께 있어요. 친구를 초대하면 같은 광장으로 와요` : '광장에 연결하는 중이에요'),
+);
+const plaza = new PlazaClient(() => (profile ? { playerId: profile.playerId, nickname: profile.nickname, appearance: profile.appearance } : null), {
+  onMessage: (msg) => {
+    remotes.handle(msg);
+    refreshPill();
+  },
+  onDisconnect: () => remotes.clear(),
+  onStatus: () => refreshPill(),
+});
+refreshPill();
 /** 초대받은 장소 앞으로. NPC 등 기능이 다 만들어진 뒤에 부른다 */
 function arriveByInvite(): void {
   if (!invite) return;
@@ -141,7 +169,10 @@ function openCustomizer(mode: 'create' | 'edit'): void {
       saveProfile(profile);
       showOnCharacter(profile);
       closeUi();
-      if (mode === 'create') arriveByInvite();
+      if (mode === 'create') {
+        arriveByInvite();
+        plaza.start(invite?.room);
+      } else plaza.sendLook();
     },
     onCancel: () => {
       if (profile) showOnCharacter(profile);
@@ -176,13 +207,16 @@ const letters = new LetterFeature({ scene, postbox: world.postbox, player, snowm
 const hunt = new GiftHunt({ scene, player, ui, canCollect: () => !!profile });
 
 // ── 포토존 사진
-const photo = new PhotoFeature({ renderer, studio: world.photoStudio, player, snowman, nameTag, cam, ui, getProfile: () => profile });
+const photo = new PhotoFeature({ renderer, studio: world.photoStudio, player, snowman, nameTag, cam, ui, getProfile: () => profile, getRoom: () => plaza.currentRoom });
 
 // ── 트리 앞 NPC 눈사람 (대화하기 / 같이 사진 찍기)
 const npc = new NpcFeature({ scene, player, photo, ui, canStart: () => !!profile });
 world.collision.addCollider(npc.collider);
 // 이미 프로필이 있으면 지금 초대 장소로 (처음 온 사람은 온보딩을 마친 뒤)
-if (profile) arriveByInvite();
+if (profile) {
+  arriveByInvite();
+  plaza.start(invite?.room);
+}
 
 // ── 지도 (구역 아이콘 → 순간이동)
 const zoneFacing = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
@@ -268,6 +302,8 @@ renderer.setAnimationLoop((now) => {
   cam.update(dt, player.position);
   world.update(t, dt, cam.camera.position, player.position);
   wishes.update(t, dt);
+  remotes.update(dt);
+  plaza.sendState({ p: [player.position.x, player.position.y, player.position.z], f: player.facingAngle, m: player.moveAmount, g: player.isGrounded, pose: snowman.currentPose });
   snowball.update(dt);
   slide.update(dt);
   photo.update(dt);

@@ -1,0 +1,71 @@
+/* ── 모바일 조작 (터치 화면에서만 붙는다) */
+.touch-controls {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 0;
+  z-index: 12;
+}
+.joy-base {
+  position: fixed;
+  left: max(22px, env(safe-area-inset-left));
+  bottom: max(26px, env(safe-area-inset-bottom));
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.08), rgba(28, 26, 56, 0.55));
+  border: 2px solid var(--line);
+  box-shadow: 0 6px 18px rgba(4, 6, 24, 0.4);
+  touch-action: none;
+  backdrop-filter: blur(4px);
+}
+.joy-base.active { border-color: var(--gold); }
+.joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: var(--primary-grad);
+  box-shadow: var(--primary-glow);
+  pointer-events: none;
+  transition: transform 0.06s;
+}
+.joy-base.active .joy-knob { transition: none; }
+.joy-jump {
+  position: fixed;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(40px, env(safe-area-inset-bottom));
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: rgba(28, 26, 56, 0.65);
+  color: var(--gold);
+  font-size: 34px;
+  box-shadow: 0 6px 18px rgba(4, 6, 24, 0.4);
+  touch-action: none;
+  backdrop-filter: blur(4px);
+}
+.joy-jump:active { transform: scale(0.94); background: var(--field-active); }
+
+/* 터치 화면: 행동 버튼은 조이스틱 위로, 위쪽 버튼은 작게 */
+@media (pointer: coarse) {
+  .action-bar {
+    bottom: calc(max(26px, env(safe-area-inset-bottom)) + 140px);
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+  }
+  .action-btn { padding: 10px 16px; font-size: 15px; }
+  .hud-top {
+    left: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .hud-btn { padding: 6px 10px; font-size: 13px; }
+  .hint { display: none; }
+}

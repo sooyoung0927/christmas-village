@@ -1,22 +1,39 @@
 import { errorJson, json } from './http';
+import { PLAZA_COUNT } from '../../shared/plaza';
 import { createLetter, listLetters } from './letters';
 import { finishSession, getRankings, startSession } from './snowball';
 import { createWish, listWishes, setWishHidden } from './wishes';
 
+export { Plaza } from './plaza';
+
 export interface Env {
   DB: D1Database;
+  /** 멀티플레이 광장 (방 하나 = Durable Object 하나) */
+  PLAZA: DurableObjectNamespace;
   /** 관리자 숨김 API 토큰 (.dev.vars / wrangler secret) */
   ADMIN_TOKEN?: string;
 }
 
 const ADMIN_HIDE_RE = /^\/api\/admin\/wishes\/(\d+)\/hidden$/;
 const SNOWBALL_FINISH_RE = /^\/api\/snowball\/sessions\/([^/]+)\/finish$/;
+const PLAZA_RE = /^\/api\/plaza\/(\d+)$/;
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
     try {
       if (pathname === '/api/health') return json({ ok: true });
+
+      // 광장 접속 (WebSocket): /api/plaza/1 ~ /api/plaza/20
+      const plaza = PLAZA_RE.exec(pathname);
+      if (plaza) {
+        const n = Number(plaza[1]);
+        if (n < 1 || n > PLAZA_COUNT) return errorJson(404, 'NOT_FOUND', '없는 광장이에요');
+        const url = new URL(req.url);
+        url.searchParams.set('room', String(n));
+        const stub = env.PLAZA.get(env.PLAZA.idFromName(`plaza-${n}`));
+        return await stub.fetch(new Request(url, req));
+      }
 
       if (pathname === '/api/wishes') {
         if (req.method === 'GET') return await listWishes(req, env);
