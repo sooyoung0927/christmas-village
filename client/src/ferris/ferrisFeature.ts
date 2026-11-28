@@ -19,6 +19,8 @@ export interface FerrisFeatureDeps {
   myId(): string;
 }
 
+const FULL_MESSAGE = '곤돌라가 모두 찼어요. 잠시 기다렸다가 다시 타 주세요';
+
 type Phase = 'idle' | 'walk' | 'wait' | 'board' | 'ride' | 'exit';
 
 /**
@@ -73,17 +75,17 @@ export class FerrisFeature {
     return Math.hypot(p.x - w.x, p.z - w.z) < FERRIS.interactRadius;
   }
 
-  /** 걸어가서 탈 수 있는 곤돌라 중 가장 먼저 내려오는, 아무도 예약하지 않은 곤돌라 */
+  /** 걸어가서 탈 수 있는 곤돌라 중 가장 먼저 내려오는, 아무도 예약하지 않은 곤돌라 (다 찼으면 -1) */
   private pickGondola(walkTime: number): number {
     const R = FERRIS_RIDE;
     const w = this.d.wheel;
     const taken = new Set(this.d.claims().map((c) => c.g));
-    let best = 0;
+    let best = -1;
     let bestWait = Infinity;
     for (let i = 0; i < w.gondolaCount; i++) {
+      if (taken.has(i)) continue;
       let s = w.secondsToBottom(i);
       if (s < walkTime + R.hopDuration + R.boardMargin) s += FERRIS.period;
-      if (taken.has(i)) s += FERRIS.period * 2; // 다 차 있으면 그래도 하나는 고른다
       if (s < bestWait) {
         bestWait = s;
         best = i;
@@ -92,11 +94,22 @@ export class FerrisFeature {
     return best;
   }
 
-  /** 기다리는 동안 다른 사람이 같은 곤돌라를 먼저(작은 id) 골랐으면 다른 곤돌라로 */
-  private resolveConflict(walkTimeLeft: number): void {
+  /** 기다리는 동안 다른 사람이 같은 곤돌라를 먼저(작은 id) 골랐으면 다른 곤돌라로. 빈 곤돌라가 없어 그만뒀으면 true */
+  private resolveConflict(walkTimeLeft: number): boolean {
     const me = this.d.myId();
-    if (!me) return;
-    if (this.d.claims().some((c) => c.g === this.gondola && c.id < me)) this.gondola = this.pickGondola(walkTimeLeft);
+    if (!me || !this.d.claims().some((c) => c.g === this.gondola && c.id < me)) return false;
+    const next = this.pickGondola(walkTimeLeft);
+    if (next >= 0) {
+      this.gondola = next;
+      return false;
+    }
+    this.cancelFull(); // 기다리는 사이 다른 사람들이 다 채웠다
+    return true;
+  }
+
+  private cancelFull(): void {
+    showToast(FULL_MESSAGE);
+    this.finish();
   }
 
   /** 광장에 보내는 내 대관람차 상태 */
@@ -112,6 +125,11 @@ export class FerrisFeature {
     this.from.copy(p);
     this.duration = Math.max(0.15, p.distanceTo(this.d.wheel.waitSpot) / FERRIS_RIDE.walkSpeed);
     this.gondola = this.pickGondola(this.duration);
+    if (this.gondola < 0) {
+      showToast(FULL_MESSAGE);
+      this.d.ui.unlock();
+      return;
+    }
     this.d.player.setScripted(true);
     this.go('walk');
   }
@@ -140,7 +158,7 @@ export class FerrisFeature {
     switch (this.phase) {
       case 'walk': {
         this.t += dt;
-        this.resolveConflict(Math.max(0, this.duration - this.t));
+        if (this.resolveConflict(Math.max(0, this.duration - this.t))) break;
         const k = Math.min(1, this.t / this.duration);
         const to = w.waitSpot;
         this.tmp.lerpVectors(this.from, to, k);
@@ -155,7 +173,7 @@ export class FerrisFeature {
         break;
       }
       case 'wait': {
-        this.resolveConflict(0);
+        if (this.resolveConflict(0)) break;
         const s = w.secondsToBottom(this.gondola);
         if (s <= R.hopDuration || s > FERRIS.period - 0.2) {
           this.from.copy(this.d.player.position);
