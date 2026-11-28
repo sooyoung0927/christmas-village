@@ -50,22 +50,20 @@
 }
 .joy-jump:active { transform: scale(0.94); background: var(--field-active); }
 
-/* 터치 화면: 행동 버튼은 조이스틱 위로, 위쪽 버튼은 작게 */
-@media (pointer: coarse) {
-  .action-bar {
-    bottom: calc(max(26px, env(safe-area-inset-bottom)) + 140px);
-    flex-wrap: wrap;
-    justify-content: center;
-    width: max-content;
-    max-width: calc(100vw - 24px);
-  }
-  .action-btn { padding: 10px 16px; font-size: 15px; }
-  .hud-top {
-    left: 12px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-  .hud-btn { padding: 6px 10px; font-size: 13px; }
-  .hint { display: none; }
+/* 터치 조작이 붙은 화면(html.touch-ui, isTouchDevice와 같은 기준): 행동 버튼은 조이스틱 위로, 위쪽 버튼은 작게 */
+.touch-ui .action-bar {
+  bottom: calc(max(26px, env(safe-area-inset-bottom)) + 140px);
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100vw - 24px);
 }
+.touch-ui .action-btn { padding: 10px 16px; font-size: 15px; }
+.touch-ui .hud-top {
+  left: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.touch-ui .hud-btn { padding: 6px 10px; font-size: 13px; }
+.touch-ui .hint { display: none; }

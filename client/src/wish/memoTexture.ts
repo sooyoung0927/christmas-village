@@ -62,13 +62,14 @@ let fontReady: Promise<unknown> | null = null;
 /** 메모지 텍스처. 웹폰트가 늦게 오면 다시 그린다. */
 export function createMemoTexture(wish: Wish): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = MEMO.canvasWidth;
-  canvas.height = MEMO.canvasHeight;
+  canvas.width = MEMO.canvasWidth * MEMO.canvasScale;
+  canvas.height = MEMO.canvasHeight * MEMO.canvasScale;
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(MEMO.canvasScale, MEMO.canvasScale);
   draw(ctx, wish);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   fontReady ??= document.fonts?.load(`${MEMO.fontSize}px Jua`) ?? Promise.resolve();
   fontReady.then(() => {
     draw(ctx, wish);

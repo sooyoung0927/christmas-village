@@ -27,6 +27,9 @@ type Phase = 'idle' | 'walk' | 'wait' | 'board' | 'ride' | 'exit';
  */
 export class FerrisFeature {
   private readonly button: HTMLButtonElement;
+  /** 타는 동안 1인칭 ↔ 3인칭 */
+  private readonly viewButton: HTMLButtonElement;
+  private firstPerson = localStorage.getItem(FERRIS_RIDE.viewStorageKey) !== 'third';
   private phase: Phase = 'idle';
   private t = 0;
   private duration = 0;
@@ -42,7 +45,26 @@ export class FerrisFeature {
     this.button.className = 'action-btn hidden';
     this.button.textContent = '🎡 대관람차 타기';
     this.button.addEventListener('click', () => this.begin());
-    actionBar().append(this.button);
+    this.viewButton = document.createElement('button');
+    this.viewButton.type = 'button';
+    this.viewButton.className = 'action-btn hidden';
+    this.viewButton.addEventListener('click', () => {
+      this.firstPerson = !this.firstPerson;
+      localStorage.setItem(FERRIS_RIDE.viewStorageKey, this.firstPerson ? 'first' : 'third');
+      this.applyView();
+    });
+    actionBar().append(this.button, this.viewButton);
+  }
+
+  /** 지금 고른 시점으로 카메라·내 눈사람 보이기를 맞춘다 (타는 중일 때만) */
+  private applyView(): void {
+    const R = FERRIS_RIDE;
+    const w = this.d.wheel;
+    const fp = this.phase === 'ride' && this.firstPerson;
+    this.d.cam.setFirstPerson(fp ? R.eyeHeight : null);
+    if (this.phase === 'ride') this.d.cam.setView({ yaw: w.facingPlaza + Math.PI, ...R.camera, ...(fp ? { pitch: R.firstPersonPitch } : {}) });
+    this.viewButton.textContent = this.firstPerson ? '🎥 3인칭으로 보기' : '👀 1인칭으로 보기';
+    this.viewButton.classList.toggle('hidden', this.phase !== 'ride');
   }
 
   private near(): boolean {
@@ -146,10 +168,10 @@ export class FerrisFeature {
         const k = Math.min(1, this.t / R.hopDuration);
         this.hop(this.seatPoint(this.seat), k, w.facingWheel);
         if (k >= 1) {
-          this.d.cam.setView({ yaw: w.facingPlaza + Math.PI, ...R.camera });
           showToast('한 바퀴 도는 동안 마을을 구경해요 · 드래그로 둘러보기');
           this.boardedAt = Date.now();
           this.go('ride');
+          this.applyView();
         }
         break;
       }
@@ -161,6 +183,7 @@ export class FerrisFeature {
         if (Date.now() - this.boardedAt > (FERRIS.period / 2) * 1000 && w.secondsToBottom(this.gondola) <= R.hopDuration) {
           this.from.copy(this.seat);
           this.go('exit');
+          this.applyView(); // 내리기 전에 3인칭으로 돌아온다
         }
         break;
       }

@@ -353,8 +353,16 @@ export const PLAYER = {
 export const CAMERA = {
   initialYaw: 0,
   initialPitch: 0.3,
-  minPitch: 0.05,
+  /** 음수 = 카메라가 낮게 내려가 위를 올려다본다 (트리 꼭대기 소원 등) */
+  minPitch: -0.75,
   maxPitch: 1.3,
+  /** 위를 올려다볼수록(pitch<0) 초점을 이만큼까지 머리 위로 올린다 (내 눈사람이 시야를 덜 가리게) */
+  lookUpLift: 1.3,
+  /** 카메라가 내 머리(발밑 + headHeight)에 이보다 가까우면 내 눈사람을 숨긴다 (올려다볼 때만, 화면을 가리지 않게) */
+  hidePlayerDistance: 3.0,
+  headHeight: 1.6,
+  /** 1인칭: 고개를 위아래로 돌릴 수 있는 한계 (아래로 +, 위로 -) */
+  firstPersonPitch: { min: -1.2, max: 1.2 },
   initialDistance: 10,
   minDistance: 3.5,
   maxDistance: 22,
@@ -522,8 +530,8 @@ export const WISH_PLACE = {
   maxTilt: 0.6,
   /** 윗단 밑면이 메모 중심보다 이 거리 안쪽 위에 있으면 그 가지 끝에 매단다 */
   overhangZone: 0.9,
-  /** 다른 메모 중심과 이보다 가까우면 걸 수 없음 */
-  minGap: 0.8,
+  /** 다른 메모 중심과 이보다 가까우면 걸 수 없음 (MEMO.width 를 키워서 같이 넓힘) */
+  minGap: 1.05,
   /** 처음 미리보기 높이 */
   startY: 3.4,
   /** 빈자리 찾기: 각도/높이 탐색 간격 */
@@ -546,16 +554,18 @@ export const WISH_PLACE = {
 };
 
 export const MEMO = {
-  width: 0.9,
-  height: 0.68,
-  /** 밤에도 읽히도록 메모지 자체 발광 */
-  glow: 0.35,
+  width: 1.17,
+  height: 0.88,
+  /** 밤에도 읽히도록 메모지 자체 발광 (번짐 문턱 POSTFX.bloomThreshold 아래로: 글씨가 뭉개지지 않게) */
+  glow: 0.55,
+  /** 캔버스 논리 크기 (아래 글자 크기 기준). 실제 픽셀은 canvasScale 배 → 글씨가 선명하게 */
   canvasWidth: 240,
   canvasHeight: 180,
-  fontSize: 22,
-  lineHeight: 28,
+  canvasScale: 2,
+  fontSize: 25,
+  lineHeight: 30,
   maxLines: 4,
-  padding: 18,
+  padding: 16,
   tilt: 0.18,
   swaySpeed: 1.2,
   swayAmount: 0.05,
@@ -720,6 +730,12 @@ export const FERRIS_RIDE = {
   /** 곤돌라 바닥 위 서는 높이 */
   seatHeight: 0.05,
   camera: { pitch: 0.22, distance: 8, focusHeight: 1.3 },
+  /** 1인칭 눈 높이 (곤돌라 바닥 기준). 낮은 벽(wallHeight) 위, 지붕(height)보다 한참 아래라 앞이 탁 트인다 */
+  eyeHeight: 1.9,
+  /** 1인칭으로 처음 볼 때 살짝 내려다보는 각도 */
+  firstPersonPitch: 0.12,
+  /** 마지막으로 고른 시점 기억 ('first' | 'third'), 처음엔 1인칭 */
+  viewStorageKey: 'cv.ferrisView',
 };
 
 // ─────────────────────────────────────────── 사진 찍기

@@ -360,6 +360,7 @@ renderer.setAnimationLoop((now) => {
 
   player.update(dt, cam.yaw);
   cam.update(dt, player.position);
+  snowman.root.visible = !cam.hidesPlayer; // 1인칭·올려다보기에서 내 몸이 시야를 가리지 않게
   world.update(t, dt, cam.camera.position, player.position);
   wishes.update(t, dt);
   remotes.update(dt);

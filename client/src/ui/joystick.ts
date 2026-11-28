@@ -12,6 +12,8 @@ export function isTouchDevice(): boolean {
  * 조이스틱은 밀어낸 방향·거리를 KeyboardInput에 넘기고, 놓으면 멈춘다. 반환값으로 보이기/숨기기.
  */
 export function attachTouchControls(input: KeyboardInput): { setVisible(v: boolean): void } {
+  // CSS도 같은 기준으로 (pointer: coarse 가 아닌 터치 노트북·키보드 붙인 태블릿에서도 버튼이 조이스틱에 가리지 않게)
+  document.documentElement.classList.add('touch-ui');
   const root = document.createElement('div');
   root.className = 'touch-controls';
   const base = document.createElement('div');

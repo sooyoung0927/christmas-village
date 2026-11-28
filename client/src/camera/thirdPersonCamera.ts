@@ -37,6 +37,9 @@ export class ThirdPersonCamera {
   private initialized = false;
   /** 사진 찍을 때 화면 가운데 정사각형에 담기는 화각 (null = 평소 화각) */
   private photoFov: number | null = null;
+  /** 1인칭: 플레이어 발밑에서 눈까지 높이 (null = 3인칭) */
+  private eyeHeight: number | null = null;
+  private closeToPlayer = false;
 
   constructor(aspect: number) {
     this.camera = new THREE.PerspectiveCamera(RENDER.fov, aspect, RENDER.near, RENDER.far);
@@ -46,7 +49,8 @@ export class ThirdPersonCamera {
     const dYaw = -dx * CAMERA.rotateSpeed;
     this.yaw += dYaw;
     this.targetYaw += dYaw;
-    this.targetPitch = THREE.MathUtils.clamp(this.targetPitch + dy * CAMERA.rotateSpeed, CAMERA.minPitch, CAMERA.maxPitch);
+    const lim = this.eyeHeight === null ? { min: CAMERA.minPitch, max: CAMERA.maxPitch } : CAMERA.firstPersonPitch;
+    this.targetPitch = THREE.MathUtils.clamp(this.targetPitch + dy * CAMERA.rotateSpeed, lim.min, lim.max);
     this.pitch = this.targetPitch;
   }
 
@@ -67,6 +71,21 @@ export class ThirdPersonCamera {
   addOccluders(...objects: THREE.Object3D[]): void {
     this.occluders.push(...objects);
     this.ray.layers.set(CAMERA.occluderLayer);
+  }
+
+  /** 1인칭으로 (eyeHeight = 발밑에서 눈까지), null이면 3인칭으로. 방향은 지금 yaw/pitch를 그대로 쓴다 */
+  setFirstPerson(eyeHeight: number | null): void {
+    this.eyeHeight = eyeHeight;
+    if (eyeHeight === null) this.targetPitch = THREE.MathUtils.clamp(this.targetPitch, CAMERA.minPitch, CAMERA.maxPitch);
+  }
+
+  get isFirstPerson(): boolean {
+    return this.eyeHeight !== null;
+  }
+
+  /** 내 눈사람을 숨겨야 하는지 (1인칭이거나 카메라가 머리에 바짝 붙었을 때) */
+  get hidesPlayer(): boolean {
+    return this.eyeHeight !== null || this.closeToPlayer;
   }
 
   /** 다음 update에서 부드럽게 따라가지 않고 바로 붙는다 (순간이동 등) */
@@ -132,8 +151,21 @@ export class ThirdPersonCamera {
     this.updateScreenOffset(kView);
     this.distance += (this.targetDistance - this.distance) * (1 - Math.exp(-CAMERA.zoomSharpness * dt));
 
+    // 1인칭: 눈 위치에 서서, 3인칭 카메라가 있을 방향의 반대쪽을 본다 (드래그 방향이 3인칭과 같게)
+    if (this.eyeHeight !== null) {
+      const cp = Math.cos(this.pitch);
+      this.focus.set(target.x, target.y + this.eyeHeight, target.z);
+      this.camera.position.copy(this.focus);
+      this.dir.set(-Math.sin(this.yaw) * cp, -Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
+      this.camera.lookAt(this.desired.copy(this.focus).add(this.dir));
+      this.initialized = false; // 3인칭으로 돌아갈 때 바로 붙게
+      return;
+    }
+
+    // 위를 올려다볼수록 초점을 머리 위로 (카메라가 땅 가까이 와도 내 눈사람이 하늘을 가리지 않게)
+    const lookUp = Math.max(0, -this.pitch) / Math.max(1e-3, -CAMERA.minPitch);
     const fx = target.x;
-    const fy = target.y + this.focusHeight;
+    const fy = target.y + this.focusHeight + lookUp * CAMERA.lookUpLift;
     const fz = target.z;
     if (!this.initialized) {
       this.focus.set(fx, fy, fz);
@@ -146,13 +178,20 @@ export class ThirdPersonCamera {
     }
 
     const cp = Math.cos(this.pitch);
+    const sp = Math.sin(this.pitch);
+    // 아래에서 올려다볼 때는 땅에 닿지 않도록 거리를 줄인다 (높이를 눌러 버리면 위를 못 본다)
+    const floor = target.y + CAMERA.minHeightAboveGround;
+    const dist = sp < 0 ? Math.min(this.distance, Math.max(0.5, (this.focus.y - floor) / -sp)) : this.distance;
     this.desired.set(
-      this.focus.x + Math.sin(this.yaw) * cp * this.distance,
-      Math.max(this.focus.y + Math.sin(this.pitch) * this.distance, target.y + CAMERA.minHeightAboveGround),
-      this.focus.z + Math.cos(this.yaw) * cp * this.distance,
+      this.focus.x + Math.sin(this.yaw) * cp * dist,
+      Math.max(this.focus.y + sp * dist, floor),
+      this.focus.z + Math.cos(this.yaw) * cp * dist,
     );
     this.camera.position.copy(this.applyOcclusion(dt));
     this.camera.lookAt(this.focus);
+    const head = this.desired.set(target.x, target.y + CAMERA.headHeight, target.z);
+    // 올려다볼 때만 (사진관처럼 벽에 당겨진 카메라에서 사진 속 내가 사라지지 않게)
+    this.closeToPlayer = !this.focusOverride && this.pitch < 0 && this.camera.position.distanceTo(head) < CAMERA.hidePlayerDistance;
   }
 
   /** 초점 → 카메라 사이에 건물이 있으면 그 앞으로 당긴다. 가릴 땐 즉시, 풀릴 땐 천천히 */
