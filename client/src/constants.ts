@@ -261,8 +261,8 @@ export const TREE = {
  * 정면에 네온 간판 + 줄무늬 차양 + 큰 출입구, 안에는 사진 기기(키오스크)와 촬영 배경.
  */
 export const PHOTO_STUDIO = {
-  /** 광장 가운데 기준 방향 π+0.12 (지도에서 쿠키 공방 쪽으로 조금 내려 대관람차 사이에 회전목마 자리를 냈다) */
-  position: { x: -25.12, z: -3.03 },
+  /** 광장 가운데 기준 방향 2.8, 거리 24 (지도 왼쪽. 회전목마·쿠키 공방과 넉넉히 떨어지게 배치) */
+  position: { x: -22.61, z: 8.04 },
   width: 9,
   depth: 7.5,
   wallHeight: 4.2,
@@ -734,9 +734,12 @@ export const FERRIS = {
 
 // ─────────────────────────────────────────── 회전목마 (사진관과 대관람차 사이)
 export const CAROUSEL = {
-  /** 광장 가운데에서 본 방향·거리 (타는 곳이 우체통 게시판과 붙지 않게 사진관 쪽으로 조금) */
-  angle: 3.85,
-  radius: 24.5,
+  /**
+   * 광장 가운데에서 본 방향·거리: 사진관과 대관람차 사이 (지도 왼쪽 위).
+   * 사진관과 가운데끼리 약 19m, 우체통과 약 12m
+   */
+  angle: 3.62,
+  radius: 25.5,
   /** 한 바퀴 시간(초). Date.now() 기준이라 모든 기기에서 같은 자리. 위에서 보면 시계 반대 방향 */
   period: 26,
   platform: { radius: 4.6, height: 0.35, wood: 0x7a4a2a, top: 0xf3e3c4, stripe: 0xc8202f, trim: 0xe8b84a },
@@ -745,22 +748,28 @@ export const CAROUSEL = {
   canopy: { y: 4.3, radius: 5.1, height: 1.7, segments: 16, colorA: 0xc8202f, colorB: 0xfaf3e6, valance: 0.38 },
   finial: { radius: 0.28, color: 0xe8b84a },
   bulbs: { count: 40, radius: 0.08, color: 0xffd58a },
-  pole: { radius: 0.05, color: 0xe8b84a },
+  /** 금색 기둥: 감아 오르는 나선(1m에 몇 바퀴, 굵기)으로 꼬인 놋쇠처럼 */
+  pole: { radius: 0.05, color: 0xe8b84a, twistPerMeter: 2.2, twistRadius: 0.022 },
   /** 탈 것 8개: 0~7 순서로 둘레에. 'sleigh'는 두 자리 */
   rides: ['horse', 'horse', 'sleigh', 'horse', 'horse', 'horse', 'sleigh', 'horse'] as const,
   rideRadius: 3.35,
   /** 말이 기둥을 따라 오르내리는 높이와 한 바퀴에 오르내리는 횟수 */
   bob: { amount: 0.32, cycles: 5 },
+  /** 전통 회전목마 말 (하얀 몸, 금색 갈기·꼬리·발굽, 안장 깔개 색만 말마다 다르게) */
   horse: {
-    colors: [0xfaf3e6, 0xf2e2c6, 0xffffff, 0xe9d6bd],
-    mane: 0xe8b84a,
-    saddles: [0xc8202f, 0x2f7a46, 0x2f5fb8, 0x8a3fb0],
-    /** 몸통 가운데 높이 (판 위) */
+    colors: [0xfbf7ef, 0xf6efe2, 0xffffff, 0xf3ebdd],
+    mane: 0xe2b452,
+    saddles: [0xe58fa8, 0xc8202f, 0x5a8fd8, 0x4fa37a],
+    nostril: 0xe58fa8,
+    /** 몸통 가운데 높이 (판 위), 몸 좌우 폭 배율, 다리 마디 길이 */
     bodyY: 1.25,
+    width: 0.82,
+    legUpper: 0.4,
+    legLower: 0.42,
   },
   sleigh: { color: 0xc8202f, trim: 0xe8b84a, seat: 0x7a1c22 },
   /** 앉는 자리 높이 (판 위, 말 안장 / 썰매 의자) 와 썰매 두 자리 사이 간격 */
-  seatY: { horse: 1.55, sleigh: 0.95 },
+  seatY: { horse: 1.66, sleigh: 0.95 },
   sleighSeatGap: 0.95,
   /** 타는 곳: 광장 쪽 판 가장자리에서 이만큼 밖. 이 거리 안이면 "회전목마 타기" 버튼 */
   entranceOut: 1.3,
@@ -798,8 +807,11 @@ export const FERRIS_RIDE = {
 // ─────────────────────────────────────────── 쿠키 공방 (진저브레드 쿠키 꾸미기)
 /** 광장 서쪽 앞, 가로등 3·4번 사이 (LAMPS와 같은 각도 기준: x = cos·r, z = sin·r). 로컬 +Z가 광장 중앙 */
 export const COOKIE_STALL = {
-  angle: Math.PI * 0.8,
-  radius: 18.6,
+  /** 광장 입구 왼쪽 (사진관과 넉넉히 떨어지게. 이 방향 가로등은 LAMPS.skip으로 비운다) */
+  angle: 2.2,
+  radius: 17,
+  /** 가게 앞면이 바라보는 곳: 광장 입구 길. 들어오자마자 뒷모습이 아니라 가게 앞이 보이게 */
+  faceToward: { x: 0, z: 10 },
   /** 가게 전체 배율 (광장에서 눈에 띄게) */
   scale: 1.3,
   counter: { width: 3.2, height: 1.0, depth: 0.9 },
@@ -979,14 +991,14 @@ export const LAMPS = {
   radius: 21,
   count: 10,
   /** 이 방향(라디안) 근처는 비운다: 광장 입구, 사진관·눈덩이 부스·대관람차 앞 */
-  skip: [Math.PI / 2, Math.atan2(PHOTO_STUDIO.position.z, PHOTO_STUDIO.position.x), -0.32, -Math.PI / 2, CAROUSEL.angle],
+  skip: [Math.PI / 2, Math.atan2(PHOTO_STUDIO.position.z, PHOTO_STUDIO.position.x), -0.32, -Math.PI / 2, CAROUSEL.angle, COOKIE_STALL.angle],
   poleHeight: 4.0,
   poleRadius: 0.07,
   headSize: 0.32,
   color: 0x24201c,
   lanternColor: 0xffc067,
   colliderRadius: 0.35,
-  /** 이 번호 가로등과 다음 가로등 사이 전구줄은 걸지 않는다 (쿠키 공방 자리) */
+  /** 이 번호 가로등과 다음 가로등 사이 전구줄은 걸지 않는다 (예전 쿠키 공방 자리. 지금은 4번이 사진관 자리라 비어 있어 영향 없음) */
   noStringAfter: [3],
 };
 
@@ -1295,7 +1307,7 @@ export const HUNT = {
   storageKey: 'cv.gifts',
   spots: [
     { id: 'tree', x: 1.3, z: -4.85, hint: '트리 가지 밑' },
-    { id: 'studio', x: -34.14, z: -4.24, hint: '사진관 뒤' },
+    { id: 'studio', x: -31.09, z: 11.05, hint: '사진관 뒤' },
     { id: 'booth', x: 33.0, z: -11.2, hint: '눈덩이 부스 뒤' },
     { id: 'slide', x: 6.5, z: -30.0, hint: '대관람차 다리 사이' },
     { id: 'gate', x: 0, z: 38.6, hint: '광장 입구 길 끝' },
