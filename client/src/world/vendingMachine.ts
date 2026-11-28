@@ -103,8 +103,8 @@ export function createVendingMachine() {
     occluder: body,
     /** 버튼 기준점 (앞면 가운데 바닥) */
     frontCenter: toWorld(0, front),
-    /** 뽑을 때 서는 곳 */
-    standSpot: toWorld(0, front + V.standOut),
+    /** 뽑을 때 서는 곳들 (가운데부터, 여럿이면 옆자리로) */
+    standSpots: V.standSlots.map((sx) => toWorld(sx, front + V.standOut)),
     /** 서서 자판기를 바라보는 방향 */
     facingMachine: group.rotation.y + Math.PI,
     /** 컵이 나오는 연출 (true = 컵 보임) */

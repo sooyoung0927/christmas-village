@@ -269,7 +269,7 @@ export const PHOTO_STUDIO = {
   door: { halfWidth: 2.6, height: 3.1 },
   roof: { overhang: 0.45, rise: 2.1, thickness: 0.22, snow: 0.16 },
   timber: 0.16,
-  sign: { width: 6.8, height: 1.75, depth: 0.3, y: 5.0, canvasWidth: 1024, canvasHeight: 264, title: '인생사진관', subtitle: 'SELF STUDIO' },
+  sign: { width: 6.8, height: 1.75, depth: 0.3, y: 5.0, canvasWidth: 1024, canvasHeight: 264, title: '인생한컷', subtitle: 'SELF STUDIO' },
   awning: { width: 6.4, depth: 1.5, drop: 0.55, y: 3.55, valance: 0.3, stripes: 12 },
   window: { width: 1.0, height: 1.25, y: 1.55 },
   kiosk: { x: -1.95, z: -1.75, width: 0.85, height: 1.85, depth: 0.7 },
@@ -996,9 +996,19 @@ export const FLOOR_PIANO = {
 
 // ─────────────────────────────────────────── 따뜻한 음료 자판기 (피아노 앞 가로등 옆)
 export const VENDING = {
-  /** 광장 가운데에서 본 방향·거리. 가로등(-0.942, 21) 옆 눈덩이 부스 쪽, 앞면이 광장 가운데를 본다 */
-  angle: -0.85,
-  radius: 21.3,
+  /**
+   * 광장 가운데에서 본 방향·거리. 우체통·게시판 묶음과 좌우(x) 대칭 자리 (바닥 피아노 정면 쪽).
+   * 앞면이 광장 가운데를 보고, 가로등 하나(lampIndex)를 자판기 바로 뒤로 옮겨 세운다
+   */
+  angle: -1.012,
+  radius: 14.5,
+  lampIndex: 8,
+  /** 자판기 가운데에서 가로등까지 (바깥쪽으로) */
+  lampBehind: 1.25,
+  /** 뽑는 자리: 앞면에서 standOut 앞, 좌우로 이만큼씩 (여럿이 마셔도 겹치지 않게 빈 자리부터) */
+  standSlots: [0, -1.1, 1.1, -2.2, 2.2],
+  /** 다른 사람이 이 거리 안에 있으면 그 자리는 찬 것 */
+  slotTakenRadius: 0.9,
   body: { width: 1.15, height: 2.0, depth: 0.8, color: 0xc8202f, trim: 0xf3efe6 },
   /** 앞면 진열창 (음료 4칸) */
   window: { width: 0.9, height: 0.82, y: 1.35, glow: 0xfff0d0 },
@@ -1236,7 +1246,7 @@ export const HUNT = {
     { id: 'slide', x: 6.5, z: -30.0, hint: '대관람차 다리 사이' },
     { id: 'gate', x: 0, z: 38.6, hint: '광장 입구 길 끝' },
     { id: 'post', x: -9.7, z: -13.1, hint: '우체통 뒤' },
-    { id: 'lamp', x: 11.9, z: -16.3, hint: '가로등 아래' },
+    { id: 'lamp', x: 9.0, z: -13.57, hint: '자판기 뒤 가로등 아래' },
   ],
   size: 0.42,
   colors: [0xc8202f, 0x2f7a46, 0x2f5fb8, 0xe8b84a],

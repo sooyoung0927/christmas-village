@@ -243,7 +243,15 @@ const cookie = new CookieFeature({ stall: world.cookieStall, player, cam, ui, ge
 
 // ── 캠프파이어 걱정 태우기 + 벤치 불멍·트리멍
 const burn = new BurnFeature({ scene, fire: world.campfire, player, snowman, nameTag, cam, ui, canStart: () => !!profile });
-const vending = new VendingFeature({ machine: world.vendingMachine, player, snowman, cam, ui, canStart: () => !!profile });
+const vending = new VendingFeature({
+  machine: world.vendingMachine,
+  player,
+  snowman,
+  cam,
+  ui,
+  canStart: () => !!profile,
+  others: () => remotes.list().flatMap(({ id }) => remotes.position(id) ?? []),
+});
 const rest = new RestFeature({ spots: world.benchSpots, player, nameTag, cam, ui, canStart: () => !!profile });
 
 // ── 미래의 나에게 편지 (우체통 + 게시판)

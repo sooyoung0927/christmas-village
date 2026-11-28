@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
 import type { PlayerController } from '../character/playerController';
 import type { Snowman } from '../character/snowman';
@@ -17,6 +18,8 @@ export interface VendingFeatureDeps {
   cam: ThirdPersonCamera;
   ui: UiLock;
   canStart(): boolean;
+  /** 같은 광장 사람들 발 위치 (자판기 앞 빈자리를 고르려고) */
+  others(): THREE.Vector3[];
 }
 
 type Phase = 'idle' | 'choose' | 'dispense' | 'drink' | 'glow';
@@ -56,6 +59,8 @@ export class VendingFeature {
   private drink: Drink | null = null;
   /** warm 포즈가 남은 시간 (0이면 끝) */
   private warmLeft = 0;
+  /** 이번에 선 자리 */
+  private spot: THREE.Vector3 | null = null;
 
   constructor(private readonly d: VendingFeatureDeps) {
     this.button = document.createElement('button');
@@ -77,7 +82,8 @@ export class VendingFeature {
     const m = this.d.machine;
     this.button.classList.add('hidden');
     this.d.player.setScripted(true);
-    this.d.player.teleport(m.standSpot.x, m.standSpot.z, m.facingMachine);
+    this.spot = this.freeSpot();
+    this.d.player.teleport(this.spot.x, this.spot.z, m.facingMachine);
     this.d.cam.resetView(m.facingMachine + Math.PI);
     this.phase = 'choose';
     openVendingCard({
@@ -90,6 +96,14 @@ export class VendingFeature {
       },
       onClose: () => this.finish(),
     });
+  }
+
+  /** 자판기 앞자리 중 다른 사람이 없는 가장 가운데 자리 (다 찼으면 가운데) — 여럿이 마셔도 겹치지 않게 */
+  private freeSpot(): THREE.Vector3 {
+    const spots = this.d.machine.standSpots;
+    const others = this.d.others();
+    const r = VENDING.slotTakenRadius;
+    return spots.find((s) => others.every((o) => Math.hypot(o.x - s.x, o.z - s.z) > r)) ?? spots[0];
   }
 
   /** 정면에서 얼굴이 보이게 (볼 발그레·미소를 보여 주려고) */
@@ -107,7 +121,8 @@ export class VendingFeature {
         if (this.t >= VENDING.dispenseTime) {
           // 컵을 꺼내 들고 광장 쪽으로 돌아서서 마신다
           m.showCup(false);
-          this.d.player.teleport(m.standSpot.x, m.standSpot.z, m.facingMachine + Math.PI);
+          const s = this.spot ?? m.standSpots[0];
+          this.d.player.teleport(s.x, s.z, m.facingMachine + Math.PI);
           this.d.snowman.setPose('drink');
           this.faceView();
           this.phase = 'drink';

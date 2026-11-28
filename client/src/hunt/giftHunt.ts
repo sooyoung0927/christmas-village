@@ -93,7 +93,8 @@ export class GiftHunt {
 
   private refreshCounter(): void {
     this.counter.textContent = `🎁 ${huntProgress.count}/${huntProgress.total}`;
-    this.counter.classList.toggle('done', huntProgress.count >= huntProgress.total);
+    // 다 찾으면 화면 위 진행도는 없앤다 (다 찾았다는 축하는 마지막 선물을 열 때 안내)
+    this.counter.classList.toggle('hidden', huntProgress.count >= huntProgress.total);
   }
 
   private showHint(): void {

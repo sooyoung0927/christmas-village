@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLOW, LAMPS, LIGHT_POOL } from '../constants';
+import { GLOW, LAMPS, LIGHT_POOL, VENDING } from '../constants';
 import type { CircleCollider } from '../core/collision';
 import { addMesh, stdMat } from '../utils/materials';
 import { createLightPool, createStringLights, type StringSpan } from './lightFx';
@@ -37,11 +37,15 @@ export function createLamps() {
       tops.push(null);
       continue;
     }
-    const x = Math.cos(a) * L.radius;
-    const z = Math.sin(a) * L.radius;
+    // 자판기 뒤로 옮겨 세운 가로등 하나 (같은 방향 기준으로 세워야 등이 바깥을 향한다)
+    const moved = k === VENDING.lampIndex;
+    const la = moved ? VENDING.angle : a;
+    const lr = moved ? VENDING.radius + VENDING.lampBehind : L.radius;
+    const x = Math.cos(la) * lr;
+    const z = Math.sin(la) * lr;
     const { group: lamp, top } = buildLamp();
     lamp.position.set(x, 0, z);
-    lamp.quaternion.setFromAxisAngle(up, a);
+    lamp.quaternion.setFromAxisAngle(up, la);
     group.add(lamp);
     tops.push(new THREE.Vector3(x, top, z));
     colliders.push({ x, z, radius: L.colliderRadius });
