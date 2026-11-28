@@ -164,7 +164,7 @@ export class PlazaClient {
     this.send({ t: 'look', nickname: me.nickname, appearance: me.appearance });
   }
 
-  /** 인생사진관 요청 (접속 중일 때만 전해진다) */
+  /** 사진관 요청 (접속 중일 때만 전해진다) */
   sendStudio(action: StudioAction): void {
     this.send({ t: 'studio', ...action } as ClientMessage);
   }

@@ -14,6 +14,7 @@ import { QualityManager } from './core/quality';
 import { createRenderer, isWebGLAvailable, showUnsupported } from './core/renderer';
 import { globalUniforms } from './core/uniforms';
 import { CookieFeature } from './cookie/cookieFeature';
+import { PianoFeature } from './piano/pianoFeature';
 import { FerrisFeature } from './ferris/ferrisFeature';
 import { takeInvite } from './invite';
 import { GiftHunt } from './hunt/giftHunt';
@@ -109,7 +110,7 @@ if (profile) showOnCharacter(profile);
 
 const player = new PlayerController(snowman, input, world.collision, WORLD.playerSpawn, cam.yaw);
 
-// ── 친구 초대 링크로 들어오면 인생사진관 기기 앞에서 시작 (처음 온 사람은 온보딩 뒤)
+// ── 친구 초대 링크로 들어오면 사진관 기기 앞에서 시작 (처음 온 사람은 온보딩 뒤)
 const invite = takeInvite();
 
 // ── 멀티플레이: 광장(방) 접속 + 다른 사람 눈사람
@@ -157,7 +158,7 @@ function arriveByInvite(): void {
       ? `${who} 소원 트리 앞으로 초대했어요! 눈꽃이를 눌러 같이 사진 찍어 보세요 ☃️`
       : invite.to === 'cookie'
         ? `${who} 쿠키 공방으로 초대했어요! 나만의 진저브레드 쿠키를 꾸며 보세요 🍪`
-        : `${who} 인생사진관으로 초대했어요! 사진 기기를 눌러 찍어 보세요 📸`,
+        : `${who} 사진관으로 초대했어요! 사진 기기를 눌러 찍어 보세요 📸`,
     TOAST.longDuration,
   );
 }
@@ -229,6 +230,14 @@ remotes.setRideAnchor((g, out) => {
 });
 
 // ── 쿠키 공방 (진저브레드 쿠키 꾸미기)
+const piano = new PianoFeature({
+  piano: world.floorPiano,
+  me: () => player.position,
+  others: () => remotes.list().flatMap(({ id }) => {
+    const position = remotes.position(id);
+    return position ? [{ id, position }] : [];
+  }),
+});
 const cookie = new CookieFeature({ stall: world.cookieStall, player, cam, ui, getProfile: () => profile, getRoom: () => plaza.currentRoom });
 
 // ── 캠프파이어 걱정 태우기 + 벤치 불멍·트리멍
@@ -303,11 +312,12 @@ const map = new MapFeature({
   zones: [
     { icon: '⛄', label: '광장', x: spawn.x, z: spawn.z, facing: zoneFacing(spawn.x, spawn.z, 0, 0) },
     { icon: '🎄', label: '소원 트리', x: 0, z: WISH_TREE.interactRadius - 1.5, facing: Math.PI },
-    { icon: '📸', label: '인생사진관', x: studio.entrance.x, z: studio.entrance.z, facing: studio.entranceFacing },
+    { icon: '📸', label: '사진관', x: studio.entrance.x, z: studio.entrance.z, facing: studio.entranceFacing },
     { icon: '☃️', label: '눈덩이 게임', x: booth.throwSpot.x, z: booth.throwSpot.z, facing: booth.facing },
     { icon: '🔥', label: '캠프파이어', x: fireSpot.x, z: fireSpot.z, facing: zoneFacing(fireSpot.x, fireSpot.z, world.campfire.center.x, world.campfire.center.z) },
     { icon: '📮', label: '우체통', ...world.postbox.arrival },
     { icon: '🍪', label: '쿠키 공방', x: world.cookieStall.front.x, z: world.cookieStall.front.z, facing: world.cookieStall.facingStall },
+    { icon: '🎹', label: '바닥 피아노', x: world.floorPiano.front.x, z: world.floorPiano.front.z, facing: world.floorPiano.facingKeys },
     { icon: '🎡', label: '대관람차', x: wheelSpot.x, z: wheelSpot.z, facing: world.ferrisWheel.facingWheel },
   ],
 });
@@ -338,7 +348,7 @@ attachGestures(renderer.domElement, {
     // 다른 사람 눈사람이 앞에 서 있으면 그 뒤의 눈꽃이·우체통·사진 기기는 가려진 것으로 친다
     raycaster.far = wave.frontDistance(raycaster);
     // 트리 앞 눈꽃이, 우체통·게시판
-    const tappedObject = npc.handleTap(raycaster) || letters.handleTap(raycaster) || photo.handleTap(raycaster); // 인생사진관 사진 기기
+    const tappedObject = npc.handleTap(raycaster) || letters.handleTap(raycaster) || photo.handleTap(raycaster); // 사진관 사진 기기
     raycaster.far = Infinity;
     if (tappedObject) return;
     // 다른 사람 눈사람 → 손 흔들기
@@ -377,6 +387,7 @@ renderer.setAnimationLoop((now) => {
   snowball.update(dt);
   ferris.update(dt);
   cookie.update();
+  piano.update(dt);
   photo.update(dt);
   wave.update(dt);
   npc.update(dt);

@@ -45,7 +45,7 @@ interface Attachment {
   seen: number;
   /** 주인장 비밀번호가 맞았는지 (닉네임을 바꿀 때도 쓴다) */
   owner?: boolean;
-  /** 인생사진관에서의 역할과 그 역할이 된 시각 (자리 순서·초대 만료) */
+  /** 사진관에서의 역할과 그 역할이 된 시각 (자리 순서·초대 만료) */
   studio?: StudioRole;
   studioAt?: number;
   /** host일 때 배경 눈 글씨 */
@@ -106,7 +106,7 @@ const inSession = (a: Attachment) => a.studio === 'host' || a.studio === 'member
 
 /**
  * 광장 하나 (최대 30명). 위치·외형을 받아 같은 광장의 다른 사람에게 그대로 전해 준다.
- * 인생사진관 사용(찍는 사람·같이 선 사람·줄)과 손 흔들기도 여기서 중계한다.
+ * 사진관 사용(찍는 사람·같이 선 사람·줄)과 손 흔들기도 여기서 중계한다.
  * 상태는 모두 소켓 attachment에 두어 잠들었다(Hibernation) 깨어나도 남는다.
  */
 export class Plaza extends DurableObject<Env> {
@@ -252,7 +252,7 @@ export class Plaza extends DurableObject<Env> {
     }
   }
 
-  // ───────────────────────────── 인생사진관
+  // ───────────────────────────── 사진관
 
   private studioState(): StudioState {
     const list = this.readyList().filter((o) => o.a.studio);

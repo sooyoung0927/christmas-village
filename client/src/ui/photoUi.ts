@@ -165,7 +165,7 @@ export function flash(): void {
 
 export interface PhotoResultOptions {
   image: HTMLCanvasElement;
-  /** 친구 초대 링크 (인생사진관에서 시작) */
+  /** 친구 초대 링크 (사진관에서 시작) */
   inviteUrl: string;
   inviteText: string;
   onRetake(): void;
@@ -230,7 +230,7 @@ export function openPhotoResult(o: PhotoResultOptions): void {
       try {
         const file = new File([await toBlob(o.image)], fileName, { type: 'image/png' });
         const withFile = navigator.canShare?.({ files: [file] }) ?? false;
-        await navigator.share({ title: L.shareTitle ?? '크리스마스 마을 인생사진관', text, url: o.inviteUrl, ...(withFile ? { files: [file] } : {}) });
+        await navigator.share({ title: L.shareTitle ?? '크리스마스 마을 사진관', text, url: o.inviteUrl, ...(withFile ? { files: [file] } : {}) });
         status.textContent = '초대장을 보냈어요 💌';
         return;
       } catch (e) {

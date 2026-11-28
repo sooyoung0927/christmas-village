@@ -17,7 +17,7 @@ import { Hearts } from './hearts';
 import { composePolaroid, grabSquare } from './polaroid';
 import { SnowText } from './snowText';
 
-/** 사진 찍는 장소 하나 (인생사진관 배경판 앞, 소원 트리 앞 등) */
+/** 사진 찍는 장소 하나 (사진관 배경판 앞, 소원 트리 앞 등) */
 export interface PhotoSet {
   invite: InviteTarget;
   inviteText(nickname: string): string;
@@ -79,9 +79,9 @@ type Role = 'solo' | 'host' | 'member';
 /**
  * 사진 찍기: 장소(PhotoSet)의 자리로 이동 → 포즈·(가능하면) 배경 눈 글씨 → 3·2·1
  * → 캔버스 캡처 → 폴라로이드 → 저장 / 친구 초대 링크.
- * 인생사진관은 사진 기기를 누르면, 다른 장소는 startAt()으로 시작한다.
+ * 사진관은 사진 기기를 누르면, 다른 장소는 startAt()으로 시작한다.
  *
- * 인생사진관은 광장 사람들과 같이 쓴다 (서버 plaza.ts가 기준):
+ * 사진관은 광장 사람들과 같이 쓴다 (서버 plaza.ts가 기준):
  * - 기기를 누르면 "혼자 찍기 / 친구랑 같이 찍기". 누른 사람이 host
  * - 같이 찍기: 같은 광장 사람 목록에서 고르면 초대가 가고, 받으면 옆자리로 온다 (최대 4명)
  * - 누가 쓰는 중이면 앞사람이 다 찍은 뒤에 하라고 안내한다
@@ -125,7 +125,7 @@ export class PhotoFeature {
     const s = d.studio;
     this.studioSet = {
       invite: 'studio',
-      inviteText: (n) => `${n}님이 크리스마스 마을 인생사진관에 초대했어요! 같이 사진 찍어요 📸🎄`,
+      inviteText: (n) => `${n}님이 크리스마스 마을 사진관에 초대했어요! 같이 사진 찍어요 📸🎄`,
       spot: s.photoSpot,
       facing: s.facing,
       view: PHOTO.camera,
@@ -256,7 +256,7 @@ export class PhotoFeature {
         if (!this.joining) break;
         this.joining = false;
         if (msg.ok) {
-          showToast('📸 인생사진관으로 왔어요! 포즈를 골라 보세요');
+          showToast('📸 사진관으로 왔어요! 포즈를 골라 보세요');
           this.startAt(this.studioSet, false, 'member');
         } else showToast('사진 찍기가 이미 끝났거나 자리가 꽉 찼어요');
         break;

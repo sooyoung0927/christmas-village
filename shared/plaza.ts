@@ -27,7 +27,7 @@ export const STALE_MS = 30_000;
 export type PoseName = 'wave' | 'cheer' | 'heart' | 'jump';
 export const POSE_NAMES: readonly PoseName[] = ['wave', 'cheer', 'heart', 'jump'];
 
-/** 인생사진관에 함께 설 수 있는 인원 (찍는 사람 포함) */
+/** 사진관에 함께 설 수 있는 인원 (찍는 사람 포함) */
 export const STUDIO_MAX = 4;
 /** 한 번에 이 시간까지만 쓸 수 있다 (자리를 오래 차지해서 다른 사람이 못 쓰는 일이 없게) */
 export const STUDIO_MAX_MS = 5 * 60_000;
@@ -38,7 +38,7 @@ export const STUDIO_TEXT_MAX = 12;
 /** 손 흔들기 최소 간격 */
 export const WAVE_INTERVAL_MS = 1500;
 
-/** 인생사진관 사용 상태 (광장 모두에게 알린다) */
+/** 사진관 사용 상태 (광장 모두에게 알린다) */
 export interface StudioState {
   /** 사진 기기를 누른 사람 (찰칵 담당). 없으면 비어 있음 */
   host: string | null;
@@ -114,7 +114,7 @@ export type ServerMessage =
   | { t: 'error'; message: string }
   /** 사진관 상태가 바뀌었을 때 (모두에게) */
   | { t: 'studio'; s: StudioState }
-  /** 초대받은 사람에게: 이 사람이 인생사진관에서 같이 찍자고 한다 */
+  /** 초대받은 사람에게: 이 사람이 사진관에서 같이 찍자고 한다 */
   | { t: 'studioInvite'; from: string; nickname: string }
   /** 찍는 사람에게: 초대한 사람이 대답했다 (ok=false면 거절·시간 초과·나감) */
   | { t: 'studioReply'; id: string; nickname: string; ok: boolean }

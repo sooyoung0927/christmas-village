@@ -6,6 +6,7 @@ import { createBenches, createCampfire } from './campfire';
 import { createChristmasTree } from './christmasTree';
 import { createCookieStall } from './cookieStall';
 import { createFerrisWheel } from './ferrisWheel/ferrisWheel';
+import { createFloorPiano } from './floorPiano';
 import { createLamps } from './lamps';
 import { createGround } from './ground';
 import { createLights } from './lights';
@@ -36,6 +37,7 @@ export function createWorld(scene: THREE.Scene) {
   const snowballBooth = createSnowballBooth();
   const ferrisWheel = createFerrisWheel();
   const cookieStall = createCookieStall();
+  const floorPiano = createFloorPiano();
   const village = createVillage();
   const lamps = createLamps();
   const campfire = createCampfire();
@@ -43,7 +45,7 @@ export function createWorld(scene: THREE.Scene) {
   const benches = createBenches(campfire.center, new THREE.Vector3(TREE.position.x, 0, TREE.position.z));
   const snow = createSnow(seed + 6);
 
-  scene.add(sky.object, lights.object, ground.object, mountains, pines.object, tree.object, photoStudio.object, snowballBooth.object, ferrisWheel.object, cookieStall.object, village.object, lamps.object, campfire.object, benches.object, postbox.object, snow.object);
+  scene.add(sky.object, lights.object, ground.object, mountains, pines.object, tree.object, photoStudio.object, snowballBooth.object, ferrisWheel.object, cookieStall.object, floorPiano.object, village.object, lamps.object, campfire.object, benches.object, postbox.object, snow.object);
 
   // 카메라가 벽·간판 너머로 가면 앞으로 당겨 오도록
   const cameraOccluders = [photoStudio.object, snowballBooth.object, village.occluder, ...tree.occluders];
@@ -56,6 +58,7 @@ export function createWorld(scene: THREE.Scene) {
     snowballBooth,
     ferrisWheel,
     cookieStall,
+    floorPiano,
     photoStudio,
     cameraOccluders,
     campfire,

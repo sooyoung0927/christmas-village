@@ -27,8 +27,8 @@ export function openStudioChoice(o: StudioChoiceOptions): void {
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '인생사진관');
-  card.append(el('h2', 'ob-title', '📸 인생사진관'));
+  card.setAttribute('aria-label', '사진관');
+  card.append(el('h2', 'ob-title', '📸 사진관'));
   card.append(el('p', 'studio-busy-text', o.canGroup ? '누구랑 찍을까요?' : '광장에 연결되지 않아서 지금은 혼자 찍을 수 있어요'));
 
   const row = el('div', 'ob-options studio-choice');
@@ -139,7 +139,7 @@ export class StudioInviteCard {
     this.hide();
     const item = el('div', 'card studio-request');
     item.setAttribute('role', 'alertdialog');
-    item.append(el('span', 'studio-request-text', `📸 ${iGa(`${nickname}님`)} 인생사진관에서 같이 찍자고 해요!`));
+    item.append(el('span', 'studio-request-text', `📸 ${iGa(`${nickname}님`)} 사진관에서 같이 찍자고 해요!`));
     const no = button('괜찮아요');
     const yes = button('같이 찍기', true);
     item.append(no, yes);
