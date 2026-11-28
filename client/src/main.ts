@@ -2,7 +2,6 @@ import './style.css';
 import * as THREE from 'three';
 import { MusicPlayer } from './audio/music';
 import { ThirdPersonCamera } from './camera/thirdPersonCamera';
-import { MoveMarker } from './character/moveMarker';
 import { NameTag } from './character/nameTag';
 import { PlayerController } from './character/playerController';
 import { Snowman } from './character/snowman';
@@ -107,9 +106,7 @@ function frontView(): void {
 }
 if (profile) showOnCharacter(profile);
 
-const marker = new MoveMarker();
-scene.add(marker.object);
-const player = new PlayerController(snowman, input, world.collision, marker, WORLD.playerSpawn, cam.yaw);
+const player = new PlayerController(snowman, input, world.collision, WORLD.playerSpawn, cam.yaw);
 
 // ── 친구 초대 링크로 들어오면 인생사진관 기기 앞에서 시작 (처음 온 사람은 온보딩 뒤)
 const invite = takeInvite();
@@ -137,6 +134,10 @@ const plaza = new PlazaClient(() => (profile ? { playerId: profile.playerId, nic
   },
   onDisconnect: () => remotes.clear(),
   onStatus: () => refreshPill(),
+  onNicknameTaken: () => {
+    showToast(`광장 ${plaza.currentRoom}에 '${profile?.nickname ?? ''}'님이 이미 있어요. 다른 닉네임으로 바꿔 주세요`, TOAST.longDuration);
+    if (!ui.isBusy) openCustomizer('edit');
+  },
 });
 refreshPill();
 /** 초대받은 장소 앞으로. NPC 등 기능이 다 만들어진 뒤에 부른다 */
@@ -173,6 +174,8 @@ function openCustomizer(mode: 'create' | 'edit'): void {
     mode,
     initial: profile ?? { nickname: '', appearance: snowman.getAppearance() },
     onPreview: showOnCharacter,
+    // 같은 광장에 같은 닉네임이 있으면 못 쓴다 (내 지금 닉네임은 그대로 써도 된다)
+    isTaken: (name) => remotes.hasNickname(name),
     onConfirm: (draft) => {
       profile = { playerId, ...draft };
       saveProfile(profile);
@@ -227,7 +230,7 @@ const photo = new PhotoFeature({
   nameTag,
   cam,
   ui,
-  net: { isOnline: () => plaza.isOnline, myId: () => plaza.myId, send: (a) => plaza.sendStudio(a), nickname: (id) => remotes.nickname(id) },
+  net: { isOnline: () => plaza.isOnline, myId: () => plaza.myId, send: (a) => plaza.sendStudio(a), nickname: (id) => remotes.nickname(id), players: () => remotes.list() },
   remotes,
   getProfile: () => profile,
   getRoom: () => plaza.currentRoom,
@@ -293,7 +296,7 @@ mapBtn.addEventListener('click', () => map.open());
 const music = new MusicPlayer();
 attachMusicPanel(document.getElementById('btn-music')!, music);
 
-// ── 탭(클릭) → 바닥 레이캐스트 → 이동 목표
+// ── 탭(클릭) → 레이캐스트로 누른 물체 (눈꽃이·사진 기기·다른 눈사람·메모 등)
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 attachGestures(renderer.domElement, {
@@ -319,10 +322,8 @@ attachGestures(renderer.domElement, {
     if (tappedObject) return;
     // 다른 사람 눈사람 → 손 흔들기
     if (wave.handleTap(raycaster)) return;
-    // 메모를 누르면 읽기, 아니면 바닥으로 이동
-    if (wishes.handleTap(raycaster)) return;
-    const hit = raycaster.intersectObjects(world.raycastTargets, false)[0];
-    if (hit) player.setMoveTarget(hit.point);
+    // 메모를 누르면 읽기 (바닥 클릭 이동은 없음: 키보드·조이스틱으로만 움직인다)
+    wishes.handleTap(raycaster);
   },
 });
 

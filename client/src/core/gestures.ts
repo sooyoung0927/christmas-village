@@ -16,7 +16,7 @@ interface PointerState {
   dragging: boolean;
 }
 
-/** 드래그(카메라 회전) / 탭(클릭 이동) / 휠·핀치(줌)를 구분한다. */
+/** 드래그(카메라 회전) / 탭(물체 누르기) / 휠·핀치(줌)를 구분한다. */
 export function attachGestures(el: HTMLElement, h: GestureHandlers): void {
   const pointers = new Map<number, PointerState>();
   let pinchDist = 0;

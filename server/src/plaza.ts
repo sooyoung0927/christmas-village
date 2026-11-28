@@ -3,10 +3,14 @@ import { isAppearance, type SnowmanAppearance } from '../../shared/appearance';
 import {
   CLOSE_BAD_HELLO,
   CLOSE_FULL,
+  CLOSE_NICK_TAKEN,
+  CLOSE_REPLACED,
+  nicknameKey,
   PLAZA_CAPACITY,
   STALE_MS,
   POSE_NAMES,
   STUDIO_MAX,
+  STUDIO_INVITE_MS,
   STUDIO_MAX_MS,
   STUDIO_TEXT_MAX,
   WAVE_INTERVAL_MS,
@@ -24,13 +28,15 @@ import type { Env } from './index';
 import { isOwnerKey } from './owner';
 import { isUuid, nicknameProblem } from './validate';
 
-type StudioRole = 'host' | 'member' | 'asking' | 'queue';
+type StudioRole = 'host' | 'member' | 'invited';
 
 /** WebSocket마다 붙여 두는 정보 (잠들었다 깨어나도 남도록 serializeAttachment) */
 interface Attachment {
   id: string;
   room: number;
   ready: boolean;
+  /** 기기에 저장된 플레이어 id (다시 접속하면 예전 접속을 정리하는 데 쓴다) */
+  playerId?: string;
   nickname?: string;
   appearance?: SnowmanAppearance;
   state?: PlayerState | null;
@@ -38,7 +44,7 @@ interface Attachment {
   seen: number;
   /** 주인장 비밀번호가 맞았는지 (닉네임을 바꿀 때도 쓴다) */
   owner?: boolean;
-  /** 인생사진관에서의 역할과 그 역할이 된 시각 (자리·줄 순서) */
+  /** 인생사진관에서의 역할과 그 역할이 된 시각 (자리 순서·초대 만료) */
   studio?: StudioRole;
   studioAt?: number;
   /** host일 때 배경 눈 글씨 */
@@ -102,6 +108,12 @@ const inSession = (a: Attachment) => a.studio === 'host' || a.studio === 'member
 export class Plaza extends DurableObject<Env> {
   private readyCount(except?: WebSocket): number {
     return this.ctx.getWebSockets().filter((ws) => ws !== except && att(ws)?.ready).length;
+  }
+
+  /** 이 광장의 다른 사람이 이미 쓰는 닉네임인지 */
+  private nicknameTaken(nickname: string, except: WebSocket): boolean {
+    const key = nicknameKey(nickname);
+    return this.readyList().some((o) => o.ws !== except && nicknameKey(o.a.nickname ?? '') === key);
   }
 
   /** 들어와 있는 소켓과 정보 */
@@ -169,12 +181,27 @@ export class Plaza extends DurableObject<Env> {
           ws.close(CLOSE_BAD_HELLO, 'bad hello');
           return;
         }
+        // 같은 사람이 다시 접속했으면 (새로고침·끊겼다 다시) 예전 접속은 정리
+        for (const o of this.readyList()) {
+          if (o.ws === ws || o.a.playerId !== msg.playerId) continue;
+          this.leave(o.ws);
+          try {
+            o.ws.close(CLOSE_REPLACED, 'replaced');
+          } catch {
+            /* 이미 닫힘 */
+          }
+        }
+        // 같이 찍을 사람을 닉네임으로 고르므로, 한 광장 안에서는 닉네임이 겹치지 않게
+        if (this.nicknameTaken(nickname, ws)) {
+          ws.close(CLOSE_NICK_TAKEN, 'nickname taken');
+          return;
+        }
         // 정원 확인 (동시에 들어온 경우 포함)
         if (this.readyCount(ws) >= PLAZA_CAPACITY) {
           ws.close(CLOSE_FULL, 'full');
           return;
         }
-        const next: Attachment = { ...a, ready: true, seen: now, owner, nickname, appearance: { tiers: msg.appearance.tiers, accessory: msg.appearance.accessory }, state: null };
+        const next: Attachment = { ...a, ready: true, seen: now, owner, playerId: msg.playerId, nickname, appearance: { tiers: msg.appearance.tiers, accessory: msg.appearance.accessory }, state: null };
         ws.serializeAttachment(next);
         const others = this.readyList()
           .filter((o) => o.ws !== ws)
@@ -195,6 +222,10 @@ export class Plaza extends DurableObject<Env> {
         if (!a.ready) return;
         const nickname = cleanNickname(msg.nickname, !!a.owner);
         if (!nickname || !isAppearance(msg.appearance)) return;
+        if (this.nicknameTaken(nickname, ws)) {
+          this.send(ws, { t: 'error', message: `이 광장에 '${nickname}'님이 이미 있어서 닉네임을 바꾸지 못했어요` });
+          return;
+        }
         const appearance = { tiers: msg.appearance.tiers, accessory: msg.appearance.accessory };
         ws.serializeAttachment({ ...a, nickname, appearance, seen: now });
         this.broadcast(ws, { t: 'look', id: a.id, nickname, appearance });
@@ -223,11 +254,11 @@ export class Plaza extends DurableObject<Env> {
     const list = this.readyList().filter((o) => o.a.studio);
     const host = list.find((o) => o.a.studio === 'host');
     const members = list.filter((o) => o.a.studio === 'member').sort(byTime);
-    const queue = list.filter((o) => o.a.studio === 'queue').sort(byTime);
+    const invited = list.filter((o) => o.a.studio === 'invited').sort(byTime);
     return {
       host: host?.a.id ?? null,
       members: host ? [host.a.id, ...members.map((o) => o.a.id)] : [],
-      queue: queue.map((o) => o.a.id),
+      invited: host ? invited.map((o) => o.a.id) : [],
       text: host?.a.studioText ?? '',
     };
   }
@@ -238,72 +269,62 @@ export class Plaza extends DurableObject<Env> {
     ws.serializeAttachment({ ...a, studio: role, studioAt: role ? now : undefined, studioText: role === 'host' ? '' : undefined });
   }
 
-  /** 찍는 사람이 나가면 같이 선 사람·묻는 중인 사람도 정리하고, 줄 맨 앞 사람을 찍는 사람으로 */
+  /** 찍는 사람이 나가면 같이 선 사람·초대받은 사람도 정리한다 (초대 카드는 상태를 보고 닫힌다) */
   private endSession(now: number): void {
-    for (const { ws, a } of this.readyList()) {
-      if (inSession(a)) this.setRole(ws, undefined, now);
-      else if (a.studio === 'asking') {
-        this.setRole(ws, undefined, now);
-        this.send(ws, { t: 'studioAnswer', ok: false });
-      }
-    }
-    this.promoteQueue(now);
-  }
-
-  private promoteQueue(now: number): void {
-    const list = this.readyList();
-    if (list.some((o) => o.a.studio === 'host')) return;
-    const next = list.filter((o) => o.a.studio === 'queue').sort(byTime)[0];
-    if (next) this.setRole(next.ws, 'host', now);
+    for (const { ws, a } of this.readyList()) if (a.studio) this.setRole(ws, undefined, now);
   }
 
   private broadcastStudio(): void {
     this.broadcast(null, { t: 'studio', s: this.studioState() });
   }
 
+  private sendReply(host: WebSocket | undefined, a: Attachment, ok: boolean): void {
+    if (host) this.send(host, { t: 'studioReply', id: a.id, nickname: a.nickname ?? '', ok });
+  }
+
   private studio(ws: WebSocket, msg: StudioAction, now: number): void {
     const me = att(ws)!;
     const list = this.readyList();
     const host = list.find((o) => o.a.studio === 'host');
-    const memberCount = list.filter((o) => inSession(o.a)).length;
 
     switch (msg.a) {
       case 'enter': {
-        // 비어 있고 줄도 없을 때만 (줄이 있으면 줄 맨 앞이 이미 찍는 사람이 된다)
-        const queued = list.some((o) => o.a.studio === 'queue');
-        if (!host && !queued && !me.studio) this.setRole(ws, 'host', now);
+        // 비어 있을 때만. 누가 쓰는 중이면 앞사람이 끝난 뒤에 (클라이언트가 안내)
+        if (host || me.studio) break;
+        this.setRole(ws, 'host', now);
         break;
       }
-      case 'ask': {
-        if (!host || me.studio === 'host' || me.studio === 'member' || me.studio === 'asking') break;
-        if (memberCount >= STUDIO_MAX) {
-          this.send(ws, { t: 'studioAnswer', ok: false });
-          break;
+      case 'invite': {
+        if (me.studio !== 'host' || !Array.isArray(msg.ids)) return;
+        // 자리 수 = 같이 선 사람 + 대답 기다리는 사람
+        let taken = list.filter((o) => o.a.studio).length;
+        for (const id of new Set(msg.ids)) {
+          if (taken >= STUDIO_MAX) break;
+          const target = list.find((o) => o.a.id === id && o.a.id !== me.id && !o.a.studio);
+          if (!target) continue;
+          this.setRole(target.ws, 'invited', now);
+          this.send(target.ws, { t: 'studioInvite', from: me.id, nickname: me.nickname ?? '' });
+          taken++;
         }
-        this.setRole(ws, 'asking', now);
-        this.send(host.ws, { t: 'studioAsk', id: me.id, nickname: me.nickname ?? '' });
         break;
       }
-      case 'answer': {
-        if (me.studio !== 'host' || typeof msg.id !== 'string') return;
-        const target = list.find((o) => o.a.id === msg.id && o.a.studio === 'asking');
-        if (!target) return;
-        const ok = msg.ok === true && memberCount < STUDIO_MAX;
-        this.setRole(target.ws, ok ? 'member' : undefined, now);
-        this.send(target.ws, { t: 'studioAnswer', ok });
-        break;
-      }
-      case 'queue': {
-        if (me.studio === 'host' || me.studio === 'member' || me.studio === 'queue') break;
-        this.setRole(ws, 'queue', now);
-        // 그새 비었으면 바로 차례
-        this.promoteQueue(now);
+      case 'reply': {
+        if (me.studio !== 'invited') return;
+        const members = list.filter((o) => inSession(o.a)).length;
+        const ok = msg.ok === true && !!host && members < STUDIO_MAX;
+        this.setRole(ws, ok ? 'member' : undefined, now);
+        this.send(ws, { t: 'studioJoined', ok });
+        this.sendReply(host?.ws, me, ok);
         break;
       }
       case 'leave': {
         if (!me.studio) break;
         if (me.studio === 'host') this.endSession(now);
-        else this.setRole(ws, undefined, now);
+        else {
+          this.setRole(ws, undefined, now);
+          // 초대를 받고 대답 없이 나간 것도 거절로 알린다
+          if (me.studio === 'invited') this.sendReply(host?.ws, me, false);
+        }
         break;
       }
       case 'text': {
@@ -330,7 +351,7 @@ export class Plaza extends DurableObject<Env> {
   /**
    * 오래 조용한 접속 정리: 브라우저가 갑자기 꺼지면 닫힘 신호가 늦게 오거나 안 와서
    * 광장에 "유령"이 남는다. 다른 사람 메시지가 올 때마다 확인해 내보낸다.
-   * 줄 선 사람이 있는데 사진관을 너무 오래 쓰고 있으면 다음 사람에게 넘긴다.
+   * 사진관을 너무 오래 쓰면 끝내고, 답이 없는 초대는 없던 일로 한다.
    */
   private sweep(now: number, current: WebSocket): void {
     for (const ws of this.ctx.getWebSockets()) {
@@ -346,10 +367,19 @@ export class Plaza extends DurableObject<Env> {
     }
     const list = this.readyList();
     const host = list.find((o) => o.a.studio === 'host');
-    if (host && now - (host.a.studioAt ?? now) > STUDIO_MAX_MS && list.some((o) => o.a.studio === 'queue')) {
+    if (host && now - (host.a.studioAt ?? now) > STUDIO_MAX_MS) {
       this.endSession(now);
       this.broadcastStudio();
+      return;
     }
+    let changed = false;
+    for (const o of list) {
+      if (o.a.studio !== 'invited' || now - (o.a.studioAt ?? now) <= STUDIO_INVITE_MS) continue;
+      this.setRole(o.ws, undefined, now);
+      this.sendReply(host?.ws, o.a, false);
+      changed = true;
+    }
+    if (changed) this.broadcastStudio();
   }
 
   async webSocketClose(ws: WebSocket): Promise<void> {
@@ -368,6 +398,7 @@ export class Plaza extends DurableObject<Env> {
     this.broadcast(ws, { t: 'leave', id: a.id });
     if (a.studio) {
       if (a.studio === 'host') this.endSession(Date.now());
+      else if (a.studio === 'invited') this.sendReply(this.readyList().find((o) => o.a.studio === 'host')?.ws, a, false);
       this.broadcastStudio();
     }
   }

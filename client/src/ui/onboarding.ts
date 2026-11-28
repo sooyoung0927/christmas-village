@@ -18,6 +18,8 @@ export interface OnboardingOptions {
   initial: OnboardingDraft;
   /** 선택이 바뀔 때마다 호출 → 3D 미리보기 반영 */
   onPreview(draft: OnboardingDraft): void;
+  /** 같은 광장의 다른 사람이 이미 쓰는 닉네임인지 */
+  isTaken?(nickname: string): boolean;
   onConfirm(draft: OnboardingDraft): void;
   onCancel?(): void;
 }
@@ -189,6 +191,11 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
       return;
     }
     const nickname = normalizeNickname(input.value);
+    if (opts.isTaken?.(nickname)) {
+      error.textContent = `지금 광장에 '${nickname}'님이 이미 있어요. 다른 닉네임을 써 주세요`;
+      input.focus();
+      return;
+    }
     const typedKey = ownerRow.classList.contains('hidden') ? undefined : ownerInput.value.trim();
     checking = true;
     confirm.disabled = true;

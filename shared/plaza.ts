@@ -8,6 +8,15 @@ export const PLAZA_COUNT = 20;
 /** 꽉 찬 광장이 접속을 닫을 때 쓰는 코드 */
 export const CLOSE_FULL = 4001;
 export const CLOSE_BAD_HELLO = 4002;
+/** 같은 광장에 같은 닉네임이 이미 있다 */
+export const CLOSE_NICK_TAKEN = 4003;
+/** 같은 사람(playerId)이 다시 접속해서 예전 접속을 닫는다 */
+export const CLOSE_REPLACED = 4004;
+
+/** 닉네임이 겹치는지 비교할 때 쓰는 값 (띄어쓰기·대소문자 무시) */
+export function nicknameKey(nickname: string): string {
+  return nickname.replace(/\s+/g, '').toLowerCase();
+}
 /** 상태 보내는 간격 (ms) */
 export const STATE_INTERVAL_MS = 110;
 /** 상태가 그대로여도 이 간격마다 한 번은 보낸다 (살아 있다는 신호) */
@@ -20,8 +29,10 @@ export const POSE_NAMES: readonly PoseName[] = ['wave', 'cheer', 'heart', 'jump'
 
 /** 인생사진관에 함께 설 수 있는 인원 (찍는 사람 포함) */
 export const STUDIO_MAX = 4;
-/** 줄 선 사람이 있으면 한 사람(무리)이 이 시간까지만 쓸 수 있다 */
-export const STUDIO_MAX_MS = 3 * 60_000;
+/** 한 번에 이 시간까지만 쓸 수 있다 (자리를 오래 차지해서 다른 사람이 못 쓰는 일이 없게) */
+export const STUDIO_MAX_MS = 5 * 60_000;
+/** 초대에 이 시간 안에 답이 없으면 없던 일로 */
+export const STUDIO_INVITE_MS = 30_000;
 /** 배경 눈 글씨 최대 글자 수 (같이 찍는 사람 화면에도 보이므로 서버가 금칙어 검사) */
 export const STUDIO_TEXT_MAX = 12;
 /** 손 흔들기 최소 간격 */
@@ -33,20 +44,21 @@ export interface StudioState {
   host: string | null;
   /** 같이 서 있는 사람들. 맨 앞이 host, 그 뒤는 들어온 순서 (자리 번호 = 순서) */
   members: string[];
-  /** 줄 선 사람들 (먼저 선 순서) */
-  queue: string[];
+  /** host가 초대해서 대답을 기다리는 사람들 */
+  invited: string[];
   /** 배경 눈 글씨 (금칙어 검사를 통과한 것) */
   text: string;
 }
 
-export const EMPTY_STUDIO: StudioState = { host: null, members: [], queue: [], text: '' };
+export const EMPTY_STUDIO: StudioState = { host: null, members: [], invited: [], text: '' };
 
 /** 사진관 요청 종류 */
 export type StudioAction =
   | { a: 'enter' }
-  | { a: 'ask' }
-  | { a: 'answer'; id: string; ok: boolean }
-  | { a: 'queue' }
+  /** host가 광장 사람들을 같이 찍자고 초대 */
+  | { a: 'invite'; ids: string[] }
+  /** 초대받은 사람의 대답 */
+  | { a: 'reply'; ok: boolean }
   | { a: 'leave' }
   | { a: 'text'; text: string }
   | { a: 'shoot' };
@@ -91,10 +103,12 @@ export type ServerMessage =
   | { t: 'error'; message: string }
   /** 사진관 상태가 바뀌었을 때 (모두에게) */
   | { t: 'studio'; s: StudioState }
-  /** 찍는 사람에게: 이 사람이 같이 찍고 싶어 한다 */
-  | { t: 'studioAsk'; id: string; nickname: string }
-  /** 같이 찍자고 한 사람에게: 받아 줬는지 */
-  | { t: 'studioAnswer'; ok: boolean }
+  /** 초대받은 사람에게: 이 사람이 인생사진관에서 같이 찍자고 한다 */
+  | { t: 'studioInvite'; from: string; nickname: string }
+  /** 찍는 사람에게: 초대한 사람이 대답했다 (ok=false면 거절·시간 초과·나감) */
+  | { t: 'studioReply'; id: string; nickname: string; ok: boolean }
+  /** 초대에 응한 사람에게: 자리에 들어갔는지 (그새 끝났거나 꽉 찼으면 false) */
+  | { t: 'studioJoined'; ok: boolean }
   /** 같이 선 사람 모두에게: 지금 3·2·1 시작 */
   | { t: 'studioShoot' }
   /** 누군가 나에게 손을 흔들었다 */

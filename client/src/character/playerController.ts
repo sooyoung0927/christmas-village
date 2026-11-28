@@ -2,19 +2,15 @@ import * as THREE from 'three';
 import { PLAYER } from '../constants';
 import type { CollisionWorld } from '../core/collision';
 import type { KeyboardInput } from '../core/keyboard';
-import type { MoveMarker } from './moveMarker';
 import type { Snowman } from './snowman';
 
-/** 키보드/클릭 이동, 점프, 충돌 처리. 위치는 snowman.root에 반영된다. */
+/** 키보드·조이스틱 이동, 점프, 충돌 처리. 위치는 snowman.root에 반영된다. */
 export class PlayerController {
   readonly position: THREE.Vector3;
   private readonly velocity = new THREE.Vector3();
   private velocityY = 0;
   private grounded = true;
   private facing = 0;
-  private moveTarget: THREE.Vector3 | null = null;
-  private lastTargetDist = Infinity;
-  private stuckTime = 0;
   /** 연출(사다리 오르기 등) 중에는 입력/물리 대신 setPose로 직접 움직인다 */
   private scripted = false;
   private scriptedMove = 0;
@@ -26,7 +22,6 @@ export class PlayerController {
     private readonly snowman: Snowman,
     private readonly input: KeyboardInput,
     private readonly collision: CollisionWorld,
-    private readonly marker: MoveMarker,
     spawn: { x: number; z: number },
     initialCameraYaw: number,
   ) {
@@ -52,13 +47,6 @@ export class PlayerController {
     return this.facing;
   }
 
-  setMoveTarget(p: THREE.Vector3): void {
-    this.moveTarget = new THREE.Vector3(p.x, 0, p.z);
-    this.lastTargetDist = Infinity;
-    this.stuckTime = 0;
-    this.marker.show(p, this.collision.groundHeightAt(p.x, p.z));
-  }
-
   /** 순간이동 (지도). 장애물 밖, 바닥 높이에 놓는다 */
   teleport(x: number, z: number, facing: number): void {
     this.position.set(x, 0, z);
@@ -69,7 +57,6 @@ export class PlayerController {
     this.grounded = true;
     this.facing = facing;
     this.snowman.root.rotation.y = facing;
-    this.clearTarget();
   }
 
   /** 제자리에서 이 방향을 바라본다 (손 흔들기 등) */
@@ -83,7 +70,6 @@ export class PlayerController {
     this.velocity.set(0, 0, 0);
     this.velocityY = 0;
     this.scriptedMove = 0;
-    this.clearTarget();
     if (!on) {
       this.collision.resolve(this.position, PLAYER.radius);
       this.position.y = this.collision.groundHeightAt(this.position.x, this.position.z);
@@ -98,43 +84,22 @@ export class PlayerController {
     this.scriptedMove = moving01;
   }
 
-  private clearTarget(): void {
-    this.moveTarget = null;
-    this.marker.hide();
-  }
-
   /** cameraYaw: 카메라가 플레이어 기준 어느 방향에 있는지 (이동 방향 기준) */
   update(dt: number, cameraYaw: number): void {
     if (this.scripted) {
       this.snowman.root.rotation.y = this.facing;
       this.snowman.animate(dt, this.scriptedMove, true);
-      this.marker.update(dt);
       return;
     }
     const { x: ix, z: iz } = this.input.getMoveAxes();
     this.dir.set(0, 0, 0);
 
     if (ix !== 0 || iz !== 0) {
-      if (this.moveTarget) this.clearTarget();
       const sin = Math.sin(cameraYaw);
       const cos = Math.cos(cameraYaw);
       // forward = (-sin, -cos), right = (cos, -sin)
       // 조이스틱은 기울인 만큼 (작게 밀면 천천히), 키보드 대각선은 길이 1로
       this.dir.set(cos * ix - sin * iz, 0, -sin * ix - cos * iz).clampLength(0, 1);
-    } else if (this.moveTarget) {
-      const dx = this.moveTarget.x - this.position.x;
-      const dz = this.moveTarget.z - this.position.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist < PLAYER.arriveDistance) {
-        this.clearTarget();
-      } else {
-        this.dir.set(dx / dist, 0, dz / dist);
-        // 장애물에 막혀 진전이 없으면 포기
-        if (this.lastTargetDist - dist < PLAYER.speed * dt * 0.2) this.stuckTime += dt;
-        else this.stuckTime = 0;
-        this.lastTargetDist = dist;
-        if (this.stuckTime > PLAYER.stuckTimeout) this.clearTarget();
-      }
     }
 
     // 수평 이동 (부드러운 가감속)
@@ -169,6 +134,5 @@ export class PlayerController {
     }
     this.snowman.root.rotation.y = this.facing;
     this.snowman.animate(dt, Math.min(1, speed / PLAYER.speed), this.grounded);
-    this.marker.update(dt);
   }
 }

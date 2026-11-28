@@ -8,20 +8,29 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return e;
 }
 
-function makeCard(): { layer: HTMLDivElement; card: HTMLDivElement; line: HTMLParagraphElement; actions: HTMLDivElement } {
+/** 카드 틀: 머리(얼굴·이름·✕) + 말풍선 + 버튼 줄. ✕를 누르면 onClose */
+function makeCard(onClose: () => void): { layer: HTMLDivElement; line: HTMLParagraphElement; actions: HTMLDivElement; remove(): void } {
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card npc-card');
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-label', `${NPC.name}와 이야기`);
   const head = el('div', 'npc-head');
-  head.append(el('span', 'npc-avatar', '☃️'), el('span', 'npc-name', NPC.name));
+  const x = el('button', 'npc-close', '✕');
+  x.type = 'button';
+  x.setAttribute('aria-label', '닫기');
+  head.append(el('span', 'npc-avatar', '☃️'), el('span', 'npc-name', NPC.name), x);
   const line = el('p', 'npc-line');
   line.setAttribute('aria-live', 'polite');
   const actions = el('div', 'npc-actions');
   card.append(head, line, actions);
   layer.append(card);
   document.body.append(layer);
-  return { layer, card, line, actions };
+  const remove = () => layer.remove();
+  x.addEventListener('click', () => {
+    remove();
+    onClose();
+  });
+  return { layer, line, actions, remove };
 }
 
 /** 한 글자씩 타이핑. 누르면 바로 끝까지 */
@@ -42,9 +51,11 @@ function typeText(target: HTMLElement, text: string): () => void {
   return finish;
 }
 
-function button(label: string, primary: boolean, onClick: () => void): HTMLButtonElement {
-  const b = el('button', `btn ${primary ? 'btn-primary' : 'btn-secondary'}`, label);
+/** 아이콘 위·글자 아래인 큼직한 선택 칸 */
+function choice(icon: string, label: string, onClick: () => void): HTMLButtonElement {
+  const b = el('button', 'npc-choice');
   b.type = 'button';
+  b.append(el('span', 'npc-choice-icon', icon), el('span', 'npc-choice-text', label));
   b.addEventListener('click', onClick);
   return b;
 }
@@ -55,23 +66,25 @@ export interface NpcMenuOptions {
   onClose(): void;
 }
 
-/** 처음 말 걸면: 인사 + 대화하기 / 트리 앞에서 사진 찍기 / 닫기 */
+/** 처음 말 걸면: 인사 + [대화하기] [트리 앞에서 사진] (닫기는 ✕) */
 export function openNpcMenu(o: NpcMenuOptions): void {
-  const { layer, line, actions } = makeCard();
-  typeText(line, NPC.greeting);
-  const close = () => layer.remove();
+  let finish = () => {};
+  const { line, actions, remove } = makeCard(() => {
+    finish();
+    o.onClose();
+  });
+  finish = typeText(line, NPC.greeting);
+  actions.classList.add('npc-actions-grid');
   actions.append(
-    button('💬 대화하기', true, () => {
-      close();
+    choice('💬', '대화하기', () => {
+      finish();
+      remove();
       o.onTalk();
     }),
-    button('📸 트리 앞에서 사진 찍기', true, () => {
-      close();
+    choice('📸', '트리 앞에서 사진', () => {
+      finish();
+      remove();
       o.onPhoto();
-    }),
-    button('닫기', false, () => {
-      close();
-      o.onClose();
     }),
   );
 }
@@ -82,19 +95,19 @@ export interface NpcTalkOptions {
   onClose(): void;
 }
 
-/** 대화: 대사 하나를 타이핑으로 보여 주고, "또 이야기해 줘"로 다른 대사 */
+/** 대화: 대사 하나를 타이핑으로 보여 주고, "또 이야기해 줘"로 다른 대사 (닫기는 ✕) */
 export function openNpcTalk(o: NpcTalkOptions): void {
-  const { layer, line, actions } = makeCard();
-  let finish = typeText(line, o.nextLine());
-  actions.append(
-    button('💬 또 이야기해 줘', true, () => {
-      finish();
-      finish = typeText(line, o.nextLine());
-    }),
-    button('닫기', false, () => {
-      finish();
-      layer.remove();
-      o.onClose();
-    }),
-  );
+  let finish = () => {};
+  const { line, actions } = makeCard(() => {
+    finish();
+    o.onClose();
+  });
+  finish = typeText(line, o.nextLine());
+  const more = el('button', 'btn btn-primary npc-more', '💬 또 이야기해 줘');
+  more.type = 'button';
+  more.addEventListener('click', () => {
+    finish();
+    finish = typeText(line, o.nextLine());
+  });
+  actions.append(more);
 }

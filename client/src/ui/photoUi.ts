@@ -25,6 +25,8 @@ export interface PhotoPanelOptions {
   canShoot?: boolean;
   /** 카드 아래 안내 한 줄 (같이 찍는 사람 목록 등) */
   note?: string;
+  /** 있으면 "친구 초대" 버튼 (사진관에서 찍는 사람) */
+  onInvite?(): void;
   onPose(p: SnowmanPose): void;
   /** 배경 눈 글씨 (빈 문자열 = 지우기) */
   onText(text: string): void;
@@ -88,6 +90,12 @@ export function openPhotoPanel(o: PhotoPanelOptions): { close(): void; setNote(t
   note.setAttribute('aria-live', 'polite');
   note.textContent = o.note ?? '';
   card.append(note);
+  if (o.onInvite) {
+    const invite = el('button', 'btn btn-secondary photo-invite', '👫 같이 찍을 사람 초대');
+    invite.type = 'button';
+    invite.addEventListener('click', () => o.onInvite?.());
+    card.append(invite);
+  }
 
   const actions = el('div', 'ob-actions');
   const canShoot = o.canShoot !== false;

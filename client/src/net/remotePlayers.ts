@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { SnowmanAppearance } from '../../../shared/appearance';
-import type { PlayerInfo, PlayerState, ServerMessage } from '../../../shared/plaza';
+import { nicknameKey, type PlayerInfo, type PlayerState, type ServerMessage } from '../../../shared/plaza';
 import { NameTag } from '../character/nameTag';
 import { Snowman } from '../character/snowman';
 import { REMOTE } from '../constants';
@@ -89,6 +89,18 @@ export class RemotePlayers {
 
   get count(): number {
     return this.players.size;
+  }
+
+  /** 이 광장의 다른 사람이 이 닉네임을 쓰고 있는지 */
+  hasNickname(nickname: string): boolean {
+    const key = nicknameKey(nickname);
+    for (const p of this.players.values()) if (nicknameKey(p.nickname) === key) return true;
+    return false;
+  }
+
+  /** 지금 광장의 다른 사람들 (들어온 순서) */
+  list(): { id: string; nickname: string }[] {
+    return [...this.players].map(([id, p]) => ({ id, nickname: p.nickname }));
   }
 
   nickname(id: string): string {

@@ -1,6 +1,6 @@
 import type { SnowmanAppearance } from '../../../shared/appearance';
 import { getOwnerKey } from '../profile/owner';
-import { CLOSE_BAD_HELLO, CLOSE_FULL, HEARTBEAT_MS, PLAZA_COUNT, STATE_INTERVAL_MS, type ClientMessage, type PlayerState, type ServerMessage, type StudioAction } from '../../../shared/plaza';
+import { CLOSE_BAD_HELLO, CLOSE_FULL, CLOSE_NICK_TAKEN, CLOSE_REPLACED, HEARTBEAT_MS, PLAZA_COUNT, STATE_INTERVAL_MS, type ClientMessage, type PlayerState, type ServerMessage, type StudioAction } from '../../../shared/plaza';
 
 export interface Identity {
   playerId: string;
@@ -15,6 +15,8 @@ export interface PlazaHandlers {
   /** 접속이 끊기면 (다시 연결되면 welcome부터 새로 받는다) */
   onDisconnect(): void;
   onStatus(status: PlazaStatus, room: number): void;
+  /** 이 광장에 같은 닉네임이 이미 있어서 못 들어갔다 (닉네임을 바꾸면 다시 접속) */
+  onNicknameTaken(): void;
 }
 
 const RECONNECT_MIN_MS = 1000;
@@ -119,10 +121,13 @@ export class PlazaClient {
         return;
       }
       this.setStatus('offline');
-      if (e.code === CLOSE_BAD_HELLO) {
+      if (e.code === CLOSE_BAD_HELLO || e.code === CLOSE_NICK_TAKEN) {
         this.rejected = true; // 닉네임 문제 등은 다시 시도해도 같다 → 닉네임을 바꾸면 다시
+        if (e.code === CLOSE_NICK_TAKEN) this.handlers.onNicknameTaken();
         return;
       }
+      // 같은 기기의 다른 탭이 들어오면서 이 접속을 닫았다 → 서로 밀어내지 않게 다시 붙지 않는다
+      if (e.code === CLOSE_REPLACED) return;
       // 같은 광장으로 다시 (점점 간격을 늘려서)
       window.clearTimeout(this.retryTimer);
       this.retryTimer = window.setTimeout(() => this.open(this.room), this.retryMs);
