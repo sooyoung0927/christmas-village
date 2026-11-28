@@ -530,12 +530,15 @@ export const WISH_TREE = {
 
 /** 소원 위치 고르기 (트리 표면에 직접 거는 메모) */
 export const WISH_PLACE = {
-  /** 원뿔 표면에서 메모 중심까지 띄우는 거리 */
-  surfaceOffset: 0.07,
-  /** 10각 원뿔 면 중심은 꼭짓점보다 안쪽이라 반지름을 살짝 줄인다 */
-  surfaceInset: 0.96,
+  /**
+   * 원뿔 표면에서 메모 중심까지 띄우는 거리. 메모(MEMO 1.17×0.88)가 커서, 표면보다 덜 눕힌(maxTilt) 메모의
+   * 아래 모서리가 잎에 파묻히지 않을 만큼
+   */
+  surfaceOffset: 0.2,
+  /** 보이는 트리 잎은 단 중간 둘레가 4% 불룩하다(christmasTree.ts) → 그 바깥 기준으로 붙인다 */
+  surfaceInset: 1.04,
   /** 메모를 표면 기울기에 맞춰 눕히는 최대 각도 */
-  maxTilt: 0.6,
+  maxTilt: 0.7,
   /** 윗단 밑면이 메모 중심보다 이 거리 안쪽 위에 있으면 그 가지 끝에 매단다 */
   overhangZone: 0.9,
   /** 다른 메모 중심과 이보다 가까우면 걸 수 없음 (MEMO.width 를 키워서 같이 넓힘) */
@@ -984,14 +987,19 @@ export const FLOOR_PIANO = {
   maxFootY: 0.3,
   /** 같은 사람이 같은 건반을 너무 빨리 다시 울리지 않게 (초) */
   retrigger: 0.12,
-  /** 소리: 피아노 음 길이(초), 크기, 다른 사람 발소리가 들리는 거리(m) */
-  noteSeconds: 0.45,
-  gain: 0.32,
+  /** 소리(첼레스타 같은 맑은 종소리, audio/synth.ts playChime): 크기, 다른 사람 발소리가 들리는 거리(m) */
+  gain: 0.3,
   hearRadius: 24,
   /** 왼쪽 끝 안내판 */
   sign: { width: 1.9, height: 0.62, y: 1.25, postHeight: 1.5, canvasWidth: 380, canvasHeight: 124, text: '🎹 밟으면 소리가 나요' },
   /** 지도·도착 지점: 건반 앞 (앞 가장자리에서 이만큼 밖) */
   frontOut: 1.8,
+};
+
+/** 효과음 공통 (audio/sfx.ts) */
+export const SFX = {
+  /** 은은한 메아리: 지연(초), 되먹임, 메아리 크기, 메아리 높은 소리 깎기(Hz) */
+  echo: { time: 0.17, feedback: 0.28, wet: 0.22, lowpass: 3200 },
 };
 
 // ─────────────────────────────────────────── 따뜻한 음료 자판기 (피아노 앞 가로등 옆)

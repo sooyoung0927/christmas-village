@@ -78,3 +78,35 @@ export function playBass(ctx: AudioContext, out: AudioNode, midi: number, time: 
   osc.stop(time + len + 0.5);
   osc.onended = () => env.disconnect();
 }
+
+/**
+ * 첼레스타 같은 맑은 종소리 (바닥 피아노용). 사인파 기음 + 빨리 사라지는 높은 배음 몇 개.
+ * 배음마다 따로 줄어들어 "팅" 하고 맑게 시작해 둥글게 남는다. 여운이 짧아 연달아 밟아도 덜 뭉친다.
+ */
+export function playChime(ctx: AudioContext, out: AudioNode, midi: number, time: number, gain: number): void {
+  const freq = midiToFreq(midi);
+  // [배수, 세기, 감쇠 시간 상수(초)] — 4.2배는 종처럼 살짝 반짝이는 비정수 배음
+  const partials: [number, number, number][] = [
+    [1, 1, 0.42],
+    [2, 0.28, 0.16],
+    [3, 0.08, 0.09],
+    [4.2, 0.06, 0.05],
+  ];
+  const ring = 1.6;
+  for (const [mult, amp, decay] of partials) {
+    const f = freq * mult;
+    if (f > 12000) continue;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, time);
+    env.gain.linearRampToValueAtTime(gain * amp, time + 0.004);
+    env.gain.setTargetAtTime(0, time + 0.004, decay);
+    env.connect(out);
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    osc.connect(env);
+    osc.start(time);
+    osc.stop(time + ring);
+    osc.onended = () => env.disconnect();
+  }
+}

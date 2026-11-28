@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { sfxOutput } from '../audio/sfx';
-import { playNote } from '../audio/synth';
+import { playChime } from '../audio/synth';
 import { FLOOR_PIANO } from '../constants';
 import type { FloorPiano } from '../world/floorPiano';
 
@@ -61,6 +61,6 @@ export class PianoFeature {
     this.d.piano.light(key);
     const a = sfxOutput();
     if (!a || loudness <= 0) return;
-    playNote(a.ctx, a.out, 'piano', this.d.piano.midi(key), a.ctx.currentTime, P.noteSeconds, P.gain * loudness);
+    playChime(a.ctx, a.out, this.d.piano.midi(key), a.ctx.currentTime, P.gain * loudness);
   }
 }
