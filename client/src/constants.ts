@@ -85,7 +85,8 @@ export const QUALITY = {
   defaultLevel: 'high' as QualityLevel,
   presets: {
     high: { maxPixelRatio: 2, shadows: true, snowFraction: 1, bloom: true },
-    low: { maxPixelRatio: 1, shadows: false, snowFraction: 0.45, bloom: false },
+    // 폰(자동으로 low)에서도 전구·창문이 반짝이도록 번짐은 켠다. 픽셀 비율 1이라 번짐 계산은 가볍다
+    low: { maxPixelRatio: 1, shadows: false, snowFraction: 0.45, bloom: true },
   } satisfies Record<QualityLevel, QualityPreset>,
 };
 
@@ -738,6 +739,62 @@ export const FERRIS_RIDE = {
   viewStorageKey: 'cv.ferrisView',
 };
 
+// ─────────────────────────────────────────── 쿠키 공방 (진저브레드 쿠키 꾸미기)
+/** 광장 서쪽 앞, 가로등 3·4번 사이 (LAMPS와 같은 각도 기준: x = cos·r, z = sin·r). 로컬 +Z가 광장 중앙 */
+export const COOKIE_STALL = {
+  angle: Math.PI * 0.8,
+  radius: 18.6,
+  counter: { width: 3.2, height: 1.0, depth: 0.9 },
+  postHeight: 2.6,
+  postRadius: 0.07,
+  backWall: { height: 2.3, z: -0.8 },
+  roof: { width: 3.8, depth: 2.1, tilt: 0.28, stripes: 7, thickness: 0.08 },
+  sign: { width: 2.4, height: 0.55, canvasWidth: 512, canvasHeight: 118, text: '🍪 진저브레드 쿠키 공방' },
+  colors: {
+    wood: 0x8a5a34,
+    woodDark: 0x5e3a20,
+    plank: 0xb07a4a,
+    stripeA: 0xc8202f,
+    stripeB: 0xfff3dc,
+    snow: 0xeef3ff,
+    cookie: 0xb8763e,
+    icing: 0xfff6ea,
+    jar: 0xcfe8ff,
+    signBg: '#3b2414',
+    signText: '#ffe1a8',
+  },
+  /** 카운터 앞 이 거리 안이면 "쿠키 꾸미기" 버튼 */
+  interactRadius: 3.4,
+  /** 버튼 기준점·지도 도착 지점 (카운터 앞, 로컬 z) */
+  frontZ: 1.7,
+  colliderRadius: 0.6,
+};
+
+/** 쿠키 꾸미기 화면 */
+export const COOKIE = {
+  /** 그림판 실제 픽셀 (화면에는 CSS로 줄여서 보인다) */
+  canvasSize: 640,
+  shapes: [
+    { id: 'man', label: '사람', icon: '🧑' },
+    { id: 'star', label: '별', icon: '⭐' },
+    { id: 'tree', label: '트리', icon: '🎄' },
+    { id: 'heart', label: '하트', icon: '💗' },
+  ] as const,
+  icing: [
+    { css: '#fffaf2', label: '하양' },
+    { css: '#e8344a', label: '빨강' },
+    { css: '#2f9a58', label: '초록' },
+    { css: '#ff9ec2', label: '분홍' },
+    { css: '#ffd34d', label: '노랑' },
+  ],
+  candyColors: ['#e8344a', '#2f9a58', '#3a7ae0', '#ffd34d', '#ff9ec2', '#ffffff'],
+  icingWidth: 14,
+  candyRadius: 17,
+  dough: { light: '#cf8c4c', dark: '#9a5a2a', edge: '#7a4420' },
+  /** 결과 카드 */
+  card: { width: 720, height: 900, paper: '#fff8ec', title: '#5a3a22', meta: '#8a6a52', plate: '#ffffff', fileName: 'christmas-cookie' },
+};
+
 // ─────────────────────────────────────────── 사진 찍기
 export const PHOTO = {
   /** 스튜디오 안, 출입구 쪽에서 배경판을 향해 */
@@ -850,6 +907,8 @@ export const LAMPS = {
   color: 0x24201c,
   lanternColor: 0xffc067,
   colliderRadius: 0.35,
+  /** 이 번호 가로등과 다음 가로등 사이 전구줄은 걸지 않는다 (쿠키 공방 자리) */
+  noStringAfter: [3],
 };
 
 /** 늘어진 전구줄 */

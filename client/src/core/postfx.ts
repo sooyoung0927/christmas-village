@@ -10,7 +10,7 @@ import { POSTFX } from '../constants';
 /**
  * 화면 후처리: 불빛 번짐(bloom) → 가장자리 어둡게(vignette) → 톤매핑·색공간(OutputPass).
  * 발광(emissive)이 threshold보다 밝은 것만 번지므로, 빛나야 할 것은 발광 세기를 1보다 크게 준다.
- * 화질 'low'에서는 번짐을 끄고 렌더러로 바로 그린다 (톤매핑은 렌더러 설정이라 그대로 적용).
+ * 화질 설정에서 번짐을 끄면 렌더러로 바로 그린다 (톤매핑은 렌더러 설정이라 그대로 적용).
  */
 export class PostFx {
   private readonly composer: EffectComposer;
