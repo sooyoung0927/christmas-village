@@ -142,7 +142,7 @@ export function createCookieStall() {
   const lantern = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc067).multiplyScalar(GLOW.lantern) });
   for (const sx of [-1, 1]) addMesh(group, new THREE.SphereGeometry(0.11, 10, 8), lantern, [sx * (hw + 0.05), S.postHeight - 0.35, K.depth / 2 + 0.12], { cast: false });
   const pool = createLightPool(LIGHT_POOL.lampRadius, LIGHT_POOL.lampStrength);
-  pool.position.set(0, 0, K.depth / 2 + 1.2);
+  pool.position.z = K.depth / 2 + 1.2; // 높이(y)는 createLightPool이 땅 위로 띄워 둔 값 그대로 (0이면 땅과 겹쳐 지직거린다)
   group.add(pool);
 
   group.updateMatrixWorld(true);

@@ -129,6 +129,8 @@ export const LIGHTS = {
   shadowMapSize: 2048,
   shadowExtent: 32,
   shadowBias: -0.0005,
+  /** 그림자 가장자리 부드럽게 (PCF 샘플 반경, 텍셀 단위) */
+  shadowRadius: 2,
   treeGlowColor: 0xffb45a,
   treeGlowIntensity: 55,
   treeGlowDistance: 30,
