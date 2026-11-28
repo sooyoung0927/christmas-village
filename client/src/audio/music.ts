@@ -9,7 +9,7 @@ export interface MusicSettings {
   volume: number;
 }
 
-interface CompiledSong {
+export interface CompiledSong {
   title: string;
   secondsPerBeat: number;
   melody: NoteEvent[];
@@ -18,7 +18,7 @@ interface CompiledSong {
   length: number;
 }
 
-function compile(): CompiledSong[] {
+export function compile(): CompiledSong[] {
   return SONGS.map((s) => {
     const m = parseTrack(s.melody);
     const b = parseTrack(s.bass);
@@ -59,6 +59,8 @@ export class MusicPlayer {
   private nextBass = 0;
   private timer = 0;
   private readonly listeners = new Set<() => void>();
+  /** 회전목마 오르골처럼 가까운 곳의 음악이 나는 동안 배경음악을 줄이는 배율 (1 = 그대로) */
+  private duck = 1;
 
   constructor() {
     const unlock = () => {
@@ -124,7 +126,7 @@ export class MusicPlayer {
   private applyVolume(): void {
     if (!this.master || !this.ctx) return;
     const v = this.settings.volume;
-    this.master.gain.setTargetAtTime(v * v * MUSIC.masterGain, this.ctx.currentTime, 0.05);
+    this.master.gain.setTargetAtTime(v * v * MUSIC.masterGain * this.duck, this.ctx.currentTime, 0.3);
   }
 
   start(): void {
@@ -165,6 +167,13 @@ export class MusicPlayer {
     this.settings.instrument = i;
     this.save();
     this.emit();
+  }
+
+  /** 배경음악을 잠깐 줄인다 (1 = 원래대로) */
+  setDuck(k: number): void {
+    if (Math.abs(k - this.duck) < 0.02) return;
+    this.duck = k;
+    if (this.timer) this.applyVolume();
   }
 
   setVolume(v: number): void {

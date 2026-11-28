@@ -143,7 +143,7 @@ export class PlazaClient {
   sendState(s: PlayerState, now = performance.now()): void {
     if (this.status !== 'online' || now - this.lastSent < STATE_INTERVAL_MS) return;
     const r = (v: number) => Math.round(v * 100) / 100;
-    const msg: PlayerState = { p: [r(s.p[0]), r(s.p[1]), r(s.p[2])], f: r(s.f), m: r(s.m), g: s.g, pose: s.pose, ...(s.ride ? { ride: s.ride } : {}) };
+    const msg: PlayerState = { p: [r(s.p[0]), r(s.p[1]), r(s.p[2])], f: r(s.f), m: r(s.m), g: s.g, pose: s.pose, ...(s.ride ? { ride: s.ride } : {}), ...(s.merry ? { merry: s.merry } : {}) };
     const key = JSON.stringify(msg);
     if (key === this.lastState && now - this.lastSent < HEARTBEAT_MS) return;
     this.lastState = key;

@@ -6,6 +6,7 @@ import { createBenches, createCampfire } from './campfire';
 import { createChristmasTree } from './christmasTree';
 import { createCookieStall } from './cookieStall';
 import { createFerrisWheel } from './ferrisWheel/ferrisWheel';
+import { createCarousel } from './carousel/carousel';
 import { createFloorPiano } from './floorPiano';
 import { createVendingMachine } from './vendingMachine';
 import { createLamps } from './lamps';
@@ -39,6 +40,7 @@ export function createWorld(scene: THREE.Scene) {
   const ferrisWheel = createFerrisWheel();
   const cookieStall = createCookieStall();
   const floorPiano = createFloorPiano();
+  const carousel = createCarousel();
   const vendingMachine = createVendingMachine();
   const village = createVillage();
   const lamps = createLamps();
@@ -47,13 +49,13 @@ export function createWorld(scene: THREE.Scene) {
   const benches = createBenches(campfire.center, new THREE.Vector3(TREE.position.x, 0, TREE.position.z));
   const snow = createSnow(seed + 6);
 
-  scene.add(sky.object, lights.object, ground.object, mountains, pines.object, tree.object, photoStudio.object, snowballBooth.object, ferrisWheel.object, cookieStall.object, floorPiano.object, vendingMachine.object, village.object, lamps.object, campfire.object, benches.object, postbox.object, snow.object);
+  scene.add(sky.object, lights.object, ground.object, mountains, pines.object, tree.object, photoStudio.object, snowballBooth.object, ferrisWheel.object, cookieStall.object, floorPiano.object, carousel.object, vendingMachine.object, village.object, lamps.object, campfire.object, benches.object, postbox.object, snow.object);
 
   // 카메라가 벽·간판 너머로 가면 앞으로 당겨 오도록
-  const cameraOccluders = [photoStudio.object, snowballBooth.object, vendingMachine.occluder, village.occluder, ...tree.occluders];
+  const cameraOccluders = [photoStudio.object, snowballBooth.object, vendingMachine.occluder, carousel.occluder, village.occluder, ...tree.occluders];
   for (const o of cameraOccluders) markOccluders(o, CAMERA.occluderLayer);
 
-  for (const c of [...pines.colliders, ...tree.colliders, ...photoStudio.colliders, ...snowballBooth.colliders, ...ferrisWheel.colliders, ...cookieStall.colliders, ...vendingMachine.colliders, ...lamps.colliders, ...campfire.colliders, ...benches.colliders, ...postbox.colliders]) collision.addCollider(c);
+  for (const c of [...pines.colliders, ...tree.colliders, ...photoStudio.colliders, ...snowballBooth.colliders, ...ferrisWheel.colliders, ...cookieStall.colliders, ...vendingMachine.colliders, ...carousel.colliders, ...lamps.colliders, ...campfire.colliders, ...benches.colliders, ...postbox.colliders]) collision.addCollider(c);
 
   return {
     collision,
@@ -61,6 +63,7 @@ export function createWorld(scene: THREE.Scene) {
     ferrisWheel,
     cookieStall,
     floorPiano,
+    carousel,
     vendingMachine,
     photoStudio,
     cameraOccluders,
@@ -79,6 +82,7 @@ export function createWorld(scene: THREE.Scene) {
       campfire.update(t, dt);
       photoStudio.update(t);
       ferrisWheel.update();
+      carousel.update();
     },
   };
 }

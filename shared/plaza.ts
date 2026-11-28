@@ -78,7 +78,18 @@ export interface PlayerState {
   pose: PoseName | null;
   /** 대관람차: 예약했거나 타고 있는 곤돌라 (없으면 생략) */
   ride?: RideState;
+  /** 회전목마: 올라타는 중(on=false)이거나 타고 있는(on=true) 자리 (없으면 생략) */
+  merry?: MerryState;
 }
+
+/** 회전목마 자리 s (말·썰매 자리 번호) */
+export interface MerryState {
+  s: number;
+  on: boolean;
+}
+
+/** 회전목마 자리 번호 상한 (서버 검증용) */
+export const MERRY_MAX_SEATS = 16;
 
 /** 대관람차 곤돌라 예약(on=false: 승강장에서 기다리는 중) / 탑승(on=true) */
 export interface RideState {

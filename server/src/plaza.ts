@@ -9,6 +9,7 @@ import {
   PLAZA_CAPACITY,
   STALE_MS,
   POSE_NAMES,
+  MERRY_MAX_SEATS,
   RIDE_MAX_GONDOLAS,
   STUDIO_MAX,
   STUDIO_INVITE_MS,
@@ -90,6 +91,8 @@ function cleanState(raw: unknown): PlayerState | null {
   if (typeof s.m !== 'number' || !Number.isFinite(s.m)) return null;
   const r = s.ride as Record<string, unknown> | null | undefined;
   const ride = r && typeof r === 'object' && Number.isInteger(r.g) && (r.g as number) >= 0 && (r.g as number) < RIDE_MAX_GONDOLAS ? { g: r.g as number, on: r.on === true } : undefined;
+  const mr = s.merry as Record<string, unknown> | null | undefined;
+  const merry = mr && typeof mr === 'object' && Number.isInteger(mr.s) && (mr.s as number) >= 0 && (mr.s as number) < MERRY_MAX_SEATS ? { s: mr.s as number, on: mr.on === true } : undefined;
   const pose = s.pose === null || s.pose === undefined ? null : POSE_NAMES.includes(s.pose as PoseName) ? (s.pose as PoseName) : null;
   return {
     p: [round2(p[0]), round2(p[1]), round2(p[2])],
@@ -98,6 +101,7 @@ function cleanState(raw: unknown): PlayerState | null {
     g: s.g !== false,
     pose,
     ...(ride ? { ride } : {}),
+    ...(merry ? { merry } : {}),
   };
 }
 

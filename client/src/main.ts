@@ -16,6 +16,8 @@ import { globalUniforms } from './core/uniforms';
 import { CookieFeature } from './cookie/cookieFeature';
 import { PianoFeature } from './piano/pianoFeature';
 import { VendingFeature } from './vending/vendingFeature';
+import { CarouselMusic } from './audio/carouselMusic';
+import { CarouselFeature } from './carousel/carouselFeature';
 import { FerrisFeature } from './ferris/ferrisFeature';
 import { takeInvite } from './invite';
 import { GiftHunt } from './hunt/giftHunt';
@@ -225,6 +227,16 @@ const ferris = new FerrisFeature({
   claims: () => remotes.rideClaims(),
   myId: () => plaza.myId,
 });
+const carousel = new CarouselFeature({
+  carousel: world.carousel,
+  player,
+  cam,
+  ui,
+  canStart: () => !!profile,
+  claims: () => remotes.merryClaims(),
+  myId: () => plaza.myId,
+});
+remotes.setMerryAnchor((s, out) => world.carousel.seat(s, out));
 remotes.setRideAnchor((g, out) => {
   world.ferrisWheel.floorPoint(g, out);
   out.y += FERRIS_RIDE.seatHeight;
@@ -328,6 +340,7 @@ const map = new MapFeature({
     { icon: '📮', label: '우체통', ...world.postbox.arrival },
     { icon: '🍪', label: '쿠키 공방', x: world.cookieStall.front.x, z: world.cookieStall.front.z, facing: world.cookieStall.facingStall },
     { icon: '🎹', label: '바닥 피아노', x: world.floorPiano.front.x, z: world.floorPiano.front.z, facing: world.floorPiano.facingKeys },
+    { icon: '🎠', label: '회전목마', x: world.carousel.entrance.x, z: world.carousel.entrance.z, facing: world.carousel.facingCarousel },
     { icon: '🎡', label: '대관람차', x: wheelSpot.x, z: wheelSpot.z, facing: world.ferrisWheel.facingWheel },
   ],
 });
@@ -335,6 +348,7 @@ mapBtn.addEventListener('click', () => map.open());
 
 // ── 배경음악 (첫 입력 때 시작)
 const music = new MusicPlayer();
+const carouselMusic = new CarouselMusic(music);
 attachMusicPanel(document.getElementById('btn-music')!, music);
 
 // ── 탭(클릭) → 레이캐스트로 누른 물체 (눈꽃이·사진 기기·다른 눈사람·메모 등)
@@ -393,9 +407,11 @@ renderer.setAnimationLoop((now) => {
   world.update(t, dt, cam.camera.position, player.position);
   wishes.update(t, dt);
   remotes.update(dt);
-  plaza.sendState({ p: [player.position.x, player.position.y, player.position.z], f: player.facingAngle, m: player.moveAmount, g: player.isGrounded, pose: snowman.currentPose, ride: ferris.rideState });
+  plaza.sendState({ p: [player.position.x, player.position.y, player.position.z], f: player.facingAngle, m: player.moveAmount, g: player.isGrounded, pose: snowman.currentPose, ride: ferris.rideState, merry: carousel.merryState });
   snowball.update(dt);
   ferris.update(dt);
+  carousel.update(dt);
+  carouselMusic.update(carousel.closeness);
   cookie.update();
   piano.update(dt);
   vending.update(dt);

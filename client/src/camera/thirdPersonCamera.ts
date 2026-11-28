@@ -54,6 +54,12 @@ export class ThirdPersonCamera {
     this.pitch = this.targetPitch;
   }
 
+  /** 타고 있는 것이 돌 때 카메라도 같이 돈다 (사용자가 돌려 둔 방향은 그대로 유지) */
+  turn(dYaw: number): void {
+    this.yaw += dYaw;
+    this.targetYaw += dYaw;
+  }
+
   zoom(factor: number): void {
     this.targetDistance = THREE.MathUtils.clamp(this.targetDistance * factor, CAMERA.minDistance, CAMERA.maxDistance);
   }
