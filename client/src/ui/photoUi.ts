@@ -21,6 +21,10 @@ export interface PhotoPanelOptions {
   text: string;
   /** 배경 눈 글씨를 쓸 수 있는 장소인지 */
   allowText: boolean;
+  /** false면 찰칵 버튼 없음 (같이 선 사람: 찍는 사람이 누른다) */
+  canShoot?: boolean;
+  /** 카드 아래 안내 한 줄 (같이 찍는 사람 목록 등) */
+  note?: string;
   onPose(p: SnowmanPose): void;
   /** 배경 눈 글씨 (빈 문자열 = 지우기) */
   onText(text: string): void;
@@ -29,7 +33,7 @@ export interface PhotoPanelOptions {
 }
 
 /** 포즈 고르기 + 배경 글씨 + 찰칵 */
-export function openPhotoPanel(o: PhotoPanelOptions): { close(): void } {
+export function openPhotoPanel(o: PhotoPanelOptions): { close(): void; setNote(text: string): void; setText(text: string): void } {
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card photo-card');
   card.setAttribute('role', 'dialog');
@@ -80,11 +84,18 @@ export function openPhotoPanel(o: PhotoPanelOptions): { close(): void } {
   textRow.append(input, write);
   if (o.allowText) card.append(textRow);
 
+  const note = el('p', 'photo-note');
+  note.setAttribute('aria-live', 'polite');
+  note.textContent = o.note ?? '';
+  card.append(note);
+
   const actions = el('div', 'ob-actions');
-  const close = el('button', 'btn btn-secondary', '닫기');
+  const canShoot = o.canShoot !== false;
+  const close = el('button', 'btn btn-secondary', canShoot ? '닫기' : '나가기');
   const shoot = el('button', 'btn btn-primary', '📸 찰칵!');
   close.type = shoot.type = 'button';
-  actions.append(close, shoot);
+  actions.append(close);
+  if (canShoot) actions.append(shoot);
   card.append(actions);
 
   layer.append(card);
@@ -99,7 +110,23 @@ export function openPhotoPanel(o: PhotoPanelOptions): { close(): void } {
     remove();
     o.onShoot();
   });
-  return { close: remove };
+  return {
+    close: remove,
+    setNote: (text) => (note.textContent = text),
+    setText: (text) => (input.value = text),
+  };
+}
+
+/** 사진에 담기는 범위 (화면 가운데 정사각형) 표시 */
+export class PhotoFrame {
+  private readonly node = el('div', 'photo-frame hidden');
+  constructor() {
+    for (const c of ['tl', 'tr', 'bl', 'br']) this.node.append(el('span', `photo-frame-corner ${c}`));
+    document.body.append(this.node);
+  }
+  show(on: boolean): void {
+    this.node.classList.toggle('hidden', !on);
+  }
 }
 
 /** 화면 가운데 큰 숫자 (null = 숨김) */

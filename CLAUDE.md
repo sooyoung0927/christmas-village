@@ -45,6 +45,9 @@
 - 소원 신고: 다른 사람의 공개 소원만, 한 사람 한 소원 1번, 10분에 5번까지. 서로 다른 3명이 신고하면 자동 숨김 (기준은 shared/wish.ts)
 - 관리자용 소원 숨김(hidden) 엔드포인트. 숨김 해제({"hidden": false})하면 쌓인 신고도 지움
 - 소원 등록은 playerId당 1분 1개 rate limit
+- 닉네임 '주인장'은 마을 주인 전용: 서버 secret OWNER_KEY(비밀번호)를 맞힌 기기만 사용(localStorage cv.ownerKey, HTTP 헤더 / WS hello.ownerKey로 전달). 금칙어와 같은 정규화 후 포함 검사로 흉내("주 인 장", "가짜주인장")도 막음 (server/src/owner.ts). 온보딩 저장 전 POST /api/nickname/check로 확인
+- 인생사진관: 광장(Durable Object)마다 한 세션. 먼저 쓰는 사람이 host, 다른 사람은 "같이 찍기 요청"(host가 수락, 최대 4명) 또는 줄 서기. host가 나가면 줄 맨 앞이 이어받고, 줄이 있으면 한 세션 3분 제한 (shared/plaza.ts STUDIO_*)
+- 손 흔들기: 다른 눈사람을 탭하면 서버가 상대에게만 중계(1.5초 간격 제한). 탭한 광선에 다른 눈사람이 먼저 맞으면 그 뒤의 물체는 탭되지 않음
 
 ## UI 톤
 

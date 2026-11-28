@@ -5,11 +5,13 @@ import {
   SNOWBALL_RANKING_SIZE,
   type FinishSessionRequest,
   type FinishSessionResponse,
+  type MyRank,
   type RankingEntry,
   type Rankings,
 } from '../../shared/snowball';
 import { errorJson, json, readJson } from './http';
 import type { Env } from './index';
+import { isOwnerKey, ownerKeyFrom } from './owner';
 import { checkNickname, isUuid } from './validate';
 
 const MAX_BODY_BYTES = 1024;
@@ -56,9 +58,36 @@ async function topScores(env: Env, playerId: string | null, day: string | null):
   return results.map((r) => ({ nickname: r.nickname, score: r.score, mine: r.player_id === playerId }));
 }
 
+/** 내 순위: 나보다 최고 기록이 높거나, 같은데 먼저 달성한 사람 수 + 1 (topScores와 같은 순서) */
+async function myRank(env: Env, playerId: string, day: string | null): Promise<MyRank | null> {
+  const where = day ? 'WHERE day = ?2' : '';
+  const row = await env.DB.prepare(
+    `WITH best AS (
+       SELECT player_id, score, created_at FROM (
+         SELECT player_id, score, created_at,
+                ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY score DESC, created_at ASC) AS rn
+         FROM snowball_scores ${where}
+       ) WHERE rn = 1
+     ), me AS (SELECT score, created_at FROM best WHERE player_id = ?1)
+     SELECT me.score AS score,
+            (SELECT COUNT(*) FROM best b WHERE b.score > me.score OR (b.score = me.score AND b.created_at < me.created_at)) + 1 AS rank,
+            (SELECT COUNT(*) FROM best) AS total
+     FROM me`,
+  )
+    .bind(playerId, ...(day ? [day] : []))
+    .first<{ score: number; rank: number; total: number }>();
+  return row ? { rank: row.rank, score: row.score, total: row.total } : null;
+}
+
 async function rankings(env: Env, playerId: string | null, now: number): Promise<Rankings> {
-  const [daily, allTime] = await Promise.all([topScores(env, playerId, kstDay(now)), topScores(env, playerId, null)]);
-  return { daily, allTime };
+  const day = kstDay(now);
+  const [daily, allTime, myDaily, myAll] = await Promise.all([
+    topScores(env, playerId, day),
+    topScores(env, playerId, null),
+    playerId ? myRank(env, playerId, day) : null,
+    playerId ? myRank(env, playerId, null) : null,
+  ]);
+  return { daily, allTime, me: { daily: myDaily, allTime: myAll } };
 }
 
 /** GET /api/snowball/rankings?playerId=... (playerId는 내 기록 표시용, 선택) */
@@ -71,7 +100,7 @@ export async function getRankings(req: Request, env: Env): Promise<Response> {
 export async function startSession(req: Request, env: Env): Promise<Response> {
   const body = (await readJson(req, MAX_BODY_BYTES)) as Record<string, unknown> | null;
   if (!body || !isUuid(body.playerId)) return errorJson(400, 'INVALID_REQUEST', '플레이어 정보가 올바르지 않아요');
-  const nick = checkNickname(body.nickname);
+  const nick = checkNickname(body.nickname, isOwnerKey(env.OWNER_KEY, ownerKeyFrom(req)));
   if (!nick.ok) return nick.response;
 
   const playerId = body.playerId.toLowerCase();

@@ -4,6 +4,7 @@ import { huntProgress, isUnlocked, requiredGifts } from '../hunt/progress';
 import { iGa } from '../utils/korean';
 import { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../character/snowman';
 import { NICKNAME_MAX } from '../../../shared/wish';
+import { checkNickname, setOwnerKey } from '../profile/owner';
 import { normalizeNickname, validateNickname } from '../profile/profile';
 
 export interface OnboardingDraft {
@@ -139,12 +140,24 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   input.value = draft.nickname;
   const error = el('p', 'ob-error');
   error.setAttribute('aria-live', 'polite');
-  nickSection.append(nickLabel, input, error);
+  // 주인장 전용 닉네임이면 비밀번호 칸이 열린다
+  const ownerRow = el('div', 'ob-owner hidden');
+  const ownerInput = el('input', 'ob-input');
+  ownerInput.type = 'password';
+  ownerInput.placeholder = '🔑 주인장 비밀번호';
+  ownerInput.autocomplete = 'current-password';
+  ownerInput.setAttribute('aria-label', '주인장 비밀번호');
+  ownerRow.append(ownerInput);
+  nickSection.append(nickLabel, input, ownerRow, error);
   card.append(nickSection);
+  ownerInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) void submit();
+  });
 
   input.addEventListener('input', () => {
     draft.nickname = input.value;
     error.textContent = '';
+    ownerRow.classList.add('hidden');
     opts.onPreview({ ...draft, nickname: normalizeNickname(draft.nickname) });
   });
 
@@ -164,19 +177,46 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   actions.append(confirm);
   card.append(actions);
 
-  const submit = () => {
+  let checking = false;
+  const confirmLabel = confirm.textContent;
+  /** 길이는 여기서, 금칙어·주인장 전용은 서버에 물어본 뒤 저장 */
+  const submit = async () => {
+    if (checking) return;
     const msg = validateNickname(input.value);
     if (msg) {
       error.textContent = msg;
       input.focus();
       return;
     }
+    const nickname = normalizeNickname(input.value);
+    const typedKey = ownerRow.classList.contains('hidden') ? undefined : ownerInput.value.trim();
+    checking = true;
+    confirm.disabled = true;
+    confirm.textContent = '확인 중…';
+    const r = await checkNickname(nickname, typedKey || undefined);
+    checking = false;
+    confirm.disabled = false;
+    confirm.textContent = confirmLabel;
+    if (!r.ok) {
+      if (r.code === 'RESERVED_NICKNAME' || r.code === 'WRONG_OWNER_KEY') {
+        const wasOpen = !ownerRow.classList.contains('hidden');
+        if (!wasOpen) setOwnerKey(null); // 저장된 비밀번호가 바뀌었으면 지운다
+        ownerRow.classList.remove('hidden');
+        error.textContent = r.code === 'WRONG_OWNER_KEY' && wasOpen ? '비밀번호가 맞지 않아요' : `'${nickname}' 닉네임은 마을 주인만 쓸 수 있어요. 주인이라면 비밀번호를 입력해 주세요`;
+        ownerInput.focus();
+        return;
+      }
+      error.textContent = r.message;
+      input.focus();
+      return;
+    }
+    if (typedKey && r.owner) setOwnerKey(typedKey);
     close();
-    opts.onConfirm({ nickname: normalizeNickname(input.value), appearance: { ...draft.appearance } });
+    opts.onConfirm({ nickname, appearance: { ...draft.appearance } });
   };
-  confirm.addEventListener('click', submit);
+  confirm.addEventListener('click', () => void submit());
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing) submit();
+    if (e.key === 'Enter' && !e.isComposing) void submit();
   });
 
   document.body.append(root);

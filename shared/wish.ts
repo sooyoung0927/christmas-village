@@ -3,6 +3,11 @@
 export const NICKNAME_MIN = 1;
 export const NICKNAME_MAX = 10;
 
+/** 마을 주인만 쓸 수 있는 닉네임 (서버가 정규화해서 흉내도 막는다. 비밀번호는 OWNER_KEY secret) */
+export const RESERVED_NICKNAMES = ['주인장'];
+/** 주인장 비밀번호를 보내는 요청 헤더 (WebSocket은 hello 메시지의 ownerKey) */
+export const OWNER_KEY_HEADER = 'x-owner-key';
+
 export const WISH_MIN = 1;
 export const WISH_MAX = 60;
 
@@ -69,7 +74,7 @@ export interface NewWishRequest {
   isPrivate: boolean;
 }
 
-export type WishErrorCode = 'INVALID_REQUEST' | 'INVALID_NICKNAME' | 'INVALID_CONTENT' | 'PROFANITY_NICKNAME' | 'PROFANITY_CONTENT' | 'RATE_LIMITED';
+export type WishErrorCode = 'INVALID_REQUEST' | 'INVALID_NICKNAME' | 'INVALID_CONTENT' | 'PROFANITY_NICKNAME' | 'RESERVED_NICKNAME' | 'PROFANITY_CONTENT' | 'RATE_LIMITED';
 
 export interface WishErrorResponse {
   error: WishErrorCode;

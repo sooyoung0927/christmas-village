@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { NameTag } from '../character/nameTag';
 import type { PlayerController } from '../character/playerController';
 import { Snowman } from '../character/snowman';
-import { NPC, TREE } from '../constants';
+import { NPC, PHOTO, TREE } from '../constants';
+import { Hearts } from '../photo/hearts';
 import type { CircleCollider } from '../core/collision';
 import type { PhotoFeature, PhotoSet } from '../photo/photoFeature';
 import { createActionButton } from '../ui/actionBar';
@@ -26,6 +27,7 @@ export class NpcFeature {
   readonly collider: CircleCollider;
   private readonly snowman = new Snowman({ ...NPC.appearance });
   private readonly nameTag = new NameTag();
+  private readonly hearts = new Hearts();
   private readonly button: HTMLButtonElement;
   private readonly home = new THREE.Vector3(NPC.position.x, 0, NPC.position.z);
   /** 같이 사진 찍기 장소 (트리를 배경으로 눈꽃이 옆) */
@@ -45,7 +47,7 @@ export class NpcFeature {
     root.rotation.y = this.facing;
     this.nameTag.setText(`☃️ ${NPC.name}`);
     this.nameTag.setHeight(this.snowman.height);
-    root.add(this.nameTag.sprite);
+    root.add(this.nameTag.sprite, this.hearts.object);
     d.scene.add(root);
     this.collider = { x: this.home.x, z: this.home.z, radius: NPC.colliderRadius };
 
@@ -73,10 +75,20 @@ export class NpcFeature {
         this.targetFacing = f;
         this.snowman.setPose('wave');
       },
+      // 플레이어가 고른 포즈를 눈꽃이도 따라 한다
+      onPose: (pose) => {
+        this.snowman.setPose(pose);
+        this.hearts.show(pose === 'heart', this.snowman.height);
+      },
+      // 점프는 플레이어와 같은 순간 가장 높이
+      onArm: () => {
+        this.snowman.poseTime = PHOTO.jumpApexTime;
+      },
       onEnd: () => {
         this.posing = false;
         this.nameTag.sprite.visible = true;
         this.snowman.setPose(null);
+        this.hearts.show(false);
       },
     };
 
@@ -156,6 +168,7 @@ export class NpcFeature {
     this.facing += diff * (1 - Math.exp(-NPC.turnSpeed * dt));
     this.snowman.root.rotation.y = this.facing;
     this.snowman.animate(dt, 0, true);
+    this.hearts.update(dt);
 
     const show = !this.d.ui.isBusy && this.d.canStart() && this.distance() < NPC.interactRadius;
     this.button.classList.toggle('hidden', !show);

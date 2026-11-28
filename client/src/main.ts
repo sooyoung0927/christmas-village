@@ -22,11 +22,13 @@ import { PlazaClient } from './net/plazaClient';
 import { RemotePlayers } from './net/remotePlayers';
 import { NpcFeature } from './npc/npcFeature';
 import { PhotoFeature } from './photo/photoFeature';
+import { checkNickname } from './profile/owner';
 import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
 import { BurnFeature } from './rest/burnFeature';
 import { RestFeature } from './rest/restFeature';
 import { SlideFeature } from './slide/slideFeature';
 import { SnowballFeature } from './snowball/snowballFeature';
+import { WaveFeature } from './social/waveFeature';
 import { attachTouchControls, isTouchDevice } from './ui/joystick';
 import { attachMusicPanel } from './ui/musicPanel';
 import { openOnboarding, type OnboardingDraft } from './ui/onboarding';
@@ -128,6 +130,9 @@ plazaPill.addEventListener('click', () =>
 const plaza = new PlazaClient(() => (profile ? { playerId: profile.playerId, nickname: profile.nickname, appearance: profile.appearance } : null), {
   onMessage: (msg) => {
     remotes.handle(msg);
+    photo.handleNet(msg);
+    if (msg.t === 'wave') wave.received(msg.from, msg.nickname);
+    if (msg.t === 'error') showToast(msg.message);
     refreshPill();
   },
   onDisconnect: () => remotes.clear(),
@@ -176,7 +181,10 @@ function openCustomizer(mode: 'create' | 'edit'): void {
       if (mode === 'create') {
         arriveByInvite();
         plaza.start(invite?.room);
-      } else plaza.sendLook();
+      } else {
+        plaza.start(invite?.room); // 닉네임 확인 때문에 아직 접속 전이었으면
+        plaza.sendLook();
+      }
     },
     onCancel: () => {
       if (profile) showOnCharacter(profile);
@@ -211,15 +219,47 @@ const letters = new LetterFeature({ scene, postbox: world.postbox, player, snowm
 const hunt = new GiftHunt({ scene, player, ui, canCollect: () => !!profile });
 
 // ── 포토존 사진
-const photo = new PhotoFeature({ renderer, studio: world.photoStudio, player, snowman, nameTag, cam, ui, getProfile: () => profile, getRoom: () => plaza.currentRoom });
+const photo = new PhotoFeature({
+  renderer,
+  studio: world.photoStudio,
+  player,
+  snowman,
+  nameTag,
+  cam,
+  ui,
+  net: { isOnline: () => plaza.isOnline, myId: () => plaza.myId, send: (a) => plaza.sendStudio(a), nickname: (id) => remotes.nickname(id) },
+  remotes,
+  getProfile: () => profile,
+  getRoom: () => plaza.currentRoom,
+});
+
+// ── 다른 사람 눈사람을 탭하면 손 흔들기
+const wave = new WaveFeature({
+  player,
+  snowman,
+  ui,
+  canStart: () => !!profile,
+  isOnline: () => plaza.isOnline,
+  sendWave: (to) => plaza.sendWave(to),
+  remotes,
+});
 
 // ── 트리 앞 NPC 눈사람 (대화하기 / 같이 사진 찍기)
 const npc = new NpcFeature({ scene, player, photo, ui, canStart: () => !!profile });
 world.collision.addCollider(npc.collider);
-// 이미 프로필이 있으면 지금 초대 장소로 (처음 온 사람은 온보딩을 마친 뒤)
+// 이미 프로필이 있으면 지금 초대 장소로 (처음 온 사람은 온보딩을 마친 뒤).
+// 저장된 닉네임이 이제는 못 쓰는 것(주인장 전용·금칙어)이면 꾸미기부터
 if (profile) {
   arriveByInvite();
-  plaza.start(invite?.room);
+  const saved = profile.nickname;
+  void checkNickname(saved).then((r) => {
+    if (r.ok || profile?.nickname !== saved) {
+      plaza.start(invite?.room);
+      return;
+    }
+    showToast(r.code === 'PROFANITY_NICKNAME' ? '닉네임에 쓸 수 없는 말이 있어요. 새 닉네임을 정해 주세요' : `'${saved}' 닉네임은 마을 주인만 쓸 수 있어요. 새 닉네임을 정해 주세요`, TOAST.longDuration);
+    openCustomizer('edit');
+  });
 }
 
 // ── 지도 (구역 아이콘 → 순간이동)
@@ -271,11 +311,14 @@ attachGestures(renderer.domElement, {
     // 게임 중이면 던지기
     if (snowball.handleTap(raycaster)) return;
     if (ui.isBusy) return;
+    // 다른 사람 눈사람이 앞에 서 있으면 그 뒤의 눈꽃이·우체통·사진 기기는 가려진 것으로 친다
+    raycaster.far = wave.frontDistance(raycaster);
     // 트리 앞 눈꽃이, 우체통·게시판
-    if (npc.handleTap(raycaster)) return;
-    if (letters.handleTap(raycaster)) return;
-    // 인생사진관 사진 기기
-    if (photo.handleTap(raycaster)) return;
+    const tappedObject = npc.handleTap(raycaster) || letters.handleTap(raycaster) || photo.handleTap(raycaster); // 인생사진관 사진 기기
+    raycaster.far = Infinity;
+    if (tappedObject) return;
+    // 다른 사람 눈사람 → 손 흔들기
+    if (wave.handleTap(raycaster)) return;
     // 메모를 누르면 읽기, 아니면 바닥으로 이동
     if (wishes.handleTap(raycaster)) return;
     const hit = raycaster.intersectObjects(world.raycastTargets, false)[0];
@@ -311,6 +354,7 @@ renderer.setAnimationLoop((now) => {
   snowball.update(dt);
   slide.update(dt);
   photo.update(dt);
+  wave.update(dt);
   npc.update(dt);
   letters.update(dt);
   hunt.update(t, dt);

@@ -72,6 +72,12 @@ export class PlayerController {
     this.clearTarget();
   }
 
+  /** 제자리에서 이 방향을 바라본다 (손 흔들기 등) */
+  faceTo(facing: number): void {
+    this.facing = facing;
+    this.snowman.root.rotation.y = facing;
+  }
+
   setScripted(on: boolean): void {
     this.scripted = on;
     this.velocity.set(0, 0, 0);

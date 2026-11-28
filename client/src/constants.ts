@@ -277,6 +277,8 @@ export const PHOTO_STUDIO = {
   /** 기기에서 이 거리 안이면 "인생사진 찍기" 버튼, 이 거리 안에서 탭하면 바로 시작 */
   interactRadius: 3.4,
   tapRadius: 14,
+  /** 줄 서서 기다리다 출입구에서 이만큼 멀어지면 줄에서 빠진다 */
+  queueLeaveRadius: 14,
   photoSpot: { x: 0.2, z: -4.9 },
   backdrop: { width: 6.4, height: 3.7, inset: 0.06 },
   flankPines: [
@@ -461,6 +463,8 @@ export const ACCESSORY = {
 export const PROFILE = {
   storageKey: 'cv.profile',
   playerIdKey: 'cv.playerId',
+  /** 주인장 비밀번호 (맞힌 기기에만 저장) */
+  ownerKeyKey: 'cv.ownerKey',
   defaultAppearance: { tiers: 2, accessory: 'none' } as const,
 };
 
@@ -731,7 +735,15 @@ export const SLIDE_RIDE = {
 // ─────────────────────────────────────────── 사진 찍기
 export const PHOTO = {
   /** 스튜디오 안, 출입구 쪽에서 배경판을 향해 */
-  camera: { pitch: 0.05, distance: 4.2, focusHeight: 1.65 },
+  camera: { pitch: 0.05, distance: 4.2, focusHeight: 1.9 },
+  /**
+   * 사진(가운데 정사각형)에 담기는 화각. 배경판 눈 글씨 양끝·머리 위·발밑까지 들어가도록
+   * 평소(RENDER.fov)보다 넓다. 화면 비율과 상관없이 같은 구도
+   */
+  fov: 64,
+  /** 같이 찍기: 옆 사람과의 간격, 자리 순서 (찍는 사람 0 = 가운데, 오른쪽·왼쪽 번갈아) */
+  groupGap: 1.15,
+  groupSlots: [0, 1, -1, 2],
   /** 포즈 고르는 동안 아래 패널에 가리지 않게 눈사람을 화면 위로 (찰칵 누르면 가운데로) */
   posingScreenOffset: 0.2,
   countdown: 3,
@@ -1025,6 +1037,16 @@ export const REMOTE = {
   turnSharpness: 10,
   /** 이보다 멀리 뛰면 따라가지 않고 바로 그 자리로 (지도 순간이동 등) */
   snapDistance: 6,
+};
+
+// ─────────────────────────────────────────── 손 흔들기 (다른 사람 눈사람을 탭)
+export const WAVE = {
+  /** 이 거리 안의 사람에게만 */
+  tapRadius: 18,
+  /** 손 흔드는 시간 (초) */
+  duration: 2.2,
+  /** 인사받으면 이 시간 동안 "같이 인사하기" 버튼 */
+  replyWindow: 6,
 };
 
 // ─────────────────────────────────────────── 지도

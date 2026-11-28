@@ -1,5 +1,6 @@
 import type { SnowmanAppearance } from '../../../shared/appearance';
-import { CLOSE_BAD_HELLO, CLOSE_FULL, HEARTBEAT_MS, PLAZA_COUNT, STATE_INTERVAL_MS, type ClientMessage, type PlayerState, type ServerMessage } from '../../../shared/plaza';
+import { getOwnerKey } from '../profile/owner';
+import { CLOSE_BAD_HELLO, CLOSE_FULL, HEARTBEAT_MS, PLAZA_COUNT, STATE_INTERVAL_MS, type ClientMessage, type PlayerState, type ServerMessage, type StudioAction } from '../../../shared/plaza';
 
 export interface Identity {
   playerId: string;
@@ -38,6 +39,9 @@ export class PlazaClient {
   private lastState = '';
   private lastMsg: PlayerState | null = null;
   private started = false;
+  /** 닉네임 문제로 거절당했으면 닉네임을 바꿨을 때 다시 접속 */
+  private rejected = false;
+  private selfId = '';
 
   constructor(
     private readonly identity: () => Identity | null,
@@ -46,6 +50,11 @@ export class PlazaClient {
 
   get currentRoom(): number {
     return this.room;
+  }
+
+  /** 이번 접속에서 서버가 정해 준 내 id (접속 전엔 빈 문자열) */
+  get myId(): string {
+    return this.status === 'online' ? this.selfId : '';
   }
 
   get isOnline(): boolean {
@@ -82,7 +91,7 @@ export class PlazaClient {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(`${proto}//${location.host}/api/plaza/${room}`);
     this.ws = ws;
-    ws.onopen = () => this.send({ t: 'hello', playerId: me.playerId, nickname: me.nickname, appearance: me.appearance });
+    ws.onopen = () => this.send({ t: 'hello', playerId: me.playerId, nickname: me.nickname, appearance: me.appearance, ownerKey: getOwnerKey() ?? undefined });
     ws.onmessage = (e) => {
       let msg: ServerMessage;
       try {
@@ -91,6 +100,7 @@ export class PlazaClient {
         return;
       }
       if (msg.t === 'welcome') {
+        this.selfId = msg.id;
         this.retryMs = RECONNECT_MIN_MS;
         this.lastState = '';
         this.setStatus('online');
@@ -109,7 +119,10 @@ export class PlazaClient {
         return;
       }
       this.setStatus('offline');
-      if (e.code === CLOSE_BAD_HELLO) return; // 닉네임 문제 등은 다시 시도해도 같다
+      if (e.code === CLOSE_BAD_HELLO) {
+        this.rejected = true; // 닉네임 문제 등은 다시 시도해도 같다 → 닉네임을 바꾸면 다시
+        return;
+      }
       // 같은 광장으로 다시 (점점 간격을 늘려서)
       window.clearTimeout(this.retryTimer);
       this.retryTimer = window.setTimeout(() => this.open(this.room), this.retryMs);
@@ -137,6 +150,22 @@ export class PlazaClient {
   /** 꾸미기에서 닉네임·외형을 바꿨을 때 */
   sendLook(): void {
     const me = this.identity();
-    if (me) this.send({ t: 'look', nickname: me.nickname, appearance: me.appearance });
+    if (!me) return;
+    if (this.rejected && !this.ws) {
+      this.rejected = false;
+      this.open(this.room || this.order[0]);
+      return;
+    }
+    this.send({ t: 'look', nickname: me.nickname, appearance: me.appearance });
+  }
+
+  /** 인생사진관 요청 (접속 중일 때만 전해진다) */
+  sendStudio(action: StudioAction): void {
+    this.send({ t: 'studio', ...action } as ClientMessage);
+  }
+
+  /** 이 사람에게 손 흔들기 */
+  sendWave(to: string): void {
+    this.send({ t: 'wave', to });
   }
 }

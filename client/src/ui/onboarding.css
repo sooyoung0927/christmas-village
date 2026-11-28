@@ -115,3 +115,7 @@
   font-size: 13px;
 }
 .ob-lock-hint:empty { display: none; }
+
+/* 주인장 비밀번호 칸 */
+.ob-owner { margin-top: 8px; }
+.ob-owner.hidden { display: none; }

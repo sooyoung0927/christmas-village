@@ -21,6 +21,7 @@ import {
 import { hasProfanity } from './filter/profanity';
 import { errorJson, json, readJson, safeEqual } from './http';
 import type { Env } from './index';
+import { isOwnerKey, ownerKeyFrom } from './owner';
 import { checkNickname, isUuid } from './validate';
 
 const MAX_BODY_BYTES = 2048;
@@ -66,7 +67,7 @@ export async function listWishes(req: Request, env: Env): Promise<Response> {
 
 type Validated = { ok: true; value: NewWishRequest } | { ok: false; response: Response };
 
-function validate(body: unknown): Validated {
+function validate(body: unknown, isOwner: boolean): Validated {
   const bad = (error: string, message: string): Validated => ({ ok: false, response: errorJson(400, error, message) });
   if (!body || typeof body !== 'object') return bad('INVALID_REQUEST', '요청 형식이 올바르지 않아요');
   const b = body as Record<string, unknown>;
@@ -77,7 +78,7 @@ function validate(body: unknown): Validated {
   if (typeof b.y !== 'number' || !Number.isFinite(b.y) || b.y < WISH_Y_MIN || b.y > WISH_Y_MAX) return bad('INVALID_REQUEST', '높이가 올바르지 않아요');
   if (typeof b.angle !== 'number' || !Number.isFinite(b.angle)) return bad('INVALID_REQUEST', '위치가 올바르지 않아요');
 
-  const nick = checkNickname(b.nickname);
+  const nick = checkNickname(b.nickname, isOwner);
   if (!nick.ok) return nick;
   const nickname = nick.nickname;
 
@@ -97,7 +98,7 @@ function validate(body: unknown): Validated {
 /** POST /api/wishes — 검증 → 금칙어 → rate limit(원자적) → 저장 */
 export async function createWish(req: Request, env: Env): Promise<Response> {
   const body = await readJson(req, MAX_BODY_BYTES);
-  const v = validate(body);
+  const v = validate(body, isOwnerKey(env.OWNER_KEY, ownerKeyFrom(req)));
   if (!v.ok) return v.response;
   const w = v.value;
   const now = Date.now();

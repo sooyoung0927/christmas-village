@@ -20,6 +20,75 @@
 .photo-text:focus { border-color: var(--gold); }
 .photo-write { flex: none; padding: 10px 14px; font-size: 15px; }
 .photo-card .ob-actions { margin-top: 12px; }
+.photo-note {
+  min-height: 0;
+  margin: 8px 0 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-dim);
+}
+.photo-note:empty { display: none; }
+
+/* 사진에 담기는 범위: 화면 가운데 정사각형 (polaroid.ts grabSquare와 같은 영역) */
+.photo-frame {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(100vw, 100vh);
+  height: min(100vw, 100vh);
+  transform: translate(-50%, -50%);
+  z-index: 15;
+  pointer-events: none;
+  box-shadow: 0 0 0 100vmax rgba(10, 14, 40, 0.38);
+}
+.photo-frame-corner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 0 solid #fff8eb;
+}
+.photo-frame-corner.tl { left: 10px; top: 10px; border-left-width: 4px; border-top-width: 4px; }
+.photo-frame-corner.tr { right: 10px; top: 10px; border-right-width: 4px; border-top-width: 4px; }
+.photo-frame-corner.bl { left: 10px; bottom: 10px; border-left-width: 4px; border-bottom-width: 4px; }
+.photo-frame-corner.br { right: 10px; bottom: 10px; border-right-width: 4px; border-bottom-width: 4px; }
+
+/* 같이 찍자는 요청 (찍는 사람 화면 위쪽) */
+.studio-requests {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(420px, calc(100vw - 24px));
+}
+.studio-request {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  animation: ob-up 0.25s ease-out;
+}
+.studio-request-text { flex: 1; min-width: 0; font-size: 15px; }
+.studio-request .btn { flex: none; padding: 8px 12px; font-size: 14px; }
+
+/* 사진관 줄 서기 안내 */
+.studio-queue {
+  position: fixed;
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 16px;
+  white-space: nowrap;
+}
+.studio-queue .btn { padding: 7px 12px; font-size: 14px; }
+.studio-busy-text { margin: 4px 0 0; text-align: center; }
 
 .photo-count {
   position: fixed;

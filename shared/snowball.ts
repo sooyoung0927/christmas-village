@@ -38,9 +38,19 @@ export interface RankingEntry {
   mine: boolean;
 }
 
+/** 내 순위 (플레이어별 최고 기록끼리 비교) */
+export interface MyRank {
+  rank: number;
+  score: number;
+  /** 기록이 있는 사람 수 */
+  total: number;
+}
+
 export interface Rankings {
   daily: RankingEntry[];
   allTime: RankingEntry[];
+  /** 요청한 플레이어 순위 (기록이 없으면 null) */
+  me: { daily: MyRank | null; allTime: MyRank | null };
 }
 
 export interface FinishSessionResponse {
@@ -54,6 +64,7 @@ export type SnowballErrorCode =
   | 'INVALID_REQUEST'
   | 'INVALID_NICKNAME'
   | 'PROFANITY_NICKNAME'
+  | 'RESERVED_NICKNAME'
   | 'RATE_LIMITED'
   | 'SESSION_NOT_FOUND'
   | 'SESSION_USED'

@@ -2,6 +2,7 @@ import { errorJson, json } from './http';
 import { PLAZA_COUNT } from '../../shared/plaza';
 import { createLetter, listLetters } from './letters';
 import { finishSession, getRankings, startSession } from './snowball';
+import { checkNicknameRoute } from './nickname';
 import { createWish, listWishes, reportWish, setWishHidden } from './wishes';
 
 export { Plaza } from './plaza';
@@ -12,6 +13,8 @@ export interface Env {
   PLAZA: DurableObjectNamespace;
   /** 관리자 숨김 API 토큰 (.dev.vars / wrangler secret) */
   ADMIN_TOKEN?: string;
+  /** '주인장' 닉네임 비밀번호 (.dev.vars / wrangler secret). 없으면 아무도 못 쓴다 */
+  OWNER_KEY?: string;
 }
 
 const ADMIN_HIDE_RE = /^\/api\/admin\/wishes\/(\d+)\/hidden$/;
@@ -35,6 +38,8 @@ export default {
         const stub = env.PLAZA.get(env.PLAZA.idFromName(`plaza-${n}`));
         return await stub.fetch(new Request(url, req));
       }
+
+      if (pathname === '/api/nickname/check' && req.method === 'POST') return await checkNicknameRoute(req, env);
 
       if (pathname === '/api/wishes') {
         if (req.method === 'GET') return await listWishes(req, env);

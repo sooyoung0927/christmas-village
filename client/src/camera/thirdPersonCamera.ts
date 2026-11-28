@@ -35,6 +35,8 @@ export class ThirdPersonCamera {
   /** 있으면 플레이어 대신 이 점을 바라본다 (소원 위치 고르기 등) */
   private focusOverride: THREE.Vector3 | null = null;
   private initialized = false;
+  /** 사진 찍을 때 화면 가운데 정사각형에 담기는 화각 (null = 평소 화각) */
+  private photoFov: number | null = null;
 
   constructor(aspect: number) {
     this.camera = new THREE.PerspectiveCamera(RENDER.fov, aspect, RENDER.near, RENDER.far);
@@ -84,8 +86,26 @@ export class ThirdPersonCamera {
 
   setAspect(aspect: number): void {
     this.camera.aspect = aspect;
+    this.applyFov();
     this.applyScreenOffset();
     this.camera.updateProjectionMatrix();
+  }
+
+  /**
+   * 사진 모드 화각. 사진은 화면 가운데 정사각형을 잘라 쓰므로, 그 정사각형(짧은 변)이
+   * 이 각도를 담게 한다 → 가로 화면이든 세로 화면이든 같은 구도로 찍힌다.
+   */
+  setPhotoFov(deg: number | null): void {
+    this.photoFov = deg;
+    this.applyFov();
+    this.camera.updateProjectionMatrix();
+  }
+
+  private applyFov(): void {
+    const a = this.camera.aspect;
+    if (this.photoFov === null) this.camera.fov = RENDER.fov;
+    else if (a >= 1) this.camera.fov = this.photoFov;
+    else this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(this.photoFov) / 2) / a));
   }
 
   private applyScreenOffset(): void {

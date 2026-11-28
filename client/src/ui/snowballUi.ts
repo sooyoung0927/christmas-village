@@ -1,5 +1,5 @@
 import './snowball.css';
-import { SNOWBALL_DURATION_MS, SNOWBALL_RING_SCORES, type FinishSessionResponse, type Rankings } from '../../../shared/snowball';
+import { SNOWBALL_DURATION_MS, SNOWBALL_RING_SCORES, type FinishSessionResponse, type MyRank, type Rankings } from '../../../shared/snowball';
 import { SNOWBALL_GAME } from '../constants';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -34,6 +34,13 @@ function rankingsBlock(r: Rankings | null, error?: string): HTMLElement {
     return wrap;
   }
   wrap.append(rankingColumn('오늘 TOP3', r?.daily ?? null), rankingColumn('전체 TOP3', r?.allTime ?? null));
+  // 내 순위 (TOP3 밖이어도 몇 등인지)
+  if (r && (r.me.daily || r.me.allTime)) {
+    const mine = el('p', 'sb-my-rank');
+    const part = (label: string, m: MyRank | null) => (m ? `${label} ${m.rank}위 / ${m.total}명 (${m.score}점)` : `${label} 기록 없음`);
+    mine.textContent = `🏅 내 순위 · ${part('오늘', r.me.daily)} · ${part('전체', r.me.allTime)}`;
+    wrap.append(mine);
+  }
   return wrap;
 }
 
