@@ -13,6 +13,7 @@ import { PostFx } from './core/postfx';
 import { QualityManager } from './core/quality';
 import { createRenderer, isWebGLAvailable, showUnsupported } from './core/renderer';
 import { globalUniforms } from './core/uniforms';
+import { FerrisFeature } from './ferris/ferrisFeature';
 import { takeInvite } from './invite';
 import { GiftHunt } from './hunt/giftHunt';
 import { LetterFeature } from './letter/letterFeature';
@@ -25,7 +26,6 @@ import { checkNickname } from './profile/owner';
 import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
 import { BurnFeature } from './rest/burnFeature';
 import { RestFeature } from './rest/restFeature';
-import { SlideFeature } from './slide/slideFeature';
 import { SnowballFeature } from './snowball/snowballFeature';
 import { WaveFeature } from './social/waveFeature';
 import { attachTouchControls, isTouchDevice } from './ui/joystick';
@@ -208,8 +208,15 @@ const wishes = new WishFeature({ scene, player, snowman, cam, ui, canvas: render
 // ── 눈덩이 게임
 const snowball = new SnowballFeature({ booth: world.snowballBooth, player, snowman, nameTag, cam, ui, getProfile: () => profile });
 
-// ── 미끄럼틀
-const slide = new SlideFeature({ slide: world.slide, player, cam, ui, canStart: () => !!profile });
+// ── 대관람차
+const ferris = new FerrisFeature({
+  wheel: world.ferrisWheel,
+  player,
+  cam,
+  ui,
+  canStart: () => !!profile,
+  others: () => remotes.list().flatMap(({ id }) => remotes.position(id) ?? []),
+});
 
 // ── 캠프파이어 걱정 태우기 + 벤치 불멍·트리멍
 const burn = new BurnFeature({ scene, fire: world.campfire, player, snowman, nameTag, cam, ui, canStart: () => !!profile });
@@ -270,7 +277,7 @@ const zoneFacing = (x: number, z: number, tx: number, tz: number) => Math.atan2(
 const spawn = WORLD.playerSpawn;
 const booth = world.snowballBooth;
 const studio = world.photoStudio;
-const stair = world.slide.stairBottom;
+const wheelSpot = world.ferrisWheel.waitSpot;
 // 캠프파이어: 바깥쪽(두 벤치 사이)에서 불을 보며 도착 → 불 너머로 트리가 보인다
 const fireSpot = world.campfire.center.clone().addScaledVector(world.campfire.center.clone().setY(0).normalize(), 5);
 const map = new MapFeature({
@@ -287,7 +294,7 @@ const map = new MapFeature({
     { icon: '☃️', label: '눈덩이 게임', x: booth.throwSpot.x, z: booth.throwSpot.z, facing: booth.facing },
     { icon: '🔥', label: '캠프파이어', x: fireSpot.x, z: fireSpot.z, facing: zoneFacing(fireSpot.x, fireSpot.z, world.campfire.center.x, world.campfire.center.z) },
     { icon: '📮', label: '우체통', ...world.postbox.arrival },
-    { icon: '🛝', label: '미끄럼틀', x: stair.x, z: stair.z, facing: zoneFacing(stair.x, stair.z, world.slide.stairTop.x, world.slide.stairTop.z) },
+    { icon: '🎡', label: '대관람차', x: wheelSpot.x, z: wheelSpot.z, facing: world.ferrisWheel.facingWheel },
   ],
 });
 mapBtn.addEventListener('click', () => map.open());
@@ -353,7 +360,7 @@ renderer.setAnimationLoop((now) => {
   remotes.update(dt);
   plaza.sendState({ p: [player.position.x, player.position.y, player.position.z], f: player.facingAngle, m: player.moveAmount, g: player.isGrounded, pose: snowman.currentPose });
   snowball.update(dt);
-  slide.update(dt);
+  ferris.update(dt);
   photo.update(dt);
   wave.update(dt);
   npc.update(dt);

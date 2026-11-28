@@ -660,70 +660,68 @@ export const SNOWBALL_GAME = {
   popupDuration: 900,
 };
 
-// ─────────────────────────────────────────── 미끄럼틀
+// ─────────────────────────────────────────── 대관람차
 /**
- * 부스와 같은 로컬 좌표: +Z가 광장 중앙 쪽. 계단은 +Z 방향으로 내려오고,
- * 미끄럼판은 탑을 감아 돌며 내려온다. 각도 θ: (sinθ, cosθ) 방향, θ=0 이 계단 쪽.
+ * 트리 뒤 대관람차. 로컬 +Z가 광장 중앙 쪽(승강장), 바퀴 면은 로컬 XY, 축은 로컬 Z.
+ * 곤돌라 각도 θ: θ=0 이 맨 아래, 바퀴는 θ가 늘어나는 쪽(맨 아래에서 +X)으로 돈다.
+ * 회전은 Date.now() 기준이라 모든 기기에서 같은 자리에 보인다.
  */
-export const SLIDE = {
+export const FERRIS = {
   position: { x: 0, z: -30 },
-  towerHeight: 5.2,
-  platformRadius: 1.6,
-  platformThickness: 0.35,
-  postRadius: 0.17,
-  postCount: 6,
-  railHeight: 0.7,
-  railPostCount: 14,
-  /** 계단: 탑 가장자리(z=platformRadius)부터 이 길이만큼 +Z로 내려온다 */
-  stairs: { width: 1.3, length: 5.2, steps: 13, stepDepth: 0.42 },
-  spiral: {
-    startAngle: 0.6,
-    /** 회전 수 (계단과 겹치지 않을 만큼) */
-    turns: 0.68,
-    /** 탑 가장자리에서 시작해 이 반지름까지 벌어진다 */
-    innerRadius: 1.95,
-    radius: 3.2,
-    /** 처음 이 비율 동안 반지름이 벌어진다 */
-    flare: 0.18,
-    startDrop: 0.15,
-    endY: 0.6,
+  radius: 8.5,
+  /** 축 높이 = radius + 곤돌라 매달린 길이(hang) + 맨 아래 곤돌라 바닥 높이(floorAtBottom) */
+  hubHeight: 11.95,
+  /** 한 바퀴 걸리는 시간(초) = 한 번 타는 시간 */
+  period: 44,
+  gondolaCount: 8,
+  /** 앞뒤 바퀴 테 사이 간격의 절반 (곤돌라는 그 사이에 매달린다) */
+  rimHalfGap: 0.95,
+  rimTube: 0.13,
+  innerRimRatio: 0.62,
+  spokeRadius: 0.06,
+  spokeCount: 16,
+  hubRadius: 0.7,
+  axleRadius: 0.22,
+  /** A자 다리: 축에서 바닥까지, 바닥에서 좌우로 벌어진 거리 */
+  leg: { spread: 5.6, halfDepth: 1.75, radius: 0.2 },
+  gondola: {
+    /** 피벗(테 사이 막대)에서 곤돌라 바닥까지 */
+    hang: 3.3,
+    floorAtBottom: 0.15,
+    width: 1.8,
+    depth: 1.45,
+    height: 2.95,
+    wallHeight: 0.75,
+    postRadius: 0.05,
+    roofHeight: 0.55,
+    colors: [0xc8202f, 0x2f7a46, 0xe8b84a, 0x2f5fb8],
   },
-  runout: { length: 3.4, endY: 0.14 },
-  samples: 160,
-  trough: { radius: 0.55, segments: 12, rim: 0.06 },
-  supportRadius: 0.1,
-  supportSpacing: 1.6,
-  /** 이 높이보다 낮게 지나는 곳만 충돌체를 둔다 (높은 곳은 밑으로 지나갈 수 있게) */
-  lowColliderY: 1.6,
-  colliderRadius: 0.6,
-  /** 계단 아래쪽에서 이 거리 안이면 "미끄럼틀 타기" 버튼 */
-  interactRadius: 3.4,
-  colors: {
-    tower: 0x8a5a34,
-    platform: 0xeef3ff,
-    slide: 0x7fc8ff,
-    slideRim: 0xd8263a,
-    stairs: 0xa8744a,
-    rail: 0xd8263a,
-  },
+  bulbs: { perRim: 56, radius: 0.09, spokeEvery: 2, color: 0xffd58a },
+  /** 승강장 판 (로컬 z 범위) */
+  deck: { halfWidth: 2.8, zFrom: 0.9, zTo: 4.4, height: 0.1, color: 0x8a5a34, snow: 0xeef3ff },
+  colors: { frame: 0xf3efe6, hub: 0xd8263a, leg: 0x6e4a2e },
+  /** 승강장에서 기다리는 곳 / 내리는 곳 (로컬 z) */
+  waitZ: 2.2,
+  exitZ: 3.0,
+  /** 이 거리 안이면 "대관람차 타기" 버튼 (기다리는 곳 기준) */
+  interactRadius: 3.6,
+  /** 바퀴 아래 곤돌라가 지나가는 곳을 막는 충돌체 (로컬 z=0 줄) */
+  lowCollider: { halfWidth: 4.6, spacing: 0.9, radius: 0.95 },
+  legColliderRadius: 0.45,
 };
 
-export const SLIDE_RIDE = {
+export const FERRIS_RIDE = {
   walkSpeed: 3.2,
-  climbSpeed: 2.4,
-  sitPause: 0.45,
-  startSpeed: 2.5,
-  /** 기울기에 비례한 가속 (중력 비슷하게) */
-  gravity: 9,
-  friction: 0.6,
-  maxSpeed: 10,
-  /** 미끄럼판 바닥보다 이만큼 위 (몸이 파묻히지 않게) */
+  /** 곤돌라가 맨 아래에 오기 이 시간 전에 뛰어 탄다 (곤돌라가 움직이므로 따라 붙는다) */
+  hopDuration: 0.6,
+  hopHeight: 0.4,
+  /** 걷는 시간에 더해 이만큼 여유 있는 곤돌라만 고른다 */
+  boardMargin: 0.4,
+  /** 곤돌라 바닥 위 서는 높이 */
   seatHeight: 0.05,
-  /** 끝에서 튀어나와 착지 */
-  exitHop: 0.45,
-  exitDistance: 1.2,
-  exitDuration: 0.45,
-  camera: { pitch: 0.35, distance: 11, focusHeight: 1.2 },
+  /** 다른 사람이 이 거리 안에 있는 곤돌라는 건너뛴다 */
+  occupiedRadius: 1.3,
+  camera: { pitch: 0.22, distance: 8, focusHeight: 1.3 },
 };
 
 // ─────────────────────────────────────────── 사진 찍기
@@ -830,7 +828,7 @@ export const VILLAGE = {
 export const LAMPS = {
   radius: 21,
   count: 10,
-  /** 이 방향(라디안) 근처는 비운다: 광장 입구, 인생사진관·눈덩이 부스·미끄럼틀 앞 */
+  /** 이 방향(라디안) 근처는 비운다: 광장 입구, 인생사진관·눈덩이 부스·대관람차 앞 */
   skip: [Math.PI / 2, Math.PI + 0.32, -0.32, -Math.PI / 2],
   poleHeight: 4.0,
   poleRadius: 0.07,
@@ -1047,7 +1045,7 @@ export const HUNT = {
     { id: 'tree', x: 1.3, z: -4.85, hint: '트리 가지 밑' },
     { id: 'studio', x: -32.6, z: -11.0, hint: '인생사진관 뒤' },
     { id: 'booth', x: 33.0, z: -11.2, hint: '눈덩이 부스 뒤' },
-    { id: 'slide', x: 2.2, z: -31.0, hint: '미끄럼틀 밑' },
+    { id: 'slide', x: 6.5, z: -30.0, hint: '대관람차 다리 사이' },
     { id: 'gate', x: 0, z: 38.6, hint: '광장 입구 길 끝' },
     { id: 'post', x: -9.7, z: -13.1, hint: '우체통 뒤' },
     { id: 'lamp', x: 11.9, z: -16.3, hint: '가로등 아래' },

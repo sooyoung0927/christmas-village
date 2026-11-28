@@ -1,0 +1,171 @@
+import * as THREE from 'three';
+import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
+import type { PlayerController } from '../character/playerController';
+import { FERRIS, FERRIS_RIDE } from '../constants';
+import { actionBar } from '../ui/actionBar';
+import { showToast } from '../ui/toast';
+import type { UiLock } from '../ui/uiLock';
+import type { FerrisWheel } from '../world/ferrisWheel/ferrisWheel';
+
+export interface FerrisFeatureDeps {
+  wheel: FerrisWheel;
+  player: PlayerController;
+  cam: ThirdPersonCamera;
+  ui: UiLock;
+  canStart(): boolean;
+  /** 다른 사람들 위치 (이미 누가 탄 곤돌라는 건너뛴다) */
+  others(): THREE.Vector3[];
+}
+
+type Phase = 'idle' | 'walk' | 'wait' | 'board' | 'ride' | 'exit';
+
+/**
+ * 대관람차: 승강장 버튼 → 기다리는 곳까지 걷기 → 곤돌라가 내려오면 뛰어 타기 → 한 바퀴 → 맨 아래에서 내리기.
+ * 곤돌라는 멈추지 않고 천천히 돌기 때문에 타고 내릴 때는 움직이는 바닥을 따라 붙는다.
+ */
+export class FerrisFeature {
+  private readonly button: HTMLButtonElement;
+  private phase: Phase = 'idle';
+  private t = 0;
+  private duration = 0;
+  private gondola = 0;
+  private boardedAt = 0;
+  private readonly from = new THREE.Vector3();
+  private readonly seat = new THREE.Vector3();
+  private readonly tmp = new THREE.Vector3();
+
+  constructor(private readonly d: FerrisFeatureDeps) {
+    this.button = document.createElement('button');
+    this.button.type = 'button';
+    this.button.className = 'action-btn hidden';
+    this.button.textContent = '🎡 대관람차 타기';
+    this.button.addEventListener('click', () => this.begin());
+    actionBar().append(this.button);
+  }
+
+  private near(): boolean {
+    const p = this.d.player.position;
+    const w = this.d.wheel.waitSpot;
+    return Math.hypot(p.x - w.x, p.z - w.z) < FERRIS.interactRadius;
+  }
+
+  /** 걸어가서 탈 수 있는 곤돌라 중 가장 먼저 내려오는 빈 곤돌라 */
+  private pickGondola(walkTime: number): number {
+    const R = FERRIS_RIDE;
+    const w = this.d.wheel;
+    const others = this.d.others();
+    let best = 0;
+    let bestWait = Infinity;
+    for (let i = 0; i < w.gondolaCount; i++) {
+      w.floorPoint(i, this.tmp);
+      const taken = others.some((o) => Math.hypot(o.x - this.tmp.x, o.y - this.tmp.y, o.z - this.tmp.z) < R.occupiedRadius);
+      let s = w.secondsToBottom(i);
+      if (s < walkTime + R.hopDuration + R.boardMargin) s += FERRIS.period;
+      if (taken) s += FERRIS.period * 2; // 다 차 있으면 그래도 하나는 고른다
+      if (s < bestWait) {
+        bestWait = s;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  private begin(): void {
+    if (this.phase !== 'idle' || !this.d.ui.lock()) return;
+    this.button.classList.add('hidden');
+    const p = this.d.player.position;
+    this.from.copy(p);
+    this.duration = Math.max(0.15, p.distanceTo(this.d.wheel.waitSpot) / FERRIS_RIDE.walkSpeed);
+    this.gondola = this.pickGondola(this.duration);
+    this.d.player.setScripted(true);
+    this.go('walk');
+  }
+
+  private go(phase: Phase): void {
+    this.phase = phase;
+    this.t = 0;
+  }
+
+  private seatPoint(out: THREE.Vector3): THREE.Vector3 {
+    this.d.wheel.floorPoint(this.gondola, out);
+    out.y += FERRIS_RIDE.seatHeight;
+    return out;
+  }
+
+  /** from → to 로 폴짝 (to는 움직여도 된다) */
+  private hop(to: THREE.Vector3, k: number, facing: number): void {
+    this.tmp.lerpVectors(this.from, to, k);
+    this.tmp.y += Math.sin(k * Math.PI) * FERRIS_RIDE.hopHeight;
+    this.d.player.setPose(this.tmp, facing, 0);
+  }
+
+  update(dt: number): void {
+    const R = FERRIS_RIDE;
+    const w = this.d.wheel;
+    switch (this.phase) {
+      case 'walk': {
+        this.t += dt;
+        const k = Math.min(1, this.t / this.duration);
+        const to = w.waitSpot;
+        this.tmp.lerpVectors(this.from, to, k);
+        const facing = k < 1 ? Math.atan2(to.x - this.from.x, to.z - this.from.z) : w.facingWheel;
+        this.d.player.setPose(this.tmp, facing, k < 1 ? 1 : 0);
+        this.d.cam.setView({ yaw: w.facingWheel + Math.PI, ...R.camera, pitch: 0.3, distance: 10 });
+        if (k >= 1) {
+          this.d.player.setPose(to, w.facingWheel, 0);
+          if (w.secondsToBottom(this.gondola) > R.hopDuration + 1) showToast('곤돌라가 내려오고 있어요');
+          this.go('wait');
+        }
+        break;
+      }
+      case 'wait': {
+        const s = w.secondsToBottom(this.gondola);
+        if (s <= R.hopDuration || s > FERRIS.period - 0.2) {
+          this.from.copy(this.d.player.position);
+          this.go('board');
+        }
+        break;
+      }
+      case 'board': {
+        this.t += dt;
+        const k = Math.min(1, this.t / R.hopDuration);
+        this.hop(this.seatPoint(this.seat), k, w.facingWheel);
+        if (k >= 1) {
+          this.d.cam.setView({ yaw: w.facingPlaza + Math.PI, ...R.camera });
+          showToast('한 바퀴 도는 동안 마을을 구경해요 · 드래그로 둘러보기');
+          this.boardedAt = Date.now();
+          this.go('ride');
+        }
+        break;
+      }
+      case 'ride': {
+        this.t += dt;
+        this.d.player.setPose(this.seatPoint(this.seat), w.facingPlaza, 0);
+        // 반 바퀴 넘게 지나고 곤돌라가 다시 맨 아래에 오면 내린다.
+        // (바퀴는 실제 시계로 돌기 때문에 프레임이 느려도, 탭을 숨겼다 와도 맨 아래에서만 내린다)
+        if (Date.now() - this.boardedAt > (FERRIS.period / 2) * 1000 && w.secondsToBottom(this.gondola) <= R.hopDuration) {
+          this.from.copy(this.seat);
+          this.go('exit');
+        }
+        break;
+      }
+      case 'exit': {
+        this.t += dt;
+        const k = Math.min(1, this.t / R.hopDuration);
+        this.hop(w.exitSpot, k, w.facingPlaza);
+        if (k >= 1) this.finish();
+        break;
+      }
+    }
+
+    const show = this.phase === 'idle' && !this.d.ui.isBusy && this.d.canStart() && this.near();
+    this.button.classList.toggle('hidden', !show);
+  }
+
+  private finish(): void {
+    this.phase = 'idle';
+    this.d.player.setScripted(false);
+    this.d.cam.resetView(this.d.player.facingAngle + Math.PI);
+    this.d.ui.unlock();
+  }
+}

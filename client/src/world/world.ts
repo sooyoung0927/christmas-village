@@ -4,6 +4,7 @@ import { CollisionWorld } from '../core/collision';
 import { markOccluders } from '../utils/materials';
 import { createBenches, createCampfire } from './campfire';
 import { createChristmasTree } from './christmasTree';
+import { createFerrisWheel } from './ferrisWheel/ferrisWheel';
 import { createLamps } from './lamps';
 import { createGround } from './ground';
 import { createLights } from './lights';
@@ -11,7 +12,6 @@ import { createMountains } from './mountains';
 import { createPhotoStudio } from './photoStudio/studio';
 import { createPines } from './pines';
 import { createPostbox } from './postbox';
-import { createSlide } from './slide/slide';
 import { createSnowballBooth } from './snowballBooth/booth';
 import { createSky } from './sky';
 import { createSnow } from './snow';
@@ -33,7 +33,7 @@ export function createWorld(scene: THREE.Scene) {
   const tree = createChristmasTree(seed + 5);
   const photoStudio = createPhotoStudio();
   const snowballBooth = createSnowballBooth();
-  const slide = createSlide();
+  const ferrisWheel = createFerrisWheel();
   const village = createVillage();
   const lamps = createLamps();
   const campfire = createCampfire();
@@ -41,18 +41,18 @@ export function createWorld(scene: THREE.Scene) {
   const benches = createBenches(campfire.center, new THREE.Vector3(TREE.position.x, 0, TREE.position.z));
   const snow = createSnow(seed + 6);
 
-  scene.add(sky.object, lights.object, ground.object, mountains, pines.object, tree.object, photoStudio.object, snowballBooth.object, slide.object, village.object, lamps.object, campfire.object, benches.object, postbox.object, snow.object);
+  scene.add(sky.object, lights.object, ground.object, mountains, pines.object, tree.object, photoStudio.object, snowballBooth.object, ferrisWheel.object, village.object, lamps.object, campfire.object, benches.object, postbox.object, snow.object);
 
   // 카메라가 벽·간판 너머로 가면 앞으로 당겨 오도록
-  const cameraOccluders = [photoStudio.object, snowballBooth.object, slide.object, village.occluder, ...tree.occluders];
+  const cameraOccluders = [photoStudio.object, snowballBooth.object, village.occluder, ...tree.occluders];
   for (const o of cameraOccluders) markOccluders(o, CAMERA.occluderLayer);
 
-  for (const c of [...pines.colliders, ...tree.colliders, ...photoStudio.colliders, ...snowballBooth.colliders, ...slide.colliders, ...lamps.colliders, ...campfire.colliders, ...benches.colliders, ...postbox.colliders]) collision.addCollider(c);
+  for (const c of [...pines.colliders, ...tree.colliders, ...photoStudio.colliders, ...snowballBooth.colliders, ...ferrisWheel.colliders, ...lamps.colliders, ...campfire.colliders, ...benches.colliders, ...postbox.colliders]) collision.addCollider(c);
 
   return {
     collision,
     snowballBooth,
-    slide,
+    ferrisWheel,
     photoStudio,
     cameraOccluders,
     campfire,
@@ -69,6 +69,7 @@ export function createWorld(scene: THREE.Scene) {
       lamps.update(t);
       campfire.update(t, dt);
       photoStudio.update(t);
+      ferrisWheel.update();
     },
   };
 }
