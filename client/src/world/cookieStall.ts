@@ -57,7 +57,7 @@ function gingerbreadMan(dough: THREE.Material, icing: THREE.Material): THREE.Gro
 
 /**
  * 광장 서쪽 앞 진저브레드 쿠키 공방: 나무 카운터 + 줄무늬 지붕(눈 덮임) + 빛나는 간판 + 진열된 쿠키·병.
- * 로컬 +Z가 광장 중앙을 본다.
+ * 로컬 +Z(가게 앞)가 광장 가운데(트리)를 본다.
  */
 export function createCookieStall() {
   const S = COOKIE_STALL;
