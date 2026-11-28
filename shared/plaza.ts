@@ -24,8 +24,9 @@ export const HEARTBEAT_MS = 2000;
 /** 이 시간 동안 아무 메시지도 없으면 서버가 끊고 나갔다고 알린다 (갑자기 꺼진 브라우저 등) */
 export const STALE_MS = 30_000;
 
-export type PoseName = 'wave' | 'cheer' | 'heart' | 'jump';
-export const POSE_NAMES: readonly PoseName[] = ['wave', 'cheer', 'heart', 'jump'];
+/** 포토존 포즈 + 자판기 음료 마시기(drink) / 마신 뒤 볼 발그레·미소(warm) */
+export type PoseName = 'wave' | 'cheer' | 'heart' | 'jump' | 'drink' | 'warm';
+export const POSE_NAMES: readonly PoseName[] = ['wave', 'cheer', 'heart', 'jump', 'drink', 'warm'];
 
 /** 사진관에 함께 설 수 있는 인원 (찍는 사람 포함) */
 export const STUDIO_MAX = 4;

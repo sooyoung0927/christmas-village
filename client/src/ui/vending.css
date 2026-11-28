@@ -1,0 +1,10 @@
+/* ── 따뜻한 음료 자판기 (색은 style.css 변수만 사용) */
+.vend-sub {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.vend-card .ob-options { margin-bottom: 4px; }
+.vend-card .ob-option { min-height: 78px; }
+.vend-card .ob-option-icon { font-size: 30px; }

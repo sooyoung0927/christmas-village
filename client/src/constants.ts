@@ -994,6 +994,58 @@ export const FLOOR_PIANO = {
   frontOut: 1.8,
 };
 
+// ─────────────────────────────────────────── 따뜻한 음료 자판기 (피아노 앞 가로등 옆)
+export const VENDING = {
+  /** 광장 가운데에서 본 방향·거리. 가로등(-0.942, 21) 옆 눈덩이 부스 쪽, 앞면이 광장 가운데를 본다 */
+  angle: -0.85,
+  radius: 21.3,
+  body: { width: 1.15, height: 2.0, depth: 0.8, color: 0xc8202f, trim: 0xf3efe6 },
+  /** 앞면 진열창 (음료 4칸) */
+  window: { width: 0.9, height: 0.82, y: 1.35, glow: 0xfff0d0 },
+  /** 위쪽 불 켜진 간판 */
+  sign: { width: 1.0, height: 0.26, y: 1.86, canvasWidth: 320, canvasHeight: 84, text: '♨ 따뜻한 음료' },
+  /** 컵 나오는 곳 */
+  slot: { width: 0.5, height: 0.26, y: 0.42 },
+  colliderRadius: 0.75,
+  /** 앞면에서 이 거리 안이면 "자판기" 버튼 */
+  interactRadius: 2.6,
+  /** 버튼을 누르면 서는 곳 (앞면에서 이만큼 앞) */
+  standOut: 1.1,
+  drinks: [
+    { id: 'choco', icon: '🍫', label: '핫초코', color: '#6b3a22', message: '달콤한 핫초코에 마음까지 사르르 녹았어요 🍫' },
+    { id: 'coffee', icon: '☕', label: '따뜻한 커피', color: '#4a2c1c', message: '따뜻한 커피 한 모금에 몸이 노곤노곤 따뜻해졌어요 ☕' },
+    { id: 'yulmu', icon: '🌾', label: '율무차', color: '#d9c29a', message: '고소한 율무차 덕분에 속까지 든든하고 따뜻해졌어요 🌾' },
+    { id: 'milk', icon: '🥛', label: '따뜻한 우유', color: '#f6f1e6', message: '포근한 우유 한 잔에 마음이 몽글몽글 따뜻해졌어요 🥛' },
+  ],
+  /** 연출 시간(초): 컵이 떨어지는 동안 → 마시기 → 볼 발그레·미소 */
+  dispenseTime: 1.0,
+  drinkTime: 3.0,
+  /** 다 마신 뒤 얼굴(볼 발그레·미소)을 가까이 보여 주는 시간 */
+  glowTime: 2.5,
+  /** 마신 뒤 볼 발그레·미소가 남아 있는 시간 (걸어 다녀도 유지) */
+  warmTime: 12,
+};
+
+/** 마시기·따뜻해짐 표정 (눈사람) */
+export const SNOWMAN_WARM = {
+  /** 컵: 종이컵 크기와 위치 (side·down·front는 머리 반지름 배율, 컵 바닥 기준. 입가 바로 앞) */
+  cup: { radiusTop: 0.11, radiusBottom: 0.085, height: 0.2, paper: 0xfdf8ef, band: 0xc8202f, side: 0.3, down: 0.72, front: 1.12 },
+  /** 마시는 동안 컵 든 팔: 앞으로 드는 각도, 안쪽으로 모으는 각도 */
+  drinkArmForward: 1.1,
+  drinkArm: 0.75,
+  sipSpeed: 2.4,
+  sipTilt: 0.5,
+  /** 김: 컵 위로 피어오르는 작은 구 */
+  steam: { count: 3, size: 0.04, rise: 0.3, drift: 0.22, speed: 0.7, opacity: 0.4 },
+  /** 볼: 이 색으로 물들고 이만큼 커진다 */
+  blushColor: 0xff4d6d,
+  blushScale: 1.45,
+  /** 미소: 코 아래 석탄 점 (pitch는 양 끝 높이, 가운데는 curve만큼 더 아래. 목도리에 가리지 않을 만큼 위) */
+  smile: { dots: 5, spread: 0.3, pitch: -0.15, curve: 0.11, size: 0.08 },
+  /** 볼·미소가 생기고 사라지는 속도 (초) */
+  fade: 0.8,
+};
+
 // ─────────────────────────────────────────── 캠프파이어 / 벤치 (불멍·트리멍)
 export const CAMPFIRE = {
   position: { x: 12, z: 9.5 },

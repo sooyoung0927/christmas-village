@@ -15,6 +15,7 @@ import { createRenderer, isWebGLAvailable, showUnsupported } from './core/render
 import { globalUniforms } from './core/uniforms';
 import { CookieFeature } from './cookie/cookieFeature';
 import { PianoFeature } from './piano/pianoFeature';
+import { VendingFeature } from './vending/vendingFeature';
 import { FerrisFeature } from './ferris/ferrisFeature';
 import { takeInvite } from './invite';
 import { GiftHunt } from './hunt/giftHunt';
@@ -242,6 +243,7 @@ const cookie = new CookieFeature({ stall: world.cookieStall, player, cam, ui, ge
 
 // ── 캠프파이어 걱정 태우기 + 벤치 불멍·트리멍
 const burn = new BurnFeature({ scene, fire: world.campfire, player, snowman, nameTag, cam, ui, canStart: () => !!profile });
+const vending = new VendingFeature({ machine: world.vendingMachine, player, snowman, cam, ui, canStart: () => !!profile });
 const rest = new RestFeature({ spots: world.benchSpots, player, nameTag, cam, ui, canStart: () => !!profile });
 
 // ── 미래의 나에게 편지 (우체통 + 게시판)
@@ -388,6 +390,7 @@ renderer.setAnimationLoop((now) => {
   ferris.update(dt);
   cookie.update();
   piano.update(dt);
+  vending.update(dt);
   photo.update(dt);
   wave.update(dt);
   npc.update(dt);
