@@ -972,8 +972,8 @@ export const FLOOR_PIANO = {
   black: { width: 0.56, length: 1.9, height: 0.09, color: 0x1f1b26 },
   /** 이 번호 흰 건반 오른쪽에 검은 건반이 있다 (도#·레#·파#·솔#·라#) */
   blackAfter: [0, 1, 3, 4, 5],
-  /** 가운데 도(C4) 기준 반음 수 */
-  baseMidi: 60,
+  /** 낮은 도 음 (MIDI). 가운데 도(60)는 낮고 무겁게 들려서 한 옥타브 위(C5)로 맑게 */
+  baseMidi: 72,
   whiteSemitones: [0, 2, 4, 5, 7, 9, 11, 12],
   blackSemitones: [1, 3, 6, 8, 10],
   labels: ['도', '레', '미', '파', '솔', '라', '시', '도'],
