@@ -65,3 +65,11 @@
   font-size: 14px;
 }
 .btn.cookie-small:disabled { opacity: 0.45; cursor: default; }
+/* 아이싱 굵기: 동그라미 크기 = 굵기, 색 = 지금 고른 아이싱 색 */
+.cookie-widths { margin-top: 0; }
+.cookie-width { padding: 5px 12px; font-size: 14px; }
+.cookie-width-dot {
+  display: inline-block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--line-soft);
+}

@@ -2,7 +2,7 @@ import './cookie.css';
 import { COOKIE } from '../constants';
 
 type ShapeId = (typeof COOKIE.shapes)[number]['id'];
-type Op = { kind: 'icing'; color: string; points: [number, number][] } | { kind: 'candy'; color: string; x: number; y: number };
+type Op = { kind: 'icing'; color: string; width: number; points: [number, number][] } | { kind: 'candy'; color: string; x: number; y: number };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -115,7 +115,7 @@ function drawCookie(g: CanvasRenderingContext2D, shape: ShapeId, ops: Op[]): voi
   for (const op of ops) {
     if (op.kind === 'icing') {
       g.lineCap = g.lineJoin = 'round';
-      g.lineWidth = COOKIE.icingWidth;
+      g.lineWidth = op.width;
       g.strokeStyle = op.color;
       g.shadowColor = 'rgba(60, 30, 10, 0.3)';
       g.shadowBlur = 3;
@@ -126,7 +126,7 @@ function drawCookie(g: CanvasRenderingContext2D, shape: ShapeId, ops: Op[]): voi
       g.stroke();
       g.shadowColor = 'transparent';
       // 반짝이는 윗면
-      g.lineWidth = COOKIE.icingWidth * 0.3;
+      g.lineWidth = op.width * 0.3;
       g.strokeStyle = 'rgba(255, 255, 255, 0.45)';
       g.stroke();
     } else {
@@ -210,6 +210,26 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
   toolRow.append(candy);
   toolBtns.push({ b: candy, match: () => tool.kind === 'candy' });
 
+  // 아이싱 굵기 (사탕을 고르고 있어도 바꿀 수 있고, 바꾸면 아이싱으로 돌아온다)
+  let icingWidth: number = COOKIE.defaultIcingWidth;
+  let lastIcingColor: string = COOKIE.icing[0].css;
+  const widthRow = el('div', 'cookie-row cookie-widths');
+  const widthBtns = COOKIE.icingWidths.map((w) => {
+    const b = el('button', 'cookie-chip cookie-width');
+    b.type = 'button';
+    const dot = el('span', 'cookie-width-dot');
+    dot.style.width = dot.style.height = `${Math.round(w.width * 0.75) + 2}px`;
+    b.append(dot, el('span', '', w.label));
+    b.setAttribute('aria-label', `아이싱 ${w.label}`);
+    b.addEventListener('click', () => {
+      icingWidth = w.width;
+      if (tool.kind === 'candy') tool = { kind: 'icing', color: lastIcingColor };
+      refresh();
+    });
+    widthRow.append(b);
+    return { b, width: w.width };
+  });
+
   const hint = el('p', 'cookie-hint');
   const editRow = el('div', 'cookie-row');
   const undo = el('button', 'btn btn-secondary cookie-small', '↩ 되돌리기');
@@ -223,7 +243,7 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
   cancel.type = done.type = 'button';
   actions.append(cancel, done);
 
-  card.append(shapeRow, canvas, toolRow, hint, editRow, actions);
+  card.append(shapeRow, canvas, toolRow, widthRow, hint, editRow, actions);
   layer.append(card);
   document.body.append(layer);
 
@@ -231,6 +251,11 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
     drawCookie(g, shape, ops);
     for (const s of shapeBtns) s.b.classList.toggle('active', s.id === shape);
     for (const t of toolBtns) t.b.classList.toggle('active', t.match());
+    if (tool.kind === 'icing') lastIcingColor = tool.color;
+    for (const w of widthBtns) {
+      w.b.classList.toggle('active', tool.kind === 'icing' && w.width === icingWidth);
+      (w.b.firstElementChild as HTMLElement).style.background = lastIcingColor;
+    }
     hint.textContent = tool.kind === 'candy' ? '쿠키를 톡톡 눌러 사탕 단추를 붙여요' : '쿠키 위를 손가락(마우스)으로 그어 아이싱을 짜요';
     undo.disabled = clear.disabled = ops.length === 0;
   }
@@ -251,7 +276,7 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
       return;
     }
     canvas.setPointerCapture(e.pointerId);
-    drawing = { kind: 'icing', color: tool.color, points: [[x, y]] };
+    drawing = { kind: 'icing', color: tool.color, width: icingWidth, points: [[x, y]] };
     ops.push(drawing);
     refresh();
   });
@@ -306,12 +331,12 @@ export function composeCookieCard(cookie: HTMLCanvasElement, nickname: string, d
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = K.title;
-  g.font = '46px Jua, sans-serif';
-  g.fillText('🍪 내가 꾸민 진저브레드 쿠키', c.width / 2, 86);
+  g.font = `${K.titleFont}px Jua, sans-serif`;
+  K.titleLines.forEach((line, i) => g.fillText(line, c.width / 2, K.titleTop + i * K.titleLineGap));
 
   // 접시
   const cx = c.width / 2;
-  const cy = 450;
+  const cy = K.plateY;
   g.save();
   g.shadowColor = 'rgba(90, 58, 34, 0.25)';
   g.shadowBlur = 24;

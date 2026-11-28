@@ -751,7 +751,7 @@ export const COOKIE_STALL = {
   postRadius: 0.07,
   backWall: { height: 2.3, z: -0.8 },
   roof: { width: 3.8, depth: 2.1, tilt: 0.28, stripes: 7, thickness: 0.08 },
-  sign: { width: 2.4, height: 0.55, canvasWidth: 512, canvasHeight: 118, text: '🍪 진저브레드 쿠키 공방' },
+  sign: { width: 2.4, height: 0.55, canvasWidth: 512, canvasHeight: 118, textPadding: 30, text: '🍪 진저브레드 쿠키 공방' },
   colors: {
     wood: 0x8a5a34,
     woodDark: 0x5e3a20,
@@ -790,11 +790,32 @@ export const COOKIE = {
     { css: '#ffd34d', label: '노랑' },
   ],
   candyColors: ['#e8344a', '#2f9a58', '#3a7ae0', '#ffd34d', '#ff9ec2', '#ffffff'],
-  icingWidth: 14,
+  /** 아이싱 굵기 (그림판 픽셀). defaultWidth는 처음 골라져 있는 굵기 */
+  icingWidths: [
+    { width: 7, label: '얇게' },
+    { width: 14, label: '보통' },
+    { width: 24, label: '굵게' },
+  ],
+  defaultIcingWidth: 14,
   candyRadius: 17,
   dough: { light: '#cf8c4c', dark: '#9a5a2a', edge: '#7a4420' },
   /** 결과 카드 */
-  card: { width: 720, height: 900, paper: '#fff8ec', title: '#5a3a22', meta: '#8a6a52', plate: '#ffffff', fileName: 'christmas-cookie' },
+  card: {
+    width: 720,
+    height: 900,
+    paper: '#fff8ec',
+    title: '#5a3a22',
+    meta: '#8a6a52',
+    plate: '#ffffff',
+    fileName: 'christmas-cookie',
+    /** 위쪽 두 줄 제목 */
+    titleLines: ['내가 만든 쿠키', '너를 위해 그렸지 🍪'],
+    titleFont: 44,
+    titleTop: 66,
+    titleLineGap: 58,
+    /** 접시 가운데 높이 (제목 두 줄 아래) */
+    plateY: 470,
+  },
 };
 
 // ─────────────────────────────────────────── 사진 찍기

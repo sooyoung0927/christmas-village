@@ -18,7 +18,14 @@ function signTexture(): THREE.CanvasTexture {
     g.lineWidth = 6;
     g.strokeRect(6, 6, c.width - 12, c.height - 12);
     g.fillStyle = COOKIE_STALL.colors.signText;
-    g.font = `${Math.round(c.height * 0.46)}px Jua, sans-serif`;
+    // 테두리 안쪽에 다 들어가도록 글자 크기를 줄여 맞춤 (이모지·글꼴 폭이 기기마다 다름)
+    const maxWidth = c.width - S.textPadding * 2;
+    let size = Math.round(c.height * 0.46);
+    g.font = `${size}px Jua, sans-serif`;
+    while (size > 12 && g.measureText(S.text).width > maxWidth) {
+      size -= 2;
+      g.font = `${size}px Jua, sans-serif`;
+    }
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(S.text, c.width / 2, c.height / 2 + 2);
