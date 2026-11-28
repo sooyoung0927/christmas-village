@@ -356,7 +356,7 @@ export function composeCookieCard(cookie: HTMLCanvasElement, nickname: string, d
 
   g.fillStyle = K.meta;
   let size = 32;
-  const meta = `${nickname} · ${formatDate(date)} · 크리스마스 마을 쿠키 공방`;
+  const meta = `${nickname} · ${formatDate(date)}`;
   g.font = `${size}px Jua, sans-serif`;
   const w = g.measureText(meta).width;
   if (w > c.width - 60) size = Math.max(18, Math.floor((size * (c.width - 60)) / w));

@@ -90,19 +90,21 @@ export function openPhotoPanel(o: PhotoPanelOptions): { close(): void; setNote(t
   note.setAttribute('aria-live', 'polite');
   note.textContent = o.note ?? '';
   card.append(note);
-  if (o.onInvite) {
-    const invite = el('button', 'btn btn-secondary photo-invite', '👫 같이 찍을 사람 초대');
-    invite.type = 'button';
-    invite.addEventListener('click', () => o.onInvite?.());
-    card.append(invite);
-  }
 
+  // 아래 버튼 줄: 닫기 · (친구 초대) · 찰칵
   const actions = el('div', 'ob-actions');
   const canShoot = o.canShoot !== false;
   const close = el('button', 'btn btn-secondary', canShoot ? '닫기' : '나가기');
   const shoot = el('button', 'btn btn-primary', '📸 찰칵!');
   close.type = shoot.type = 'button';
   actions.append(close);
+  if (o.onInvite) {
+    const invite = el('button', 'btn btn-secondary photo-invite', '👫 친구 초대');
+    invite.type = 'button';
+    invite.setAttribute('aria-label', '같이 찍을 친구 초대');
+    invite.addEventListener('click', () => o.onInvite?.());
+    actions.append(invite);
+  }
   if (canShoot) actions.append(shoot);
   card.append(actions);
 

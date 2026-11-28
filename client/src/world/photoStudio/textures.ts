@@ -118,7 +118,7 @@ export function kioskScreenTexture(): THREE.CanvasTexture {
     g.shadowBlur = 6;
     g.fillText('TOUCH!', 128, 230);
     g.font = '26px Jua, sans-serif';
-    g.fillText('인생사진 찍기', 128, 276);
+    g.fillText('사진 찍기', 128, 276);
   });
 }
 

@@ -275,11 +275,16 @@ export const PHOTO_STUDIO = {
   kiosk: { x: -1.95, z: -1.75, width: 0.85, height: 1.85, depth: 0.7 },
   /** 지도·초대 링크로 도착하는 곳: 출입구 앞 (정면에서 이만큼 밖) */
   entranceOut: 3.4,
-  /** 기기에서 이 거리 안이면 "인생사진 찍기" 버튼, 이 거리 안에서 탭하면 바로 시작 */
+  /** 기기에서 이 거리 안이면 "사진 찍기" 버튼, 이 거리 안에서 탭하면 바로 시작 */
   interactRadius: 3.4,
   tapRadius: 14,
   /** 서는 자리: 배경판(x=0) 정가운데 앞 */
   photoSpot: { x: 0, z: -4.9 },
+  /**
+   * 실내 조명: 눈사람 머리 바로 위에 두면 키 큰 눈사람(3단·모자)이 하얗게 날아가서
+   * 출입구 쪽 천장(카메라와 눈사람 사이)에서 비춘다. z = 바깥 벽에서 방 안쪽으로 들어간 거리
+   */
+  roomLight: { intensity: 18, distance: 12, decay: 1.5, z: -2.0, belowCeiling: 0.3 },
   backdrop: { width: 6.4, height: 3.7, inset: 0.06 },
   flankPines: [
     { x: -5.6, z: 0.9, scale: 1.1 },

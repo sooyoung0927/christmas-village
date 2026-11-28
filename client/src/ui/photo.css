@@ -89,7 +89,7 @@
 .studio-choice .ob-option:disabled { opacity: 0.45; cursor: not-allowed; }
 /* 사진 고르는 패널 위에 뜨도록 */
 .studio-picker-layer { z-index: 40; }
-.photo-invite { margin-top: 6px; padding: 7px 12px; font-size: 14px; }
+.ob-actions .btn.photo-invite { flex: 1.1; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
 .studio-busy-text { margin: 4px 0 0; text-align: center; }
 
 .photo-count {

@@ -16,8 +16,8 @@ function formatDate(d: Date): string {
   return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
 }
 
-/** 사진을 폴라로이드 프레임에 넣고 아래 여백에 인사말·닉네임(여럿이면 '가 · 나')·날짜·장소를 쓴다 */
-export function composePolaroid(photo: HTMLCanvasElement, nickname: string, place: string, date = new Date()): HTMLCanvasElement {
+/** 사진을 폴라로이드 프레임에 넣고 아래 여백에 인사말·닉네임(여럿이면 '가 · 나')·날짜를 쓴다 */
+export function composePolaroid(photo: HTMLCanvasElement, nickname: string, date = new Date()): HTMLCanvasElement {
   const P = PHOTO.polaroid;
   const inner = P.width - P.border * 2;
   const c = document.createElement('canvas');
@@ -41,7 +41,7 @@ export function composePolaroid(photo: HTMLCanvasElement, nickname: string, plac
   g.fillText(P.title, c.width / 2, textTop + P.bottom * 0.4);
   g.fillStyle = P.metaColor;
   // 여럿이 찍으면 이름이 길어지므로 폭에 맞게 글자를 줄인다
-  const meta = `${nickname} · ${formatDate(date)} · ${place}`;
+  const meta = `${nickname} · ${formatDate(date)}`;
   let size: number = P.metaSize;
   g.font = `${size}px Jua, sans-serif`;
   const maxW = c.width - P.border * 2;

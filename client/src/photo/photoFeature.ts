@@ -20,8 +20,6 @@ import { SnowText } from './snowText';
 /** 사진 찍는 장소 하나 (인생사진관 배경판 앞, 소원 트리 앞 등) */
 export interface PhotoSet {
   invite: InviteTarget;
-  /** 폴라로이드 아래에 적는 장소 이름 */
-  place: string;
   inviteText(nickname: string): string;
   /** 서는 자리 (월드)와 바라보는 방향 (카메라 쪽) */
   spot: THREE.Vector3;
@@ -127,7 +125,6 @@ export class PhotoFeature {
     const s = d.studio;
     this.studioSet = {
       invite: 'studio',
-      place: '인생사진관 📸',
       inviteText: (n) => `${n}님이 크리스마스 마을 인생사진관에 초대했어요! 같이 사진 찍어요 📸🎄`,
       spot: s.photoSpot,
       facing: s.facing,
@@ -142,7 +139,7 @@ export class PhotoFeature {
     this.button = document.createElement('button');
     this.button.type = 'button';
     this.button.className = 'action-btn hidden';
-    this.button.textContent = '📸 인생사진 찍기';
+    this.button.textContent = '📸 사진 찍기';
     this.button.addEventListener('click', () => this.tryStudio());
     actionBar().append(this.button);
   }
@@ -505,7 +502,7 @@ export class PhotoFeature {
     const show = this.state === 'idle' && !this.d.ui.isBusy && !!this.d.getProfile() && this.kioskDistance() < PHOTO_STUDIO.interactRadius;
     if (show) {
       const busy = this.d.net.isOnline() && !!this.studio.host;
-      const label = busy ? '📸 인생사진 찍기 (사용 중)' : '📸 인생사진 찍기';
+      const label = busy ? '📸 사진 찍기 (사용 중)' : '📸 사진 찍기';
       if (this.button.textContent !== label) this.button.textContent = label;
     }
     this.button.classList.toggle('hidden', !show);
@@ -520,7 +517,7 @@ export class PhotoFeature {
     this.state = 'result';
     const nickname = this.d.getProfile()?.nickname ?? '';
     const names = this.role === 'solo' ? nickname : this.studio.members.map((id) => this.name(id)).join(' · ');
-    const image = composePolaroid(shot, names, this.set.place);
+    const image = composePolaroid(shot, names);
     openPhotoResult({
       image,
       inviteUrl: makeInviteUrl(nickname, this.set.invite, this.d.getRoom()),

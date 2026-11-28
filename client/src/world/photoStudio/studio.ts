@@ -182,8 +182,9 @@ export function createPhotoStudio() {
   group.add(snowTextAnchor);
 
   // ── 실내 조명
-  const room = new THREE.PointLight(C.roomLight, 30, 11, 1.5);
-  room.position.set(0, H - 0.6, -D / 2 - 0.5);
+  const RL = S.roomLight;
+  const room = new THREE.PointLight(C.roomLight, RL.intensity, RL.distance, RL.decay);
+  room.position.set(0, H - RL.belowCeiling, RL.z);
   group.add(room);
 
   // ── 사진 기기
