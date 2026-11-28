@@ -809,7 +809,7 @@ export const COOKIE = {
     plate: '#ffffff',
     fileName: 'christmas-cookie',
     /** 위쪽 두 줄 제목 */
-    titleLines: ['내가 만든 쿠키', '너를 위해 그렸지 🍪'],
+    titleLines: ['내가 만든 쿠키~~','너를 위해 그렸지 🍪'],
     titleFont: 44,
     titleTop: 66,
     titleLineGap: 58,
