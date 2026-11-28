@@ -64,6 +64,7 @@ export class FerrisFeature {
     const w = this.d.wheel;
     const fp = this.phase === 'ride' && this.firstPerson;
     this.d.cam.setFirstPerson(fp ? R.eyeHeight : null);
+    w.setRiderView(fp ? this.gondola : null);
     if (this.phase === 'ride') this.d.cam.setView({ yaw: w.facingPlaza + Math.PI, ...R.camera, ...(fp ? { pitch: R.firstPersonPitch } : {}) });
     this.viewButton.textContent = this.firstPerson ? '🎥 3인칭으로 보기' : '👀 1인칭으로 보기';
     this.viewButton.classList.toggle('hidden', this.phase !== 'ride');
@@ -220,6 +221,7 @@ export class FerrisFeature {
 
   private finish(): void {
     this.phase = 'idle';
+    this.d.wheel.setRiderView(null);
     this.d.player.setScripted(false);
     this.d.cam.resetView(this.d.player.facingAngle + Math.PI);
     this.d.ui.unlock();
