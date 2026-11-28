@@ -719,8 +719,6 @@ export const FERRIS_RIDE = {
   boardMargin: 0.4,
   /** 곤돌라 바닥 위 서는 높이 */
   seatHeight: 0.05,
-  /** 다른 사람이 이 거리 안에 있는 곤돌라는 건너뛴다 */
-  occupiedRadius: 1.3,
   camera: { pitch: 0.22, distance: 8, focusHeight: 1.3 },
 };
 

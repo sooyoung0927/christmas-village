@@ -75,7 +75,18 @@ export interface PlayerState {
   g: boolean;
   /** 포토존 포즈 (없으면 null) */
   pose: PoseName | null;
+  /** 대관람차: 예약했거나 타고 있는 곤돌라 (없으면 생략) */
+  ride?: RideState;
 }
+
+/** 대관람차 곤돌라 예약(on=false: 승강장에서 기다리는 중) / 탑승(on=true) */
+export interface RideState {
+  g: number;
+  on: boolean;
+}
+
+/** 곤돌라 번호 상한 (서버 검증용) */
+export const RIDE_MAX_GONDOLAS = 16;
 
 export interface PlayerInfo {
   /** 이번 접속의 id (playerId가 아니라 서버가 정한 짧은 id) */

@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import type { SnowmanAppearance } from '../../../shared/appearance';
-import { nicknameKey, type PlayerInfo, type PlayerState, type ServerMessage } from '../../../shared/plaza';
+import { nicknameKey, type PlayerInfo, type PlayerState, type RideState, type ServerMessage } from '../../../shared/plaza';
 import { NameTag } from '../character/nameTag';
 import { Snowman } from '../character/snowman';
 import { REMOTE } from '../constants';
 import { Hearts } from '../photo/hearts';
+
+/** 곤돌라 g 의 서는 자리를 out 에 쓴다 */
+export type RideAnchor = (g: number, out: THREE.Vector3) => void;
 
 /** 다른 사람 눈사람 하나: 받은 상태를 향해 부드럽게 따라간다 */
 class RemotePlayer {
@@ -19,6 +22,8 @@ class RemotePlayer {
   private move = 0;
   private grounded = true;
   private hasState = false;
+  /** 대관람차 예약·탑승 */
+  ride: RideState | null = null;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -44,6 +49,7 @@ class RemotePlayer {
     this.targetFacing = s.f;
     this.move = s.m;
     this.grounded = s.g;
+    this.ride = s.ride ?? null;
     if (this.snowman.currentPose !== s.pose) {
       this.snowman.setPose(s.pose);
       this.hearts.show(s.pose === 'heart', this.snowman.height);
@@ -57,10 +63,11 @@ class RemotePlayer {
     this.snowman.root.visible = true;
   }
 
-  update(dt: number): void {
+  /** anchor: 탄 곤돌라 자리를 이 기기의 바퀴에서 구한다 (네트워크 지연으로 곤돌라 밖에 떠 보이지 않게) */
+  update(dt: number, anchor: RideAnchor | null): void {
     if (!this.hasState) return;
-    const k = 1 - Math.exp(-REMOTE.followSharpness * dt);
-    this.snowman.root.position.lerp(this.target, k);
+    if (this.ride?.on && anchor) anchor(this.ride.g, this.snowman.root.position);
+    else this.snowman.root.position.lerp(this.target, 1 - Math.exp(-REMOTE.followSharpness * dt));
     const diff = Math.atan2(Math.sin(this.targetFacing - this.facing), Math.cos(this.targetFacing - this.facing));
     this.facing += diff * (1 - Math.exp(-REMOTE.turnSharpness * dt));
     this.snowman.root.rotation.y = this.facing;
@@ -169,7 +176,21 @@ export class RemotePlayers {
     this.players.clear();
   }
 
+  private rideAnchor: RideAnchor | null = null;
+
+  /** 대관람차 곤돌라 자리 구하는 함수 (main에서 연결) */
+  setRideAnchor(anchor: RideAnchor): void {
+    this.rideAnchor = anchor;
+  }
+
+  /** 다른 사람들이 예약했거나 타고 있는 곤돌라 */
+  rideClaims(): { id: string; g: number }[] {
+    const out: { id: string; g: number }[] = [];
+    for (const [id, p] of this.players) if (p.ride) out.push({ id, g: p.ride.g });
+    return out;
+  }
+
   update(dt: number): void {
-    for (const p of this.players.values()) p.update(dt);
+    for (const p of this.players.values()) p.update(dt, this.rideAnchor);
   }
 }

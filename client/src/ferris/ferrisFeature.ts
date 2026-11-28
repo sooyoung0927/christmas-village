@@ -13,8 +13,10 @@ export interface FerrisFeatureDeps {
   cam: ThirdPersonCamera;
   ui: UiLock;
   canStart(): boolean;
-  /** 다른 사람들 위치 (이미 누가 탄 곤돌라는 건너뛴다) */
-  others(): THREE.Vector3[];
+  /** 다른 사람들이 예약했거나 타고 있는 곤돌라 */
+  claims(): { id: string; g: number }[];
+  /** 광장에서의 내 id (오프라인이면 '') — 같은 곤돌라를 동시에 고르면 id가 작은 쪽이 갖는다 */
+  myId(): string;
 }
 
 type Phase = 'idle' | 'walk' | 'wait' | 'board' | 'ride' | 'exit';
@@ -49,25 +51,36 @@ export class FerrisFeature {
     return Math.hypot(p.x - w.x, p.z - w.z) < FERRIS.interactRadius;
   }
 
-  /** 걸어가서 탈 수 있는 곤돌라 중 가장 먼저 내려오는 빈 곤돌라 */
+  /** 걸어가서 탈 수 있는 곤돌라 중 가장 먼저 내려오는, 아무도 예약하지 않은 곤돌라 */
   private pickGondola(walkTime: number): number {
     const R = FERRIS_RIDE;
     const w = this.d.wheel;
-    const others = this.d.others();
+    const taken = new Set(this.d.claims().map((c) => c.g));
     let best = 0;
     let bestWait = Infinity;
     for (let i = 0; i < w.gondolaCount; i++) {
-      w.floorPoint(i, this.tmp);
-      const taken = others.some((o) => Math.hypot(o.x - this.tmp.x, o.y - this.tmp.y, o.z - this.tmp.z) < R.occupiedRadius);
       let s = w.secondsToBottom(i);
       if (s < walkTime + R.hopDuration + R.boardMargin) s += FERRIS.period;
-      if (taken) s += FERRIS.period * 2; // 다 차 있으면 그래도 하나는 고른다
+      if (taken.has(i)) s += FERRIS.period * 2; // 다 차 있으면 그래도 하나는 고른다
       if (s < bestWait) {
         bestWait = s;
         best = i;
       }
     }
     return best;
+  }
+
+  /** 기다리는 동안 다른 사람이 같은 곤돌라를 먼저(작은 id) 골랐으면 다른 곤돌라로 */
+  private resolveConflict(walkTimeLeft: number): void {
+    const me = this.d.myId();
+    if (!me) return;
+    if (this.d.claims().some((c) => c.g === this.gondola && c.id < me)) this.gondola = this.pickGondola(walkTimeLeft);
+  }
+
+  /** 광장에 보내는 내 대관람차 상태 */
+  get rideState(): { g: number; on: boolean } | undefined {
+    if (this.phase === 'idle' || this.phase === 'exit') return undefined;
+    return { g: this.gondola, on: this.phase === 'ride' };
   }
 
   private begin(): void {
@@ -105,6 +118,7 @@ export class FerrisFeature {
     switch (this.phase) {
       case 'walk': {
         this.t += dt;
+        this.resolveConflict(Math.max(0, this.duration - this.t));
         const k = Math.min(1, this.t / this.duration);
         const to = w.waitSpot;
         this.tmp.lerpVectors(this.from, to, k);
@@ -119,6 +133,7 @@ export class FerrisFeature {
         break;
       }
       case 'wait': {
+        this.resolveConflict(0);
         const s = w.secondsToBottom(this.gondola);
         if (s <= R.hopDuration || s > FERRIS.period - 0.2) {
           this.from.copy(this.d.player.position);

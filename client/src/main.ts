@@ -5,7 +5,7 @@ import { ThirdPersonCamera } from './camera/thirdPersonCamera';
 import { NameTag } from './character/nameTag';
 import { PlayerController } from './character/playerController';
 import { Snowman } from './character/snowman';
-import { ONBOARDING_CAMERA, TOAST, WISH_TREE, WORLD } from './constants';
+import { FERRIS_RIDE, ONBOARDING_CAMERA, TOAST, WISH_TREE, WORLD } from './constants';
 import type { QualityLevel } from './constants';
 import { attachGestures } from './core/gestures';
 import { KeyboardInput } from './core/keyboard';
@@ -215,7 +215,12 @@ const ferris = new FerrisFeature({
   cam,
   ui,
   canStart: () => !!profile,
-  others: () => remotes.list().flatMap(({ id }) => remotes.position(id) ?? []),
+  claims: () => remotes.rideClaims(),
+  myId: () => plaza.myId,
+});
+remotes.setRideAnchor((g, out) => {
+  world.ferrisWheel.floorPoint(g, out);
+  out.y += FERRIS_RIDE.seatHeight;
 });
 
 // ── 캠프파이어 걱정 태우기 + 벤치 불멍·트리멍
@@ -358,7 +363,7 @@ renderer.setAnimationLoop((now) => {
   world.update(t, dt, cam.camera.position, player.position);
   wishes.update(t, dt);
   remotes.update(dt);
-  plaza.sendState({ p: [player.position.x, player.position.y, player.position.z], f: player.facingAngle, m: player.moveAmount, g: player.isGrounded, pose: snowman.currentPose });
+  plaza.sendState({ p: [player.position.x, player.position.y, player.position.z], f: player.facingAngle, m: player.moveAmount, g: player.isGrounded, pose: snowman.currentPose, ride: ferris.rideState });
   snowball.update(dt);
   ferris.update(dt);
   photo.update(dt);
