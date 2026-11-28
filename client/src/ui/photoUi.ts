@@ -168,6 +168,8 @@ export interface PhotoResultOptions {
   inviteText: string;
   onRetake(): void;
   onClose(): void;
+  /** 사진 말고 다른 결과(쿠키 카드 등)에 쓸 때 바꾸는 글자들 */
+  labels?: { title?: string; retake?: string; saved?: string; shareTitle?: string; fileName?: string };
 }
 
 function toBlob(c: HTMLCanvasElement): Promise<Blob> {
@@ -187,7 +189,8 @@ export function openPhotoResult(o: PhotoResultOptions): void {
   const layer = el('div', 'photo-result-layer');
   const card = el('div', 'card photo-result');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '찍은 사진');
+  const L = o.labels ?? {};
+  card.setAttribute('aria-label', L.title ?? '찍은 사진');
   const img = el('img', 'photo-img');
   img.src = o.image.toDataURL('image/png');
   img.alt = '폴라로이드 사진';
@@ -197,14 +200,14 @@ export function openPhotoResult(o: PhotoResultOptions): void {
   const actions = el('div', 'photo-actions');
   const save = toolButton('💾', '저장', true);
   const invite = toolButton('💌', '친구 초대', true);
-  const retake = toolButton('🔄', '다시 찍기');
+  const retake = toolButton('🔄', L.retake ?? '다시 찍기');
   const close = toolButton('✕', '닫기');
   actions.append(save, invite, retake, close);
   card.append(img, status, actions);
   layer.append(card);
   document.body.append(layer);
 
-  const fileName = `${PHOTO.fileName}-${Date.now()}.png`;
+  const fileName = `${L.fileName ?? PHOTO.fileName}-${Date.now()}.png`;
 
   save.addEventListener('click', async () => {
     const url = URL.createObjectURL(await toBlob(o.image));
@@ -215,7 +218,7 @@ export function openPhotoResult(o: PhotoResultOptions): void {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    status.textContent = '사진을 저장했어요';
+    status.textContent = L.saved ?? '사진을 저장했어요';
   });
 
   // 공유 창이 있으면 사진 + 초대 링크를 함께, 없으면 링크를 복사
@@ -225,7 +228,7 @@ export function openPhotoResult(o: PhotoResultOptions): void {
       try {
         const file = new File([await toBlob(o.image)], fileName, { type: 'image/png' });
         const withFile = navigator.canShare?.({ files: [file] }) ?? false;
-        await navigator.share({ title: '크리스마스 마을 인생사진관', text, url: o.inviteUrl, ...(withFile ? { files: [file] } : {}) });
+        await navigator.share({ title: L.shareTitle ?? '크리스마스 마을 인생사진관', text, url: o.inviteUrl, ...(withFile ? { files: [file] } : {}) });
         status.textContent = '초대장을 보냈어요 💌';
         return;
       } catch (e) {

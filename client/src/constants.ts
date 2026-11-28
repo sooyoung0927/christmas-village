@@ -744,6 +744,8 @@ export const FERRIS_RIDE = {
 export const COOKIE_STALL = {
   angle: Math.PI * 0.8,
   radius: 18.6,
+  /** 가게 전체 배율 (광장에서 눈에 띄게) */
+  scale: 1.3,
   counter: { width: 3.2, height: 1.0, depth: 0.9 },
   postHeight: 2.6,
   postRadius: 0.07,

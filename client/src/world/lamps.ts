@@ -49,7 +49,7 @@ export function createLamps() {
   for (let k = 0; k < tops.length; k++) {
     const p = tops[k];
     const q = tops[(k + 1) % tops.length];
-    if (p && q) spans.push({ from: p, to: q, sag: 0.07 });
+    if (p && q && !L.noStringAfter.includes(k)) spans.push({ from: p, to: q, sag: 0.07 });
   }
 
   const strings = createStringLights(spans, 11);

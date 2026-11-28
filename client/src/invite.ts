@@ -1,4 +1,4 @@
-// 친구 초대 링크: ?invite=studio|tree&from=닉네임&room=광장번호 로 열면 초대한 사람과 같은 광장, 그 장소 앞에서 시작한다.
+// 친구 초대 링크: ?invite=studio|tree|cookie&from=닉네임&room=광장번호 로 열면 초대한 사람과 같은 광장, 그 장소 앞에서 시작한다.
 
 import { PLAZA_COUNT } from '../../shared/plaza';
 import { NICKNAME_MAX } from '../../shared/wish';
@@ -6,7 +6,7 @@ import { NICKNAME_MAX } from '../../shared/wish';
 const PARAM_INVITE = 'invite';
 const PARAM_FROM = 'from';
 const PARAM_ROOM = 'room';
-const TARGETS = ['studio', 'tree'] as const;
+const TARGETS = ['studio', 'tree', 'cookie'] as const;
 export type InviteTarget = (typeof TARGETS)[number];
 
 export interface Invite {

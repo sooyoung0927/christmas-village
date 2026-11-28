@@ -1,0 +1,67 @@
+/* ── 진저브레드 쿠키 꾸미기 (색은 style.css 변수만 사용) */
+.cookie-card {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+.cookie-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.cookie-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-soft);
+  background: var(--field-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.cookie-chip.active {
+  border-color: var(--gold);
+  background: var(--field-active);
+}
+.cookie-chip-icon { font-size: 17px; }
+/* 그림판: 쿠키는 종이(밝은 접시) 위에 */
+.cookie-canvas {
+  display: block;
+  width: min(72vw, 300px, 42dvh);
+  aspect-ratio: 1;
+  margin: 4px auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf8 0%, #f3e6d2 100%);
+  box-shadow: 0 6px 20px rgba(4, 6, 24, 0.45), inset 0 0 0 6px rgba(200, 32, 47, 0.25);
+  touch-action: none;
+  cursor: crosshair;
+}
+.cookie-tools { align-items: center; }
+.cookie-color {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--line-soft);
+  cursor: pointer;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+}
+.cookie-color.active {
+  border-color: var(--gold);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px var(--field-active), inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+}
+.cookie-hint {
+  margin: 2px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.btn.cookie-small {
+  padding: 7px 14px;
+  font-size: 14px;
+}
+.btn.cookie-small:disabled { opacity: 0.45; cursor: default; }

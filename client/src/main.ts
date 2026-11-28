@@ -13,6 +13,7 @@ import { PostFx } from './core/postfx';
 import { QualityManager } from './core/quality';
 import { createRenderer, isWebGLAvailable, showUnsupported } from './core/renderer';
 import { globalUniforms } from './core/uniforms';
+import { CookieFeature } from './cookie/cookieFeature';
 import { FerrisFeature } from './ferris/ferrisFeature';
 import { takeInvite } from './invite';
 import { GiftHunt } from './hunt/giftHunt';
@@ -144,7 +145,9 @@ refreshPill();
 function arriveByInvite(): void {
   if (!invite) return;
   const s = world.photoStudio;
-  const at = invite.to === 'tree' ? npc.arrival : { x: s.entrance.x, z: s.entrance.z, facing: s.entranceFacing };
+  const c = world.cookieStall;
+  const at =
+    invite.to === 'tree' ? npc.arrival : invite.to === 'cookie' ? { x: c.front.x, z: c.front.z, facing: c.facingStall } : { x: s.entrance.x, z: s.entrance.z, facing: s.entranceFacing };
   player.teleport(at.x, at.z, at.facing);
   cam.snap();
   cam.resetView(at.facing + Math.PI);
@@ -152,7 +155,9 @@ function arriveByInvite(): void {
   showToast(
     invite.to === 'tree'
       ? `${who} 소원 트리 앞으로 초대했어요! 눈꽃이를 눌러 같이 사진 찍어 보세요 ☃️`
-      : `${who} 인생사진관으로 초대했어요! 사진 기기를 눌러 찍어 보세요 📸`,
+      : invite.to === 'cookie'
+        ? `${who} 쿠키 공방으로 초대했어요! 나만의 진저브레드 쿠키를 꾸며 보세요 🍪`
+        : `${who} 인생사진관으로 초대했어요! 사진 기기를 눌러 찍어 보세요 📸`,
     TOAST.longDuration,
   );
 }
@@ -222,6 +227,9 @@ remotes.setRideAnchor((g, out) => {
   world.ferrisWheel.floorPoint(g, out);
   out.y += FERRIS_RIDE.seatHeight;
 });
+
+// ── 쿠키 공방 (진저브레드 쿠키 꾸미기)
+const cookie = new CookieFeature({ stall: world.cookieStall, player, cam, ui, getProfile: () => profile, getRoom: () => plaza.currentRoom });
 
 // ── 캠프파이어 걱정 태우기 + 벤치 불멍·트리멍
 const burn = new BurnFeature({ scene, fire: world.campfire, player, snowman, nameTag, cam, ui, canStart: () => !!profile });
@@ -299,6 +307,7 @@ const map = new MapFeature({
     { icon: '☃️', label: '눈덩이 게임', x: booth.throwSpot.x, z: booth.throwSpot.z, facing: booth.facing },
     { icon: '🔥', label: '캠프파이어', x: fireSpot.x, z: fireSpot.z, facing: zoneFacing(fireSpot.x, fireSpot.z, world.campfire.center.x, world.campfire.center.z) },
     { icon: '📮', label: '우체통', ...world.postbox.arrival },
+    { icon: '🍪', label: '쿠키 공방', x: world.cookieStall.front.x, z: world.cookieStall.front.z, facing: world.cookieStall.facingStall },
     { icon: '🎡', label: '대관람차', x: wheelSpot.x, z: wheelSpot.z, facing: world.ferrisWheel.facingWheel },
   ],
 });
@@ -367,6 +376,7 @@ renderer.setAnimationLoop((now) => {
   plaza.sendState({ p: [player.position.x, player.position.y, player.position.z], f: player.facingAngle, m: player.moveAmount, g: player.isGrounded, pose: snowman.currentPose, ride: ferris.rideState });
   snowball.update(dt);
   ferris.update(dt);
+  cookie.update();
   photo.update(dt);
   wave.update(dt);
   npc.update(dt);
