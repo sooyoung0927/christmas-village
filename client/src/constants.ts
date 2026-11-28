@@ -261,8 +261,8 @@ export const TREE = {
  * 정면에 네온 간판 + 줄무늬 차양 + 큰 출입구, 안에는 사진 기기(키오스크)와 촬영 배경.
  */
 export const PHOTO_STUDIO = {
-  /** 광장 가운데 기준 방향 2.8, 거리 24 (지도 왼쪽. 회전목마·쿠키 공방과 넉넉히 떨어지게 배치) */
-  position: { x: -22.61, z: 8.04 },
+  /** 광장 가운데 기준 방향 2.9, 거리 24 (지도 왼쪽. 문 앞길이 쿠키 공방과 겹치지 않고 회전목마와 넉넉히 떨어지게) */
+  position: { x: -23.30, z: 5.74 },
   width: 9,
   depth: 7.5,
   wallHeight: 4.2,
@@ -738,8 +738,8 @@ export const CAROUSEL = {
    * 광장 가운데에서 본 방향·거리: 사진관과 대관람차 사이 (지도 왼쪽 위).
    * 사진관과 가운데끼리 약 19m, 우체통과 약 12m
    */
-  angle: 3.62,
-  radius: 25.5,
+  angle: 3.7,
+  radius: 26,
   /** 한 바퀴 시간(초). Date.now() 기준이라 모든 기기에서 같은 자리. 위에서 보면 시계 반대 방향 */
   period: 26,
   platform: { radius: 4.6, height: 0.35, wood: 0x7a4a2a, top: 0xf3e3c4, stripe: 0xc8202f, trim: 0xe8b84a },
@@ -807,11 +807,9 @@ export const FERRIS_RIDE = {
 // ─────────────────────────────────────────── 쿠키 공방 (진저브레드 쿠키 꾸미기)
 /** 광장 서쪽 앞, 가로등 3·4번 사이 (LAMPS와 같은 각도 기준: x = cos·r, z = sin·r). 로컬 +Z가 광장 중앙 */
 export const COOKIE_STALL = {
-  /** 광장 입구 왼쪽 (사진관과 넉넉히 떨어지게. 이 방향 가로등은 LAMPS.skip으로 비운다) */
+  /** 광장에 들어오자마자 왼쪽에 보이는 가로등(LAMPS 3번, 방향 2.199) 바로 앞. 앞면은 트리(광장 가운데)를 본다 */
   angle: 2.2,
-  radius: 17,
-  /** 가게 앞면이 바라보는 곳: 광장 입구 길. 들어오자마자 뒷모습이 아니라 가게 앞이 보이게 */
-  faceToward: { x: 0, z: 10 },
+  radius: 18,
   /** 가게 전체 배율 (광장에서 눈에 띄게) */
   scale: 1.3,
   counter: { width: 3.2, height: 1.0, depth: 0.9 },
@@ -991,7 +989,7 @@ export const LAMPS = {
   radius: 21,
   count: 10,
   /** 이 방향(라디안) 근처는 비운다: 광장 입구, 사진관·눈덩이 부스·대관람차 앞 */
-  skip: [Math.PI / 2, Math.atan2(PHOTO_STUDIO.position.z, PHOTO_STUDIO.position.x), -0.32, -Math.PI / 2, CAROUSEL.angle, COOKIE_STALL.angle],
+  skip: [Math.PI / 2, Math.atan2(PHOTO_STUDIO.position.z, PHOTO_STUDIO.position.x), -0.32, -Math.PI / 2, CAROUSEL.angle],
   poleHeight: 4.0,
   poleRadius: 0.07,
   headSize: 0.32,
@@ -1307,7 +1305,7 @@ export const HUNT = {
   storageKey: 'cv.gifts',
   spots: [
     { id: 'tree', x: 1.3, z: -4.85, hint: '트리 가지 밑' },
-    { id: 'studio', x: -31.09, z: 11.05, hint: '사진관 뒤' },
+    { id: 'studio', x: -32.04, z: 7.90, hint: '사진관 뒤' },
     { id: 'booth', x: 33.0, z: -11.2, hint: '눈덩이 부스 뒤' },
     { id: 'slide', x: 6.5, z: -30.0, hint: '대관람차 다리 사이' },
     { id: 'gate', x: 0, z: 38.6, hint: '광장 입구 길 끝' },

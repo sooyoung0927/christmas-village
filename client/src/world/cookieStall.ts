@@ -56,8 +56,8 @@ function gingerbreadMan(dough: THREE.Material, icing: THREE.Material): THREE.Gro
 }
 
 /**
- * 광장 입구 왼쪽 진저브레드 쿠키 공방: 나무 카운터 + 줄무늬 지붕(눈 덮임) + 빛나는 간판 + 진열된 쿠키·병.
- * 로컬 +Z(가게 앞)가 광장 입구 길(COOKIE_STALL.faceToward)을 본다.
+ * 광장 서쪽 앞 진저브레드 쿠키 공방: 나무 카운터 + 줄무늬 지붕(눈 덮임) + 빛나는 간판 + 진열된 쿠키·병.
+ * 로컬 +Z가 광장 중앙을 본다.
  */
 export function createCookieStall() {
   const S = COOKIE_STALL;
@@ -66,7 +66,7 @@ export function createCookieStall() {
   const x = Math.cos(S.angle) * S.radius;
   const z = Math.sin(S.angle) * S.radius;
   group.position.set(x, 0, z);
-  group.rotation.y = Math.atan2(S.faceToward.x - x, S.faceToward.z - z);
+  group.rotation.y = Math.atan2(-x, -z);
   group.scale.setScalar(S.scale);
 
   const wood = stdMat(C.wood);
