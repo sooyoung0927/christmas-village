@@ -25,6 +25,8 @@ export interface Variants {
   en: string;
   /** 음절에 붙지 않은 낱자음만 ("ㅅ.ㅂ" → "ㅅㅂ") */
   initials: string;
+  /** 일본어: 가타카나→히라가나, 가나·한자만 남기고 장음·반복 축약 ("シ ネ", "しーーね" → "しね") */
+  ja: string;
 }
 
 function isVowelJamo(ch: string): boolean {
@@ -101,6 +103,21 @@ function hangulTokens(chars: { jamo: string; standalone: boolean }[], keepDigits
   return out;
 }
 
+const isHiragana = (c: number) => c >= 0x3041 && c <= 0x3096;
+const isKatakana = (c: number) => c >= 0x30a1 && c <= 0x30f6;
+const isKanji = (c: number) => (c >= 0x4e00 && c <= 0x9fff) || (c >= 0x3400 && c <= 0x4dbf);
+
+/** 일본어 비교용: NFKC(반각 가타카나 → 전각) 뒤 가타카나를 히라가나로, 가나·한자 외(공백·기호·장음 ー·숫자)는 버리고 같은 글자 반복을 하나로 */
+function japaneseText(nfkc: string): string {
+  let out = '';
+  for (const ch of nfkc) {
+    const c = ch.codePointAt(0)!;
+    if (isKatakana(c)) out += String.fromCodePoint(c - 0x60);
+    else if (isHiragana(c) || isKanji(c)) out += ch;
+  }
+  return out.replace(/(.)\1+/gu, '$1');
+}
+
 /** 호환 자모(ㄱ~ㅣ)는 NFKC를 거치면 옛한글 조합형 등으로 바뀌므로 그대로 두고, 나머지만 NFKC */
 function nfkcExceptJamo(text: string): string {
   return [...text].map((ch) => (isJamo(ch) ? ch : ch.normalize('NFKC'))).join('');
@@ -130,5 +147,6 @@ export function normalizeVariants(text: string): Variants {
     koDigits: hangulTokens(chars, true),
     en,
     initials: initials.replace(/(.)\1+/gu, '$1'),
+    ja: japaneseText(s),
   };
 }

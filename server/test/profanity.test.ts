@@ -49,6 +49,25 @@ describe('금칙어 검출', () => {
     'ｆｕｃｋ',
     'sh1t',
     'b!tch',
+    // 영어 추가분
+    'dickhead',
+    'w a n k e r',
+    'n4zi',
+    // 일본어
+    'しね',
+    '死ね',
+    'シネ',
+    'ｼﾈ',
+    'し ね',
+    'しーーね',
+    'お前ころすぞ',
+    'キモい',
+    'うざい',
+    'クソ野郎',
+    'ちんこ',
+    'マンコ',
+    'きちがい',
+    'バカチョン',
   ];
   it.each(bad)('잡아낸다: %s', (text) => {
     expect(hasProfanity(text)).toBe(true);
@@ -77,6 +96,28 @@ describe('금칙어 검출', () => {
     'class president',
     '닥쳐올 미래',
     '눈사람 만들기',
+    // 영어
+    'Merry Christmas and a happy new year!',
+    'shiitake mushrooms',
+    'I live in Scunthorpe',
+    'fire retardant',
+    'Fukuoka trip with family',
+    'grape juice',
+    'assistant manager',
+    'classic bass guitar',
+    // 일본어
+    'メリークリスマス！',
+    '家族みんなが健康でありますように',
+    '星猫（ほしねこ）が好き',
+    'ころすけ',
+    '沈降する',
+    '2万個のクッキー',
+    'にまんこのクッキー',
+    'しいたけ',
+    'しなやかに生きる',
+    '来年もよろしくね',
+    'ばかりじゃない',
+    'うさぎを飼いたい',
   ];
   it.each(good)('통과시킨다: %s', (text) => {
     expect(hasProfanity(text)).toBe(false);

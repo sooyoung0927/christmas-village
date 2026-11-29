@@ -29,7 +29,26 @@ export const KO_DIGIT_WORDS = ['시8', '18놈', '18새끼', '18년아'];
 export const INITIAL_WORDS = ['ㅅㅂ', 'ㅆㅂ', 'ㅂㅅ', 'ㅄ', 'ㅈㄹ', 'ㅁㅊ', 'ㄲㅈ', 'ㅈㄴ', 'ㄴㄱㅁ', 'ㅅㄲ'];
 
 /** 영문 금칙어 (leet 치환·반복 축약 후 포함 여부) */
-export const EN_WORDS = ['fuck', 'fuk', 'fck', 'fuq', 'shit', 'bitch', 'btch', 'asshole', 'bastard', 'cunt', 'slut', 'whore', 'nigger', 'nigga', 'faggot', 'retard', 'porn', 'stfu', 'killyourself'];
+export const EN_WORDS = [
+  'fuck', 'fuk', 'fck', 'fuq', 'shit', 'bitch', 'btch', 'asshole', 'bastard', 'cunt', 'slut', 'whore', 'nigger', 'nigga', 'faggot', 'retard', 'porn', 'stfu', 'killyourself',
+  'dickhead', 'wanker', 'twat', 'dumbass', 'jackass', 'douchebag', 'chink', 'kike', 'tranny', 'nazi', 'hitler', 'rapist', 'pedophile', 'dildo', 'blowjob', 'handjob', 'cumshot',
+];
+
+/** 영문 금칙어를 품고 있지만 정상적인 말 (정규화된 영문에서 먼저 가린다). 일본어 로마자(fuku = 福, 服)도 여기 */
+export const EN_ALLOW_WORDS = ['shiitake', 'scunthorpe', 'retardant', 'fuku', 'chinkapin', 'twatch'];
+
+/** 일본어 금칙어 (히라가나로 적으면 가타카나 표기도 걸린다. 한자 표기는 따로) */
+export const JA_WORDS = [
+  // 욕설·위협
+  'しね', '死ね', 'ころす', '殺す', 'じさつしろ', '自殺しろ', 'きえろ', '消えろ', 'くそやろう', '糞野郎', 'くそ野郎', 'くそが', 'ばかやろう', '馬鹿野郎', 'ばか野郎', 'きもい', 'うざい', 'ふぁっく',
+  // 성적 표현
+  'ちんこ', 'ちんぽ', 'まんこ', 'せっくす', 'やりまん', 'やりちん', 'びっち', 'れいぷ', '強姦', 'おなにー', 'ふぇら',
+  // 혐오·차별
+  'きちがい', '気違い', '池沼', 'ばかちょん', 'ちょんこ', 'ちゃんころ', '支那', '土人',
+];
+
+/** 일본어 금칙어를 품고 있지만 정상적인 말 (먼저 가린다) */
+export const JA_ALLOW_WORDS = ['ほしねこ', 'むしね', 'ころすけ', 'ちんこう', 'ちんこん', 'まんこう', 'にまんこ', 'さんまんこ', 'ごまんこ'];
 
 /** 금칙어를 포함하지만 정상적인 말 (먼저 지운 뒤 검사) */
 export const ALLOW_WORDS = [
