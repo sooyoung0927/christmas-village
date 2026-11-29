@@ -381,7 +381,8 @@ export const PLAYER = {
 // ─────────────────────────────────────────── 카메라 / 입력
 export const CAMERA = {
   initialYaw: 0,
-  initialPitch: 0.3,
+  /** 기본 내려다보는 각도. 0.3은 바닥이 화면 절반 넘게 보여서 낮춤 */
+  initialPitch: 0.18,
   /** 음수 = 카메라가 낮게 내려가 위를 올려다본다 (트리 꼭대기 소원 등) */
   minPitch: -0.75,
   maxPitch: 1.3,
@@ -397,7 +398,8 @@ export const CAMERA = {
   touchInitialDistance: 14,
   minDistance: 3.5,
   maxDistance: 22,
-  focusHeight: 1.1,
+  /** 머리 위 이 높이를 바라본다. 높을수록 내 눈사람이 화면 아래로 가고 앞쪽 풍경이 더 보인다 */
+  focusHeight: 2.5,
   rotateSpeed: 0.006,
   followSharpness: 10,
   zoomSharpness: 10,
