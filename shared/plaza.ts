@@ -22,6 +22,11 @@ export function nicknameKey(nickname: string): string {
 }
 /** 상태 보내는 간격 (ms) */
 export const STATE_INTERVAL_MS = 110;
+/**
+ * 서버가 상태를 모았다가 한 번에 보내는 간격 (ms). 한 사람이 움직일 때마다 모두에게 따로 보내면
+ * 인원² 만큼 보내야 해서, 이 간격마다 바뀐 사람들의 상태를 묶어 한 메시지로 모두에게 보낸다
+ */
+export const STATE_BATCH_MS = 100;
 /** 상태가 그대로여도 이 간격마다 한 번은 보낸다 (살아 있다는 신호) */
 export const HEARTBEAT_MS = 2000;
 /** 이 시간 동안 아무 메시지도 없으면 서버가 끊고 나갔다고 알린다 (갑자기 꺼진 브라우저 등) */
@@ -129,7 +134,8 @@ export type ServerMessage =
   | { t: 'welcome'; id: string; room: number; players: PlayerInfo[]; studio: StudioState }
   | { t: 'join'; player: PlayerInfo }
   | { t: 'leave'; id: string }
-  | { t: 'state'; id: string; s: PlayerState }
+  /** 묶음 상태 (STATE_BATCH_MS마다, 그 사이 바뀐 사람만. 내 것도 들어 있으니 받는 쪽에서 건너뛴다) */
+  | { t: 'states'; list: { id: string; s: PlayerState }[] }
   | { t: 'look'; id: string; nickname: string; appearance: SnowmanAppearance }
   /** key: 클라이언트 번역용 문구 id (srv.<key>), vars: 문구에 넣을 값. message는 한국어 (예전 클라이언트용) */
   | { t: 'error'; message: string; key?: string; vars?: Record<string, string | number> }

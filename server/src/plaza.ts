@@ -8,6 +8,7 @@ import {
   CLOSE_REPLACED,
   nicknameKey,
   PLAZA_CAPACITY,
+  STATE_BATCH_MS,
   STALE_MS,
   POSE_NAMES,
   MERRY_MAX_SEATS,
@@ -192,6 +193,24 @@ export class Plaza extends DurableObject<Env> {
     }
   }
 
+  /** 다음 묶음에 넣을 상태 (사람마다 마지막 것만) */
+  private readonly pendingStates = new Map<string, PlayerState>();
+  private stateTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** 상태를 모아 두고, 첫 상태가 들어오면 STATE_BATCH_MS 뒤에 한 번에 보낸다 */
+  private queueState(id: string, s: PlayerState): void {
+    this.pendingStates.set(id, s);
+    if (!this.stateTimer) this.stateTimer = setTimeout(() => this.flushStates(), STATE_BATCH_MS);
+  }
+
+  private flushStates(): void {
+    this.stateTimer = null;
+    if (!this.pendingStates.size) return;
+    const list = [...this.pendingStates].map(([id, s]) => ({ id, s }));
+    this.pendingStates.clear();
+    this.broadcast(null, { t: 'states', list });
+  }
+
   /** from을 뺀 모두에게 (from이 null이면 모두) */
   private broadcast(from: WebSocket | null, msg: ServerMessage): void {
     const data = JSON.stringify(msg);
@@ -367,7 +386,7 @@ export class Plaza extends DurableObject<Env> {
         const s = cleanState(msg.s);
         if (!s) return;
         put(ws, { ...a, state: s, seen: now }, true, now);
-        this.broadcast(ws, { t: 'state', id: a.id, s });
+        this.queueState(a.id, s);
         return;
       }
       case 'look': {
@@ -548,6 +567,7 @@ export class Plaza extends DurableObject<Env> {
     if (!a?.ready) return;
     // 같은 소켓으로 두 번 알리지 않게
     put(ws, { ...a, ready: false, studio: undefined });
+    if (a.id) this.pendingStates.delete(a.id);
     this.broadcast(ws, { t: 'leave', id: a.id });
     const now = Date.now();
     const left = this.headcount();

@@ -168,8 +168,9 @@ export class RemotePlayers {
         this.players.get(msg.id)?.dispose();
         this.players.delete(msg.id);
         break;
-      case 'state':
-        this.players.get(msg.id)?.setState(msg.s);
+      case 'states':
+        // 묶음에는 내 상태도 있다 (모두에게 같은 메시지를 보내서). 모르는 id(나·막 나간 사람)는 건너뛴다
+        for (const { id, s } of msg.list) this.players.get(id)?.setState(s);
         break;
       case 'look':
         this.players.get(msg.id)?.setLook(msg.nickname, msg.appearance);
