@@ -351,7 +351,7 @@ const wave = new WaveFeature({
 });
 
 // ── 트리 앞 NPC 눈사람 (대화하기 / 같이 사진 찍기)
-const npc = new NpcFeature({ scene, player, photo, ui, canStart: () => !!profile });
+const npc = new NpcFeature({ scene, player, photo, ui, canStart: () => !!profile, setOthersHidden: (h) => remotes.setAllHidden(h) });
 world.collision.addCollider(npc.collider);
 // 이미 프로필이 있으면 지금 초대 장소로 (처음 온 사람은 온보딩을 마친 뒤).
 // 저장된 닉네임이 이제는 못 쓰는 것(주인장 전용·금칙어)이면 꾸미기부터
@@ -451,7 +451,9 @@ timer.connect(document); // 탭이 숨겨지면 시간 정지
 renderer.setAnimationLoop((now) => {
   timer.update(now);
   metrics.frame(now);
-  const dt = Math.min(timer.getDelta(), 0.05);
+  const rawDt = timer.getDelta();
+  quality.tick(rawDt);
+  const dt = Math.min(rawDt, 0.05);
   const t = timer.getElapsed();
   globalUniforms.uTime.value = t;
 

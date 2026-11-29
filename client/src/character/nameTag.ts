@@ -22,6 +22,12 @@ export class NameTag {
     document.fonts?.load(`${NAME_TAG.fontSize}px Jua`).then(() => this.draw());
   }
 
+  /** 다른 물체에 가려지지 않고 항상 보이게 (눈꽃이처럼 뒤에 게시판·트리가 붙어 있는 경우) */
+  setAlwaysOnTop(on: boolean): void {
+    this.material.depthTest = !on;
+    this.sprite.renderOrder = on ? 20 : 10;
+  }
+
   setText(text: string): void {
     if (text === this.text) return;
     this.text = text;

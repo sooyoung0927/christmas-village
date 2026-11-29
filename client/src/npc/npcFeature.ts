@@ -18,6 +18,8 @@ export interface NpcFeatureDeps {
   photo: PhotoFeature;
   ui: UiLock;
   canStart(): boolean;
+  /** 같이 사진 찍는 동안 다른 사람(원격 눈사람)을 숨기거나 다시 보이게 */
+  setOthersHidden(hidden: boolean): void;
 }
 
 /**
@@ -48,6 +50,7 @@ export class NpcFeature {
     root.scale.setScalar(NPC.scale);
     root.rotation.y = this.facing;
     this.nameTag.setText(`☃️ ${t('npc.name')}`);
+    this.nameTag.setAlwaysOnTop(true);
     this.nameTag.setHeight(this.snowman.height);
     root.add(this.nameTag.sprite, this.hearts.object);
     d.scene.add(root);
@@ -73,6 +76,7 @@ export class NpcFeature {
       onStart: () => {
         this.posing = true;
         this.nameTag.sprite.visible = false;
+        this.d.setOthersHidden(true);
         this.targetFacing = f;
         this.snowman.setPose('wave');
       },
@@ -88,6 +92,7 @@ export class NpcFeature {
       onEnd: () => {
         this.posing = false;
         this.nameTag.sprite.visible = true;
+        this.d.setOthersHidden(false);
         this.snowman.setPose(null);
         this.hearts.show(false);
       },

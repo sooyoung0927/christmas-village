@@ -24,6 +24,8 @@ class RemotePlayer {
   private move = 0;
   private grounded = true;
   private hasState = false;
+  /** 눈꽃이와 사진 찍는 동안 숨김 */
+  private hidden = false;
   /** 대관람차 예약·탑승 */
   ride: RideState | null = null;
   /** 회전목마 올라타는 중·탑승 */
@@ -65,7 +67,7 @@ class RemotePlayer {
       this.facing = s.f;
     }
     this.hasState = true;
-    this.snowman.root.visible = true;
+    this.snowman.root.visible = !this.hidden;
   }
 
   /** anchor: 탄 곤돌라 자리를 이 기기의 바퀴에서 구한다 (네트워크 지연으로 곤돌라 밖에 떠 보이지 않게) */
@@ -87,6 +89,11 @@ class RemotePlayer {
     this.hearts.update(dt);
   }
 
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden;
+    this.snowman.root.visible = this.hasState && !hidden;
+  }
+
   /** 같이 사진 찍는 동안 이름표가 사진에 찍히지 않게 */
   setTagHidden(hidden: boolean): void {
     if (this.tagHidden === hidden) return;
@@ -103,6 +110,7 @@ class RemotePlayer {
 export class RemotePlayers {
   private readonly players = new Map<string, RemotePlayer>();
   private selfId = '';
+  private allHidden = false;
 
   constructor(private readonly scene: THREE.Scene) {}
 
@@ -139,6 +147,12 @@ export class RemotePlayers {
       if (hit && (!best || hit.distance < best.distance)) best = { id, distance: hit.distance };
     }
     return best;
+  }
+
+  /** 모두 숨기거나 다시 보이게 (눈꽃이와 사진 찍는 동안). 그 사이 들어온 사람도 숨긴다 */
+  setAllHidden(hidden: boolean): void {
+    this.allHidden = hidden;
+    for (const p of this.players.values()) p.setHidden(hidden);
   }
 
   /** 이 사람들의 이름표만 숨긴다 (빈 배열이면 모두 보이게) */
@@ -180,7 +194,9 @@ export class RemotePlayers {
 
   private add(info: PlayerInfo): void {
     this.players.get(info.id)?.dispose();
-    this.players.set(info.id, new RemotePlayer(this.scene, info));
+    const p = new RemotePlayer(this.scene, info);
+    if (this.allHidden) p.setHidden(true);
+    this.players.set(info.id, p);
   }
 
   /** 접속이 끊기면 모두 지운다 (다시 연결되면 welcome으로 새로 받는다) */

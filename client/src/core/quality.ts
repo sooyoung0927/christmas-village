@@ -11,6 +11,11 @@ type Listener = (preset: QualityPreset, level: QualityLevel) => void;
 export class QualityManager {
   private level: QualityLevel;
   private readonly listeners = new Set<Listener>();
+  /** 느려서 자동으로 낮춘 픽셀 비율 상한 (없으면 null) */
+  private ratioCap: number | null = null;
+  private sampleTime = 0;
+  private sampleFrames = 0;
+  private elapsed = 0;
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -46,7 +51,7 @@ export class QualityManager {
   /** 현재 설정을 렌더러에 반영. 창 크기/모니터(DPR)가 바뀔 때도 호출한다. */
   apply(): void {
     const p = this.preset;
-    const ratio = Math.min(window.devicePixelRatio || 1, p.maxPixelRatio);
+    const ratio = Math.min(window.devicePixelRatio || 1, p.maxPixelRatio, this.ratioCap ?? Infinity);
     if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
     globalUniforms.uPixelRatio.value = ratio;
 
@@ -61,6 +66,29 @@ export class QualityManager {
     }
 
     for (const fn of this.listeners) fn(p, this.level);
+  }
+
+  /**
+   * 매 프레임 호출 (dt는 자르기 전 실제 프레임 시간, 초). 평균 FPS가 낮으면 픽셀 비율을 한 번 낮춘다.
+   * 숨긴 탭은 timer가 시간을 멈춰 주고, 그 밖의 한 번짜리 긴 멈춤(2초 넘는 프레임)은 세지 않는다.
+   * (아주 느린 기기는 프레임마다 0.5초 넘게 걸리기도 해서, 그런 프레임은 세야 1배로 내려간다)
+   */
+  tick(dt: number): void {
+    const A = QUALITY.adaptive;
+    if (this.ratioCap !== null || dt <= 0 || dt > 2) return;
+    this.elapsed += dt;
+    if (this.elapsed < A.warmupSeconds) return;
+    if (this.renderer.getPixelRatio() <= A.fallbackPixelRatio) return; // 이미 가장 낮음
+    this.sampleTime += dt;
+    this.sampleFrames++;
+    if (this.sampleTime < A.sampleSeconds) return;
+    const fps = this.sampleFrames / this.sampleTime;
+    this.sampleTime = 0;
+    this.sampleFrames = 0;
+    if (fps < A.lowFps) {
+      this.ratioCap = A.fallbackPixelRatio;
+      this.apply();
+    }
   }
 
   private static load(): QualityLevel {

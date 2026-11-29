@@ -85,9 +85,21 @@ export const QUALITY = {
   defaultLevel: 'high' as QualityLevel,
   presets: {
     high: { maxPixelRatio: 2, shadows: true, snowFraction: 1, bloom: true },
-    // 폰(자동으로 low)에서도 전구·창문이 반짝이도록 번짐은 켠다. 픽셀 비율 1이라 번짐 계산은 가볍다
-    low: { maxPixelRatio: 1, shadows: false, snowFraction: 0.45, bloom: true },
+    // 폰(자동으로 low)에서도 전구·창문이 반짝이도록 번짐은 켠다.
+    // 1배로 그리면 고해상도 폰 화면에서 계단이 보여서 1.5배로 그리고, 느리면 adaptive가 1배로 내린다
+    low: { maxPixelRatio: 1.5, shadows: false, snowFraction: 0.45, bloom: true },
   } satisfies Record<QualityLevel, QualityPreset>,
+  /** 느린 기기에서 픽셀 비율 자동 낮추기 (한 번만 내리고 다시 올리지 않는다) */
+  adaptive: {
+    /** 이 시간(초) 동안의 평균 FPS로 판단 */
+    sampleSeconds: 4,
+    /** 평균 FPS가 이보다 낮으면 내린다 */
+    lowFps: 40,
+    /** 내릴 때의 픽셀 비율 */
+    fallbackPixelRatio: 1,
+    /** 처음 몇 초는 셰이더 준비로 느리니 건너뛴다 */
+    warmupSeconds: 6,
+  },
 };
 
 /** 화면 후처리 (불빛 번짐 → 비네트 → ACES 톤매핑) */
