@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { isAppearance, type SnowmanAppearance } from '../../shared/appearance';
 import {
   CLOSE_BAD_HELLO,
+  CLOSE_FLOOD,
   CLOSE_FULL,
   CLOSE_NICK_TAKEN,
   CLOSE_REPLACED,
@@ -27,7 +28,7 @@ import {
 import { charLength, cleanText } from '../../shared/wish';
 import { hasProfanity } from './filter/profanity';
 import type { Env } from './index';
-import { isOwnerKey } from './owner';
+import { clientIp, isOwnerKey, ownerAttemptAllowed } from './owner';
 import { isUuid, nicknameProblem } from './validate';
 
 type StudioRole = 'host' | 'member' | 'invited';
@@ -46,6 +47,8 @@ interface Attachment {
   seen: number;
   /** 주인장 비밀번호가 맞았는지 (닉네임을 바꿀 때도 쓴다) */
   owner?: boolean;
+  /** 접속한 IP (주인장 비밀번호 시도 횟수 제한용) */
+  ip?: string;
   /** 사진관에서의 역할과 그 역할이 된 시각 (자리 순서·초대 만료) */
   studio?: StudioRole;
   studioAt?: number;
@@ -55,6 +58,8 @@ interface Attachment {
 }
 
 const MAX_MESSAGE_BYTES = 1024;
+/** 접속 하나가 1초에 보낼 수 있는 메시지 수. 넘으면 끊는다 (정상: 위치 약 9개 + 가끔 다른 메시지) */
+const MAX_MESSAGES_PER_SECOND = 40;
 /** 좌표가 이 범위를 넘으면 버린다 (마을 밖 / 잘못된 값) */
 const WORLD_LIMIT = 200;
 
@@ -166,11 +171,30 @@ export class Plaza extends DurableObject<Env> {
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     // 정원 확인은 hello 때 한다 (여기서 바로 닫으면 클라이언트가 닫힘 코드를 못 받는다)
-    server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), room, ready: false, seen: Date.now() } satisfies Attachment);
+    server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), room, ready: false, seen: Date.now(), ip: clientIp(req) } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  /** 접속마다 최근 1초 동안 받은 메시지 수 (메모리에만: 잠들었다 깨면 새로 센다) */
+  private readonly msgCounts = new Map<WebSocket, { start: number; n: number }>();
+
+  /** 일부러 메시지를 쏟아붓는 접속은 끊는다 (정상 클라이언트는 초당 10개 안쪽) */
+  private flooding(ws: WebSocket, now: number): boolean {
+    let c = this.msgCounts.get(ws);
+    if (!c || now - c.start >= 1000) {
+      c = { start: now, n: 0 };
+      this.msgCounts.set(ws, c);
+    }
+    c.n++;
+    return c.n > MAX_MESSAGES_PER_SECOND;
+  }
+
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    if (this.flooding(ws, Date.now())) {
+      this.leave(ws); // 다른 사람들에게 나갔다고 먼저 알리고 닫는다
+      ws.close(CLOSE_FLOOD, 'too many messages');
+      return;
+    }
     if (typeof raw !== 'string' || raw.length > MAX_MESSAGE_BYTES) return;
     const a = att(ws);
     if (!a) return;
@@ -187,7 +211,8 @@ export class Plaza extends DurableObject<Env> {
     switch (msg.t) {
       case 'hello': {
         if (a.ready) return;
-        const owner = isOwnerKey(this.env.OWNER_KEY, msg.ownerKey);
+        // 비밀번호를 보냈으면 IP당 시도 횟수 안에서만 확인한다 (대입 공격 막기)
+        const owner = !!msg.ownerKey && (await ownerAttemptAllowed(this.env.OWNER_LIMITER, a.ip ?? 'local')) && isOwnerKey(this.env.OWNER_KEY, msg.ownerKey);
         const nickname = cleanNickname(msg.nickname, owner);
         if (!isUuid(msg.playerId) || !nickname || !isAppearance(msg.appearance)) {
           this.send(ws, { t: 'error', message: '닉네임이나 외형이 올바르지 않아요' });
@@ -404,6 +429,7 @@ export class Plaza extends DurableObject<Env> {
   }
 
   private leave(ws: WebSocket): void {
+    this.msgCounts.delete(ws);
     const a = att(ws);
     if (!a?.ready) return;
     // 같은 소켓으로 두 번 알리지 않게

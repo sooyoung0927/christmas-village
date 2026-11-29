@@ -52,6 +52,8 @@
 - 닉네임 '주인장'은 마을 주인 전용: 서버 secret OWNER_KEY(비밀번호)를 맞힌 기기만 사용(localStorage cv.ownerKey, HTTP 헤더 / WS hello.ownerKey로 전달). 금칙어와 같은 정규화 후 포함 검사로 흉내("주 인 장", "가짜주인장")도 막음 (server/src/owner.ts). 온보딩 저장 전 POST /api/nickname/check로 확인
 - 사진관: 광장(Durable Object)마다 한 세션. 기기를 누르면 "혼자 찍기 / 친구랑 같이 찍기". 같이 찍기는 같은 광장 사람 목록에서 골라 초대(30초 안에 답 없으면 취소), 받으면 옆자리로 (최대 4명). 누가 쓰는 중이면 앞사람이 끝난 뒤에 하라고 안내(줄 없음). 한 세션 5분 제한. 몇 명이든 무리 가운데가 배경판 가운데 (shared/plaza.ts STUDIO_*)
 - 닉네임은 같은 광장 안에서 겹치지 않음(띄어쓰기·대소문자 무시, shared/plaza.ts nicknameKey). 겹치면 서버가 접속을 거절(4003)하고 꾸미기를 연다. 같은 playerId가 다시 접속하면 예전 접속을 닫는다(4004)
+- 주인장 비밀번호 대입 막기: 비밀번호를 보낸 시도는 IP당 1분 10번까지만 확인(wrangler ratelimits OWNER_LIMITER, server/src/owner.ts ownerAttemptAllowed), 넘으면 비밀번호를 떼고 일반 요청으로. 그래서 클라이언트는 GET이 아닌 요청과 /api/admin/*에만 비밀번호 헤더를 붙인다(client/src/core/http.ts)
+- 광장 메시지 폭주: 접속 하나가 1초에 40개 넘게 보내면 서버가 끊는다(CLOSE_FLOOD 4005, 클라이언트는 평소처럼 다시 접속)
 - 광장 표시: 일반 사람은 광장 번호 없이 "👥 N명"만, 누르면 광장당 30명·꽉 차면 새 광장 안내. 주인장 기기(cv.ownerKey 있음)는 "🔑 광장 N · N명", 누르면 광장 관리 카드(사람 있는 광장·닉네임, 이동, 빈 광장으로). 서버 GET /api/admin/plazas는 주인장 비밀번호 헤더 확인 (client/src/ui/plazaAdmin.ts)
 - 손 흔들기: 다른 눈사람을 탭하면 서버가 상대에게만 중계(1.5초 간격 제한). 탭한 광선에 다른 눈사람이 먼저 맞으면 그 뒤의 물체는 탭되지 않음
 

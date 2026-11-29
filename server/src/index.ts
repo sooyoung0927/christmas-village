@@ -3,7 +3,8 @@ import { PLAZA_COUNT } from '../../shared/plaza';
 import { createLetter, listLetters } from './letters';
 import { finishSession, getRankings, startSession } from './snowball';
 import { checkNicknameRoute } from './nickname';
-import { isOwnerKey, ownerKeyFrom } from './owner';
+import { OWNER_KEY_HEADER } from '../../shared/wish';
+import { clientIp, isOwnerKey, ownerAttemptAllowed, ownerKeyFrom } from './owner';
 import { createWish, listWishes, reportWish, setWishHidden } from './wishes';
 
 export { Plaza } from './plaza';
@@ -16,6 +17,8 @@ export interface Env {
   ADMIN_TOKEN?: string;
   /** '주인장' 닉네임 비밀번호 (.dev.vars / wrangler secret). 없으면 아무도 못 쓴다 */
   OWNER_KEY?: string;
+  /** 주인장 비밀번호 시도 횟수 제한 (IP당). 테스트에는 없다 */
+  OWNER_LIMITER?: RateLimit;
 }
 
 const ADMIN_HIDE_RE = /^\/api\/admin\/wishes\/(\d+)\/hidden$/;
@@ -27,6 +30,13 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
     try {
+      // 주인장 비밀번호를 붙인 요청은 IP당 횟수 제한. 넘으면 비밀번호를 떼고 일반 요청으로 처리한다
+      if (ownerKeyFrom(req) && !(await ownerAttemptAllowed(env.OWNER_LIMITER, clientIp(req)))) {
+        const headers = new Headers(req.headers);
+        headers.delete(OWNER_KEY_HEADER);
+        req = new Request(req, { headers });
+      }
+
       if (pathname === '/api/health') return json({ ok: true });
 
       // 광장 접속 (WebSocket): /api/plaza/1 ~ /api/plaza/20

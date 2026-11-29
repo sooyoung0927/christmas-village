@@ -12,6 +12,8 @@ export const CLOSE_BAD_HELLO = 4002;
 export const CLOSE_NICK_TAKEN = 4003;
 /** 같은 사람(playerId)이 다시 접속해서 예전 접속을 닫는다 */
 export const CLOSE_REPLACED = 4004;
+/** 메시지를 너무 빨리 보내서 서버가 끊었다 (클라이언트는 평소처럼 잠시 뒤 다시 접속) */
+export const CLOSE_FLOOD = 4005;
 
 /** 닉네임이 겹치는지 비교할 때 쓰는 값 (띄어쓰기·대소문자 무시) */
 export function nicknameKey(nickname: string): string {

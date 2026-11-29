@@ -17,10 +17,12 @@ const NETWORK_MESSAGE = '서버에 연결할 수 없어요. 잠시 뒤 다시 �
 /** JSON API 호출. 실패하면 서버 메시지를 담은 ApiError */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
-  // 주인장 비밀번호를 맞힌 기기면 모든 요청에 붙인다 (서버가 '주인장' 닉네임 허용에 쓴다)
+  // 주인장 비밀번호를 맞힌 기기면 필요한 요청(글 쓰기 = GET 아닌 요청, 관리 API)에만 붙인다.
+  // 서버가 비밀번호 시도를 IP당 1분 10번으로 제한하므로, 읽기 요청마다 붙이면 주인장도 한도에 걸린다
   const key = getOwnerKey();
   const headers = new Headers(init?.headers);
-  if (key && !headers.has(OWNER_KEY_HEADER)) headers.set(OWNER_KEY_HEADER, key);
+  const needsKey = (init?.method ?? 'GET').toUpperCase() !== 'GET' || path.startsWith('/api/admin/');
+  if (key && needsKey && !headers.has(OWNER_KEY_HEADER)) headers.set(OWNER_KEY_HEADER, key);
   try {
     res = await fetch(path, { ...init, headers });
   } catch {
