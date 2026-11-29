@@ -58,7 +58,7 @@ export class WishFeature {
       this.memos.setWishes(await fetchWishes(this.d.getProfile()?.playerId));
     } catch (e) {
       // 처음 불러오기 실패만 알려준다 (주기적 갱신 실패는 조용히)
-      if (initial) showToast(e instanceof ApiError ? '소원 트리를 불러오지 못했어요' : String(e));
+      if (initial) showToast(e instanceof ApiError ? t('wish.loadFail') : String(e));
     } finally {
       this.loading = false;
     }
@@ -79,21 +79,21 @@ export class WishFeature {
     try {
       const { hidden } = await reportWish(wish.id, playerId);
       reportedWishes.add(wish.id);
-      showToast(hidden ? '🚩 신고했어요. 이 소원은 이제 트리에서 내려졌어요' : '🚩 신고했어요. 여러 명이 신고하면 트리에서 내려가요', TOAST.longDuration);
+      showToast(hidden ? t('wish.reportedHidden') : t('wish.reported'), TOAST.longDuration);
       if (hidden) void this.refresh();
       return true;
     } catch (e) {
       if (e instanceof ApiError && e.code === 'ALREADY_REPORTED') {
         reportedWishes.add(wish.id);
-        showToast('🚩 이미 신고한 소원이에요');
+        showToast(t('wish.alreadyReported'));
         return true;
       }
       if (e instanceof ApiError && e.code === 'NOT_FOUND') {
-        showToast('이미 내려간 소원이에요');
+        showToast(t('wish.alreadyHidden'));
         void this.refresh();
         return true;
       }
-      showToast(e instanceof ApiError ? e.message : '신고하지 못했어요. 잠시 뒤 다시 시도해 주세요');
+      showToast(e instanceof ApiError ? e.message : t('wish.reportFail'));
       return false;
     }
   }
@@ -163,7 +163,7 @@ export class WishFeature {
         this.startHang(wish);
       } catch (e) {
         panel.setBusy(false);
-        panel.showError(e instanceof ApiError ? e.message : '소원을 걸지 못했어요');
+        panel.showError(e instanceof ApiError ? e.message : t('wish.hangFail'));
       }
     };
   }
@@ -178,15 +178,15 @@ export class WishFeature {
     this.d.cam.setView({ yaw: this.sequence.cameraYaw, ...HANG.camera });
   }
 
-  update(t: number, dt: number): void {
-    this.memos.update(t, dt);
+  update(time: number, dt: number): void {
+    this.memos.update(time, dt);
     this.placer?.update(dt);
 
     if (this.sequence && this.sequence.update(dt)) {
       this.sequence = null;
       this.d.cam.resetView(this.d.player.facingAngle + Math.PI);
       this.d.ui.unlock();
-      showToast('소원을 걸었어요! 🎄 트리에 걸린 메모를 누르면 소원을 볼 수 있어요', TOAST.longDuration);
+      showToast(t('wish.hung'), TOAST.longDuration);
     }
 
     const show = !this.d.ui.isBusy && !!this.d.getProfile() && this.nearTree();

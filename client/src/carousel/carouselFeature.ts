@@ -21,7 +21,7 @@ export interface CarouselFeatureDeps {
   myId(): string;
 }
 
-const FULL_MESSAGE = '회전목마 자리가 모두 찼어요. 잠시 뒤에 다시 타 주세요';
+const FULL_MESSAGE = t('carousel.full');
 
 type Phase = 'idle' | 'board' | 'ride' | 'exit';
 
@@ -184,7 +184,7 @@ export class CarouselFeature {
           this.go('ride');
           track('carousel');
           this.applyView();
-          showToast('빙글빙글~ 내리고 싶을 때 "내리기"를 눌러요 · 드래그로 둘러보기');
+          showToast(t('carousel.riding'));
         }
         break;
       }

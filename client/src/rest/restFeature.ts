@@ -20,7 +20,7 @@ export interface RestFeatureDeps {
 }
 
 const LABEL = { fire: t('btn.restFire'), tree: t('btn.restTree') } as const;
-const CAPTION = { fire: '🔥 타닥타닥… 불멍 중', tree: '🎄 반짝반짝… 트리멍 중' } as const;
+const CAPTION = { fire: t('rest.fire'), tree: t('rest.tree') } as const;
 
 /**
  * 벤치에 앉아 멍 때리기: 벤치 앞 버튼 → 자리로 걸어가 앉음 → 등 뒤에서 대상(불/트리)을 보는 느린 카메라.

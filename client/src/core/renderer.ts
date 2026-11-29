@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import * as THREE from 'three';
 
 /** 이 브라우저에서 3D(WebGL)를 쓸 수 있는지 */
@@ -15,7 +16,7 @@ export function showUnsupported(container: HTMLElement): void {
   container.innerHTML = '';
   const box = document.createElement('div');
   box.className = 'card unsupported';
-  box.innerHTML = '<h2>☃️ 크리스마스 마을</h2><p>이 브라우저에서는 3D 화면을 볼 수 없어요.<br />최신 크롬·사파리·엣지로 다시 열어 주세요.</p>';
+  box.innerHTML = `<h2>${t('webgl.title')}</h2><p>${t('webgl.body')}</p>`;
   container.append(box);
 }
 

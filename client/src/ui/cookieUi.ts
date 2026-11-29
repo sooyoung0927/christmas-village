@@ -1,3 +1,4 @@
+import { t, type Key } from '../i18n';
 import './cookie.css';
 import { COOKIE } from '../constants';
 
@@ -159,8 +160,8 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card cookie-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '쿠키 꾸미기');
-  card.append(el('h2', 'ob-title', '🍪 진저브레드 쿠키 꾸미기'));
+  card.setAttribute('aria-label', t('cookie.aria'));
+  card.append(el('h2', 'ob-title', t('cookie.title')));
 
   // 모양
   let shape: ShapeId = COOKIE.shapes[0].id;
@@ -168,7 +169,7 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
   const shapeBtns = COOKIE.shapes.map((sh) => {
     const b = el('button', 'cookie-chip');
     b.type = 'button';
-    b.append(el('span', 'cookie-chip-icon', sh.icon), el('span', '', sh.label));
+    b.append(el('span', 'cookie-chip-icon', sh.icon), el('span', '', t(`cookie.shape.${sh.id}`)));
     b.addEventListener('click', () => {
       // 꾸민 건 그대로 두고 모양만 바꾼다 (새 모양 밖으로 나간 부분은 안 보임)
       shape = sh.id;
@@ -188,11 +189,11 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
   let tool: { kind: 'icing'; color: string } | { kind: 'candy' } = { kind: 'icing', color: COOKIE.icing[0].css };
   const toolRow = el('div', 'cookie-row cookie-tools');
   const toolBtns: { b: HTMLButtonElement; match: () => boolean }[] = [];
-  for (const ic of COOKIE.icing) {
+  for (const [ii, ic] of COOKIE.icing.entries()) {
     const b = el('button', 'cookie-color');
     b.type = 'button';
     b.style.background = ic.css;
-    b.setAttribute('aria-label', `${ic.label} 아이싱`);
+    b.setAttribute('aria-label', t('cookie.icingColor', { color: t(`cookie.color.${ii}` as Key) }));
     b.addEventListener('click', () => {
       tool = { kind: 'icing', color: ic.css };
       refresh();
@@ -202,7 +203,7 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
   }
   const candy = el('button', 'cookie-chip cookie-candy');
   candy.type = 'button';
-  candy.append(el('span', 'cookie-chip-icon', '🍬'), el('span', '', '사탕'));
+  candy.append(el('span', 'cookie-chip-icon', '🍬'), el('span', '', t('cookie.candy')));
   candy.addEventListener('click', () => {
     tool = { kind: 'candy' };
     refresh();
@@ -214,13 +215,14 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
   let icingWidth: number = COOKIE.defaultIcingWidth;
   let lastIcingColor: string = COOKIE.icing[0].css;
   const widthRow = el('div', 'cookie-row cookie-widths');
-  const widthBtns = COOKIE.icingWidths.map((w) => {
+  const widthBtns = COOKIE.icingWidths.map((w, wi) => {
+    const wLabel = t(`cookie.width.${wi}` as Key);
     const b = el('button', 'cookie-chip cookie-width');
     b.type = 'button';
     const dot = el('span', 'cookie-width-dot');
     dot.style.width = dot.style.height = `${Math.round(w.width * 0.75) + 2}px`;
-    b.append(dot, el('span', '', w.label));
-    b.setAttribute('aria-label', `아이싱 ${w.label}`);
+    b.append(dot, el('span', '', wLabel));
+    b.setAttribute('aria-label', t('cookie.icingWidth', { w: wLabel }));
     b.addEventListener('click', () => {
       icingWidth = w.width;
       if (tool.kind === 'candy') tool = { kind: 'icing', color: lastIcingColor };
@@ -232,14 +234,14 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
 
   const hint = el('p', 'cookie-hint');
   const editRow = el('div', 'cookie-row');
-  const undo = el('button', 'btn btn-secondary cookie-small', '↩ 되돌리기');
-  const clear = el('button', 'btn btn-secondary cookie-small', '🧽 처음부터');
+  const undo = el('button', 'btn btn-secondary cookie-small', t('cookie.undo'));
+  const clear = el('button', 'btn btn-secondary cookie-small', t('cookie.clear'));
   undo.type = clear.type = 'button';
   editRow.append(undo, clear);
 
   const actions = el('div', 'ob-actions');
-  const cancel = el('button', 'btn btn-secondary', '취소');
-  const done = el('button', 'btn btn-primary', '완성! 🍪');
+  const cancel = el('button', 'btn btn-secondary', t('common.cancel'));
+  const done = el('button', 'btn btn-primary', t('cookie.done'));
   cancel.type = done.type = 'button';
   actions.append(cancel, done);
 
@@ -256,7 +258,7 @@ export function openCookieDecorator(o: CookieDecoratorOptions): void {
       w.b.classList.toggle('active', tool.kind === 'icing' && w.width === icingWidth);
       (w.b.firstElementChild as HTMLElement).style.background = lastIcingColor;
     }
-    hint.textContent = tool.kind === 'candy' ? '쿠키를 톡톡 눌러 사탕 단추를 붙여요' : '쿠키 위를 손가락(마우스)으로 그어 아이싱을 짜요';
+    hint.textContent = tool.kind === 'candy' ? t('cookie.hintCandy') : t('cookie.hintIcing');
     undo.disabled = clear.disabled = ops.length === 0;
   }
 

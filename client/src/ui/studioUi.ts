@@ -1,5 +1,5 @@
+import { t } from '../i18n';
 import './photo.css';
-import { iGa } from '../utils/korean';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -27,9 +27,9 @@ export function openStudioChoice(o: StudioChoiceOptions): void {
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '사진관');
-  card.append(el('h2', 'ob-title', '📸 사진관'));
-  card.append(el('p', 'studio-busy-text', o.canGroup ? '누구랑 찍을까요?' : '광장에 연결되지 않아서 지금은 혼자 찍을 수 있어요'));
+  card.setAttribute('aria-label', t('studio.name'));
+  card.append(el('h2', 'ob-title', t('studio.title')));
+  card.append(el('p', 'studio-busy-text', o.canGroup ? t('studio.whoWith') : t('studio.offlineSolo')));
 
   const row = el('div', 'ob-options studio-choice');
   row.style.setProperty('--cols', '2');
@@ -44,12 +44,12 @@ export function openStudioChoice(o: StudioChoiceOptions): void {
     });
     row.append(b);
   };
-  option('🙂', '혼자 찍기', o.onSolo);
-  option('👫', '친구랑 같이 찍기', o.onGroup, !o.canGroup);
+  option('🙂', t('studio.solo'), o.onSolo);
+  option('👫', t('studio.group'), o.onGroup, !o.canGroup);
   card.append(row);
 
   const actions = el('div', 'ob-actions');
-  const close = button('닫기');
+  const close = button(t('common.close'));
   close.addEventListener('click', () => {
     layer.remove();
     o.onClose();
@@ -74,27 +74,27 @@ export function openFriendPicker(o: FriendPickerOptions): { close(): void } {
   const layer = el('div', 'ob-layer studio-picker-layer');
   const card = el('div', 'card ob-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '같이 찍을 사람 고르기');
-  card.append(el('h2', 'ob-title', '👫 같이 찍을 사람'));
+  card.setAttribute('aria-label', t('studio.pickAria'));
+  card.append(el('h2', 'ob-title', t('studio.pickTitle')));
   const hint = el('p', 'studio-busy-text');
   hint.setAttribute('aria-live', 'polite');
   card.append(hint);
 
   const chosen = new Set<string>();
   const list = el('div', 'studio-picker');
-  const send = button('초대 보내기', true);
+  const send = button(t('studio.sendInvite'), true);
   const refresh = () => {
     send.disabled = chosen.size === 0;
     hint.textContent = o.players.length === 0
-      ? '지금 광장에 다른 사람이 없어요. 사진을 찍고 나서 "친구 초대" 링크를 보내면 같은 광장으로 와요'
+      ? t('studio.nobody')
       : o.max <= 0
-        ? '자리가 꽉 찼어요'
-        : `같은 광장에 있는 사람에게 초대가 가요 (${chosen.size}/${o.max}명)`;
+        ? t('studio.full')
+        : t('studio.inviteGoes', { n: chosen.size, max: o.max });
   };
   for (const p of o.players) {
     const b = el('button', 'ob-option studio-picker-item');
     b.type = 'button';
-    b.append(el('span', 'ob-option-text', p.nickname || '이름 없음'));
+    b.append(el('span', 'ob-option-text', p.nickname || t('common.noName')));
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => {
       if (chosen.has(p.id)) chosen.delete(p.id);
@@ -107,7 +107,7 @@ export function openFriendPicker(o: FriendPickerOptions): { close(): void } {
   if (o.players.length) card.append(list);
 
   const actions = el('div', 'ob-actions');
-  const close = button(o.players.length ? '취소' : '닫기');
+  const close = button(o.players.length ? t('common.cancel') : t('common.close'));
   close.addEventListener('click', () => {
     layer.remove();
     o.onClose();
@@ -139,9 +139,9 @@ export class StudioInviteCard {
     this.hide();
     const item = el('div', 'card studio-request');
     item.setAttribute('role', 'alertdialog');
-    item.append(el('span', 'studio-request-text', `📸 ${iGa(`${nickname}님`)} 사진관에서 같이 찍자고 해요!`));
-    const no = button('괜찮아요');
-    const yes = button('같이 찍기', true);
+    item.append(el('span', 'studio-request-text', t('studio.request', { name: nickname })));
+    const no = button(t('studio.decline'));
+    const yes = button(t('studio.accept'), true);
     item.append(no, yes);
     const answer = (ok: boolean) => {
       this.hide();

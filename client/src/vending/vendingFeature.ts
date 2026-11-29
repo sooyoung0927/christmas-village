@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { t, type Key } from '../i18n';
 import { track } from '../net/metrics';
 import type * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
@@ -137,7 +137,7 @@ export class VendingFeature {
         if (this.t >= VENDING.drinkTime) {
           this.d.snowman.setPose('warm');
           this.warmLeft = VENDING.warmTime;
-          showToast(this.drink?.message ?? '몸도 마음도 따뜻해졌어요 ♨', TOAST.longDuration);
+          showToast((this.drink ? t(`drink.${this.drink.id}.msg` as Key) : t('vend.warm')), TOAST.longDuration);
           this.phase = 'glow';
           this.t = 0;
         }

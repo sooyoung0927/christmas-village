@@ -25,7 +25,7 @@ export interface BurnFeatureDeps {
 }
 
 /** 다 탄 뒤 짧게 (담백하게) */
-const FAREWELLS = ['다 타서 재가 됐어요.', '불에 태웠어요. 이제 내려놓아도 괜찮아요.', '연기와 함께 날아갔어요.', '올해도 수고했어요.'];
+const FAREWELLS = [t('burn.bye.0'), t('burn.bye.1'), t('burn.bye.2'), t('burn.bye.3')];
 
 /** 구겨진 쪽지 텍스처 (적은 글이 보인다) */
 function noteTexture(text: string): THREE.CanvasTexture {

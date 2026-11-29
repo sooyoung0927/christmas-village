@@ -21,7 +21,7 @@ export interface FerrisFeatureDeps {
   myId(): string;
 }
 
-const FULL_MESSAGE = '곤돌라가 모두 찼어요. 잠시 기다렸다가 다시 타 주세요';
+const FULL_MESSAGE = t('ferris.full');
 
 type Phase = 'idle' | 'walk' | 'wait' | 'board' | 'ride' | 'exit';
 
@@ -177,7 +177,7 @@ export class FerrisFeature {
         this.d.cam.setView({ yaw: w.facingWheel + Math.PI, ...R.camera, pitch: 0.3, distance: 10 });
         if (k >= 1) {
           this.d.player.setPose(to, w.facingWheel, 0);
-          if (w.secondsToBottom(this.gondola) > R.hopDuration + 1) showToast('곤돌라가 내려오고 있어요');
+          if (w.secondsToBottom(this.gondola) > R.hopDuration + 1) showToast(t('ferris.coming'));
           this.go('wait');
         }
         break;
@@ -196,7 +196,7 @@ export class FerrisFeature {
         const k = Math.min(1, this.t / R.hopDuration);
         this.hop(this.seatPoint(this.seat), k, w.facingWheel);
         if (k >= 1) {
-          showToast('한 바퀴 도는 동안 마을을 구경해요 · 드래그로 둘러보기');
+          showToast(t('ferris.riding'));
           this.boardedAt = Date.now();
           this.go('ride');
           track('ferris');

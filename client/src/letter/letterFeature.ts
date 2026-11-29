@@ -71,7 +71,7 @@ export class LetterFeature {
           const letter = await postLetter({ playerId: profile.playerId, content });
           this.sendEnvelope(letter.openAt);
         } catch (e) {
-          throw new Error(e instanceof ApiError ? e.message : '편지를 넣지 못했어요');
+          throw new Error(e instanceof ApiError ? e.message : t('letter.sendFail'));
         }
       },
       onCancel: () => this.d.ui.unlock(),
@@ -100,7 +100,7 @@ export class LetterFeature {
     this.d.player.setScripted(true);
     this.d.player.setPose(p.clone(), Math.atan2(this.d.postbox.slot.x - p.x, this.d.postbox.slot.z - p.z), 0);
     const d = dDay(openAt);
-    this.pendingToast = d > 0 ? `편지를 넣었어요. 크리스마스에 열려요 (D-${d})` : '편지를 넣었어요. 편지함에서 바로 읽을 수 있어요';
+    this.pendingToast = d > 0 ? t('letter.posted', { d }) : t('letter.postedOpen');
   }
 
   update(dt: number): void {

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { track } from '../net/metrics';
 import './photo.css';
 import type { SnowmanPose } from '../character/snowman';
@@ -11,10 +12,10 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 }
 
 const POSES: { id: SnowmanPose; icon: string; label: string }[] = [
-  { id: 'wave', icon: '👋', label: '손 흔들기' },
-  { id: 'cheer', icon: '🙌', label: '만세' },
-  { id: 'heart', icon: '💗', label: '하트' },
-  { id: 'jump', icon: '✨', label: '점프' },
+  { id: 'wave', icon: '👋', label: t('pose.wave') },
+  { id: 'cheer', icon: '🙌', label: t('pose.cheer') },
+  { id: 'heart', icon: '💗', label: t('pose.heart') },
+  { id: 'jump', icon: '✨', label: t('pose.jump') },
 ];
 
 export interface PhotoPanelOptions {
@@ -40,8 +41,8 @@ export function openPhotoPanel(o: PhotoPanelOptions): { close(): void; setNote(t
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card photo-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '사진 찍기');
-  card.append(el('h2', 'ob-title', '📸 포즈를 골라요'));
+  card.setAttribute('aria-label', t('photo.aria'));
+  card.append(el('h2', 'ob-title', t('photo.pickPose')));
 
   const row = el('div', 'ob-options');
   row.style.setProperty('--cols', String(POSES.length));
@@ -66,10 +67,10 @@ export function openPhotoPanel(o: PhotoPanelOptions): { close(): void; setNote(t
   const textRow = el('div', 'photo-text-row');
   const input = el('input', 'photo-text');
   input.type = 'text';
-  input.placeholder = `배경에 눈으로 쓸 글씨 (${SNOW_TEXT.maxChars}자, 선택)`;
+  input.placeholder = t('photo.snowTextPh', { max: SNOW_TEXT.maxChars });
   input.value = o.text;
-  input.setAttribute('aria-label', '배경에 눈으로 쓸 글씨');
-  const write = el('button', 'btn btn-secondary photo-write', '❄️ 쓰기');
+  input.setAttribute('aria-label', t('photo.snowTextAria'));
+  const write = el('button', 'btn btn-secondary photo-write', t('photo.write'));
   write.type = 'button';
   const applyText = () => {
     const chars = [...input.value].slice(0, SNOW_TEXT.maxChars).join('');
@@ -95,14 +96,14 @@ export function openPhotoPanel(o: PhotoPanelOptions): { close(): void; setNote(t
   // 아래 버튼 줄: 닫기 · (친구 초대) · 찰칵
   const actions = el('div', 'ob-actions');
   const canShoot = o.canShoot !== false;
-  const close = el('button', 'btn btn-secondary', canShoot ? '닫기' : '나가기');
-  const shoot = el('button', 'btn btn-primary', '📸 찰칵!');
+  const close = el('button', 'btn btn-secondary', canShoot ? t('common.close') : t('common.leave'));
+  const shoot = el('button', 'btn btn-primary', t('photo.shoot'));
   close.type = shoot.type = 'button';
   actions.append(close);
   if (o.onInvite) {
-    const invite = el('button', 'btn btn-secondary photo-invite', '👫 친구 초대');
+    const invite = el('button', 'btn btn-secondary photo-invite', t('photo.inviteFriend'));
     invite.type = 'button';
-    invite.setAttribute('aria-label', '같이 찍을 친구 초대');
+    invite.setAttribute('aria-label', t('photo.inviteFriendAria'));
     invite.addEventListener('click', () => o.onInvite?.());
     actions.append(invite);
   }
@@ -176,7 +177,7 @@ export interface PhotoResultOptions {
 }
 
 function toBlob(c: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('이미지를 만들지 못했어요'))), 'image/png'));
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error(t('photo.blobFail')))), 'image/png'));
 }
 
 /** 아이콘 위 / 글씨 아래인 작은 도구 버튼 */
@@ -193,18 +194,18 @@ export function openPhotoResult(o: PhotoResultOptions): void {
   const card = el('div', 'card photo-result');
   card.setAttribute('role', 'dialog');
   const L = o.labels ?? {};
-  card.setAttribute('aria-label', L.title ?? '찍은 사진');
+  card.setAttribute('aria-label', L.title ?? t('photo.resultTitle'));
   const img = el('img', 'photo-img');
   img.src = o.image.toDataURL('image/png');
-  img.alt = '폴라로이드 사진';
+  img.alt = t('photo.polaroidAlt');
   const status = el('p', 'photo-status');
   status.setAttribute('aria-live', 'polite');
 
   const actions = el('div', 'photo-actions');
-  const save = toolButton('💾', '저장', true);
-  const invite = toolButton('💌', '친구 초대', true);
-  const retake = toolButton('🔄', L.retake ?? '다시 찍기');
-  const close = toolButton('✕', '닫기');
+  const save = toolButton('💾', t('photo.save'), true);
+  const invite = toolButton('💌', t('photo.invite'), true);
+  const retake = toolButton('🔄', L.retake ?? t('photo.retake'));
+  const close = toolButton('✕', t('common.close'));
   actions.append(save, invite, retake, close);
   card.append(img, status, actions);
   layer.append(card);
@@ -221,7 +222,7 @@ export function openPhotoResult(o: PhotoResultOptions): void {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    status.textContent = L.saved ?? '사진을 저장했어요';
+    status.textContent = L.saved ?? t('photo.saved');
   });
 
   // 공유 창이 있으면 사진 + 초대 링크를 함께, 없으면 링크를 복사
@@ -232,8 +233,8 @@ export function openPhotoResult(o: PhotoResultOptions): void {
       try {
         const file = new File([await toBlob(o.image)], fileName, { type: 'image/png' });
         const withFile = navigator.canShare?.({ files: [file] }) ?? false;
-        await navigator.share({ title: L.shareTitle ?? '크리스마스 마을 사진관', text, url: o.inviteUrl, ...(withFile ? { files: [file] } : {}) });
-        status.textContent = '초대장을 보냈어요 💌';
+        await navigator.share({ title: L.shareTitle ?? t('photo.shareTitle'), text, url: o.inviteUrl, ...(withFile ? { files: [file] } : {}) });
+        status.textContent = t('photo.inviteSent');
         return;
       } catch (e) {
         if (e instanceof DOMException && e.name === 'AbortError') return; // 사용자가 닫음
@@ -241,7 +242,7 @@ export function openPhotoResult(o: PhotoResultOptions): void {
     }
     try {
       await navigator.clipboard.writeText(`${text}\n${o.inviteUrl}`);
-      status.textContent = '초대 링크를 복사했어요! 친구에게 붙여넣어 보내 보세요 💌';
+      status.textContent = t('photo.linkCopied');
     } catch {
       status.textContent = o.inviteUrl;
     }

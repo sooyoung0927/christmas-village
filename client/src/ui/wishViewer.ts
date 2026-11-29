@@ -1,3 +1,4 @@
+import { formatMonthDay, t } from '../i18n';
 import './wish.css';
 import type { Wish } from '../../../shared/wish';
 import { WISH_PAPER } from '../constants';
@@ -5,8 +6,7 @@ import { WISH_PAPER } from '../constants';
 let current: HTMLDivElement | null = null;
 
 function formatDate(ms: number): string {
-  const d = new Date(ms);
-  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  return formatMonthDay(new Date(ms));
 }
 
 export interface WishViewOptions {
@@ -24,17 +24,17 @@ function reportRow(opts: WishViewOptions, dismiss: () => void): HTMLDivElement {
 
   const idle = () => {
     if (opts.reported) {
-      row.replaceChildren(Object.assign(document.createElement('span'), { className: 'wish-view-report-done', textContent: '🚩 신고한 소원이에요' }));
+      row.replaceChildren(Object.assign(document.createElement('span'), { className: 'wish-view-report-done', textContent: t('wish.reportedDone') }));
       return;
     }
-    const open = mk('🚩 신고하기');
+    const open = mk(t('wish.report'));
     open.addEventListener('click', confirm);
     row.replaceChildren(open);
   };
   const confirm = () => {
-    const q = Object.assign(document.createElement('span'), { className: 'wish-view-report-q', textContent: '불쾌한 소원인가요?' });
-    const yes = mk('신고', 'wish-view-report-btn strong');
-    const no = mk('취소');
+    const q = Object.assign(document.createElement('span'), { className: 'wish-view-report-q', textContent: t('wish.reportQ') });
+    const yes = mk(t('wish.reportYes'), 'wish-view-report-btn strong');
+    const no = mk(t('common.cancel'));
     no.addEventListener('click', idle);
     yes.addEventListener('click', async () => {
       yes.disabled = no.disabled = true;
@@ -56,7 +56,7 @@ export function showWish(wish: Wish, opts: WishViewOptions = {}): void {
   memo.className = 'wish-view';
   memo.style.setProperty('--paper', WISH_PAPER[wish.color].css);
   memo.setAttribute('role', 'dialog');
-  memo.setAttribute('aria-label', `${wish.nickname}님의 소원`);
+  memo.setAttribute('aria-label', t('wish.ofName', { name: wish.nickname }));
 
   const text = document.createElement('p');
   text.className = 'wish-view-text';
@@ -67,10 +67,10 @@ export function showWish(wish: Wish, opts: WishViewOptions = {}): void {
   const close = document.createElement('button');
   close.className = 'btn btn-secondary wish-view-close';
   close.type = 'button';
-  close.textContent = '닫기';
+  close.textContent = t('common.close');
 
   memo.append(text, by);
-  if (wish.isPrivate) memo.append(Object.assign(document.createElement('p'), { className: 'wish-view-private', textContent: '🔒 나만 볼 수 있는 소원이에요' }));
+  if (wish.isPrivate) memo.append(Object.assign(document.createElement('p'), { className: 'wish-view-private', textContent: t('wish.privateNote') }));
   memo.append(close);
   if (opts.onReport) memo.append(reportRow(opts, () => dismiss()));
   layer.append(memo);

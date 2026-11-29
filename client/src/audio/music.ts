@@ -1,6 +1,16 @@
+import { t, type Key } from '../i18n';
 import { MUSIC } from '../constants';
 import { parseTrack, SONGS, type NoteEvent } from './songs';
 import { playBass, playNote } from './synth';
+
+/** 곡 이름은 songs.ts의 한국어 제목이 기준(회전목마 곡 고르기에도 씀). 보여 줄 때만 번역 */
+const SONG_KEYS: Record<string, Key> = {
+  '고요한 밤 거룩한 밤': 'song.silentNight',
+  징글벨: 'song.jingleBells',
+  'We Wish You a Merry Christmas': 'song.weWish',
+  '오 크리스마스 트리 (O Tannenbaum)': 'song.tannenbaum',
+};
+const songTitle = (title: string) => (SONG_KEYS[title] ? t(SONG_KEYS[title]) : title);
 
 export interface MusicSettings {
   enabled: boolean;
@@ -79,7 +89,7 @@ export class MusicPlayer {
   }
 
   get currentTitle(): string {
-    return this.songs[this.songIndex].title;
+    return songTitle(this.songs[this.songIndex].title);
   }
 
   get playing(): boolean {

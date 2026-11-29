@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import './wish.css';
 
 export interface PlacePanelHandlers {
@@ -16,16 +17,16 @@ function button(cls: string, text: string, label?: string): HTMLButtonElement {
   return b;
 }
 
-const HINT = '트리를 누르거나 끌어서 걸 곳을 골라요';
+const HINT = t('wish.placeHint');
 
 /** 소원 위치 고르기 화면 아래쪽 패널: 안내 + ◀ 뒤로 / 여기에 걸기 ▶ */
 export class WishPlacePanel {
   private readonly layer = document.createElement('div');
   private readonly status = document.createElement('p');
-  private readonly confirm = button('btn btn-primary', '여기에 걸기');
-  private readonly back = button('btn btn-secondary', '뒤로');
-  private readonly left = button('btn btn-secondary wp-turn', '◀', '트리 왼쪽으로 돌리기');
-  private readonly right = button('btn btn-secondary wp-turn', '▶', '트리 오른쪽으로 돌리기');
+  private readonly confirm = button('btn btn-primary', t('wish.hangHere'));
+  private readonly back = button('btn btn-secondary', t('wish.back'));
+  private readonly left = button('btn btn-secondary wp-turn', '◀', t('wish.turnLeft'));
+  private readonly right = button('btn btn-secondary wp-turn', '▶', t('wish.turnRight'));
   private blocked = false;
   private busy = false;
 
@@ -34,7 +35,7 @@ export class WishPlacePanel {
     const card = document.createElement('div');
     card.className = 'card ob-card wp-card';
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', '소원 걸 곳 고르기');
+    card.setAttribute('aria-label', t('wish.placeAria'));
     this.status.className = 'wp-status';
     this.status.setAttribute('aria-live', 'polite');
 
@@ -55,13 +56,13 @@ export class WishPlacePanel {
   /** 다른 메모와 너무 가까우면 걸기 버튼을 막는다 */
   setBlocked(blocked: boolean): void {
     this.blocked = blocked;
-    this.showStatus(blocked ? '다른 소원과 너무 가까워요. 다른 곳을 골라 주세요' : HINT, blocked);
+    this.showStatus(blocked ? t('wish.tooClose') : HINT, blocked);
     this.refresh();
   }
 
   setBusy(busy: boolean): void {
     this.busy = busy;
-    this.confirm.textContent = busy ? '거는 중…' : '여기에 걸기';
+    this.confirm.textContent = busy ? t('wish.hanging') : t('wish.hangHere');
     this.refresh();
   }
 

@@ -205,13 +205,13 @@ function arriveByInvite(): void {
   player.teleport(at.x, at.z, at.facing);
   cam.snap();
   cam.resetView(at.facing + Math.PI);
-  const who = invite.from ? `${invite.from}님이` : '친구가';
+  const who = invite.from ? t('invite.fromName', { name: invite.from }) : t('invite.friend');
   showToast(
     invite.to === 'tree'
-      ? `${who} 소원 트리 앞으로 초대했어요! 눈꽃이를 눌러 같이 사진 찍어 보세요 ☃️`
+      ? t('invite.tree', { who, npc: t('npc.name') })
       : invite.to === 'cookie'
-        ? `${who} 쿠키 공방으로 초대했어요! 나만의 진저브레드 쿠키를 꾸며 보세요 🍪`
-        : `${who} 사진관으로 초대했어요! 사진 기기를 눌러 찍어 보세요 📸`,
+        ? t('invite.cookie', { who })
+        : t('invite.studio', { who }),
     TOAST.longDuration,
   );
 }
@@ -383,16 +383,16 @@ const map = new MapFeature({
   cam,
   ui,
   zones: [
-    { icon: '⛄', label: '광장', x: spawn.x, z: spawn.z, facing: zoneFacing(spawn.x, spawn.z, 0, 0) },
-    { icon: '🎄', label: '소원 트리', x: 0, z: WISH_TREE.interactRadius - 1.5, facing: Math.PI },
-    { icon: '📸', label: '사진관', x: studio.entrance.x, z: studio.entrance.z, facing: studio.entranceFacing },
-    { icon: '☃️', label: '눈덩이 게임', x: booth.throwSpot.x, z: booth.throwSpot.z, facing: booth.facing },
-    { icon: '🔥', label: '캠프파이어', x: fireSpot.x, z: fireSpot.z, facing: zoneFacing(fireSpot.x, fireSpot.z, world.campfire.center.x, world.campfire.center.z) },
-    { icon: '📮', label: '우체통', ...world.postbox.arrival },
-    { icon: '🍪', label: '쿠키 공방', x: world.cookieStall.front.x, z: world.cookieStall.front.z, facing: world.cookieStall.facingStall },
-    { icon: '🎹', label: '바닥 피아노', x: world.floorPiano.front.x, z: world.floorPiano.front.z, facing: world.floorPiano.facingKeys },
-    { icon: '🎠', label: '회전목마', x: world.carousel.entrance.x, z: world.carousel.entrance.z, facing: world.carousel.facingCarousel },
-    { icon: '🎡', label: '대관람차', x: wheelSpot.x, z: wheelSpot.z, facing: world.ferrisWheel.facingWheel },
+    { icon: '⛄', label: t('zone.plaza'), x: spawn.x, z: spawn.z, facing: zoneFacing(spawn.x, spawn.z, 0, 0) },
+    { icon: '🎄', label: t('zone.tree'), x: 0, z: WISH_TREE.interactRadius - 1.5, facing: Math.PI },
+    { icon: '📸', label: t('zone.studio'), x: studio.entrance.x, z: studio.entrance.z, facing: studio.entranceFacing },
+    { icon: '☃️', label: t('zone.snowball'), x: booth.throwSpot.x, z: booth.throwSpot.z, facing: booth.facing },
+    { icon: '🔥', label: t('zone.campfire'), x: fireSpot.x, z: fireSpot.z, facing: zoneFacing(fireSpot.x, fireSpot.z, world.campfire.center.x, world.campfire.center.z) },
+    { icon: '📮', label: t('zone.postbox'), ...world.postbox.arrival },
+    { icon: '🍪', label: t('zone.cookie'), x: world.cookieStall.front.x, z: world.cookieStall.front.z, facing: world.cookieStall.facingStall },
+    { icon: '🎹', label: t('zone.piano'), x: world.floorPiano.front.x, z: world.floorPiano.front.z, facing: world.floorPiano.facingKeys },
+    { icon: '🎠', label: t('zone.carousel'), x: world.carousel.entrance.x, z: world.carousel.entrance.z, facing: world.carousel.facingCarousel },
+    { icon: '🎡', label: t('zone.ferris'), x: wheelSpot.x, z: wheelSpot.z, facing: world.ferrisWheel.facingWheel },
   ],
 });
 mapBtn.addEventListener('click', () => map.open());

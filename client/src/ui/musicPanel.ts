@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import './music.css';
 import type { MusicPlayer } from '../audio/music';
 
@@ -25,10 +26,10 @@ const fmt = (sec: number) => {
 export function attachMusicPanel(button: HTMLElement, music: MusicPlayer): void {
   const panel = el('div', 'card music-panel hidden');
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', '배경음악');
+  panel.setAttribute('aria-label', t('music.aria'));
 
   const head = el('div', 'music-head');
-  head.append(el('span', 'music-title', '🎵 오르골 캐롤'));
+  head.append(el('span', 'music-title', t('music.title')));
   const title = el('div', 'music-song');
 
   // 진행 막대: 채워진 부분은 --k 로 그린다
@@ -37,7 +38,7 @@ export function attachMusicPanel(button: HTMLElement, music: MusicPlayer): void 
   seek.min = '0';
   seek.max = '1000';
   seek.value = '0';
-  seek.setAttribute('aria-label', '곡 위치');
+  seek.setAttribute('aria-label', t('music.seek'));
   const times = el('div', 'music-times');
   const timeNow = el('span');
   const timeAll = el('span');
@@ -63,9 +64,9 @@ export function attachMusicPanel(button: HTMLElement, music: MusicPlayer): void 
     controls.append(b);
     return b;
   };
-  const prev = iconButton('music-skip', '이전 곡', ICONS.prev);
-  const play = iconButton('music-play', '재생', ICONS.play);
-  const next = iconButton('music-skip', '다음 곡', ICONS.next);
+  const prev = iconButton('music-skip', t('music.prev'), ICONS.prev);
+  const play = iconButton('music-play', t('music.play'), ICONS.play);
+  const next = iconButton('music-skip', t('music.next'), ICONS.next);
 
   const volRow = el('label', 'music-volume');
   volRow.append(el('span', undefined, '🔈'));
@@ -74,7 +75,7 @@ export function attachMusicPanel(button: HTMLElement, music: MusicPlayer): void 
   vol.min = '0';
   vol.max = '100';
   vol.value = String(Math.round(music.settings.volume * 100));
-  vol.setAttribute('aria-label', '볼륨');
+  vol.setAttribute('aria-label', t('music.volume'));
   vol.addEventListener('input', () => music.setVolume(Number(vol.value) / 100));
   volRow.append(vol, el('span', undefined, '🔊'));
 
@@ -96,7 +97,7 @@ export function attachMusicPanel(button: HTMLElement, music: MusicPlayer): void 
     const on = music.settings.enabled;
     title.textContent = `♪ ${music.currentTitle}`;
     play.innerHTML = on ? ICONS.pause : ICONS.play;
-    play.setAttribute('aria-label', on ? '멈추기' : '재생');
+    play.setAttribute('aria-label', on ? t('music.pause') : t('music.play'));
     play.setAttribute('aria-pressed', String(on));
     button.textContent = on ? '🎵' : '🔇';
     refreshProgress();

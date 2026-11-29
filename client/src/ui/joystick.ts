@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import './joystick.css';
 import { JOYSTICK } from '../constants';
 import type { KeyboardInput } from '../core/keyboard';
@@ -18,7 +19,7 @@ export function attachTouchControls(input: KeyboardInput): { setVisible(v: boole
   root.className = 'touch-controls';
   const base = document.createElement('div');
   base.className = 'joy-base';
-  base.setAttribute('aria-label', '이동 조이스틱');
+  base.setAttribute('aria-label', t('joy.aria'));
   const knob = document.createElement('div');
   knob.className = 'joy-knob';
   base.append(knob);
@@ -26,7 +27,7 @@ export function attachTouchControls(input: KeyboardInput): { setVisible(v: boole
   jump.type = 'button';
   jump.className = 'joy-jump';
   jump.textContent = '⤒';
-  jump.setAttribute('aria-label', '점프');
+  jump.setAttribute('aria-label', t('joy.jump'));
   root.append(base, jump);
   document.body.append(root);
 

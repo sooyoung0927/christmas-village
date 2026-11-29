@@ -1,3 +1,4 @@
+import { t, type Key } from '../i18n';
 import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { Accessory } from '../character/accessories';
@@ -5,11 +6,10 @@ import type { PlayerController } from '../character/playerController';
 import { HUNT, TOAST } from '../constants';
 import { showToast } from '../ui/toast';
 import type { UiLock } from '../ui/uiLock';
-import { iGa } from '../utils/korean';
 import { createGift } from '../world/gift';
 import { huntProgress, newlyUnlocked } from './progress';
 
-const NAMES: Partial<Record<Accessory, string>> = { earmuffs: '🎧 귀마개', antlers: '🦌 루돌프 뿔', crown: '👑 왕관' };
+const NAMES: Partial<Record<Accessory, string>> = { earmuffs: `🎧 ${t('acc.earmuffs')}`, antlers: `🦌 ${t('acc.antlers')}`, crown: `👑 ${t('acc.crown')}` };
 
 let sparkleTex: THREE.CanvasTexture | null = null;
 /** 네 갈래 반짝임 텍스처 */
@@ -85,7 +85,7 @@ export class GiftHunt {
     this.counter = document.createElement('button');
     this.counter.type = 'button';
     this.counter.className = 'hud-btn hunt-counter';
-    this.counter.setAttribute('aria-label', '숨은 선물 찾기 진행도');
+    this.counter.setAttribute('aria-label', t('gift.aria'));
     this.counter.addEventListener('click', () => this.showHint());
     document.querySelector('.hud-top')?.prepend(this.counter);
     this.refreshCounter();
@@ -101,11 +101,11 @@ export class GiftHunt {
   private showHint(): void {
     const left = this.gifts.filter((g) => g.collecting === null);
     if (!left.length) {
-      showToast('🎉 숨은 선물을 모두 찾았어요! 🎨 꾸미기에서 새 장식을 골라 보세요', TOAST.longDuration);
+      showToast(t('gift.allDone'), TOAST.longDuration);
       return;
     }
     const g = left[Math.floor(Math.random() * left.length)];
-    showToast(`🎁 마을 곳곳에 선물이 숨어 있어요. 힌트: "${g.hint}" 쯤을 찾아봐요`, TOAST.longDuration);
+    showToast(t('gift.hint', { hint: t(`gift.hint.${g.id}` as Key) }), TOAST.longDuration);
   }
 
   private collect(g: HiddenGift): void {
@@ -116,10 +116,11 @@ export class GiftHunt {
     const opened = newlyUnlocked(n)
       .map((a) => NAMES[a])
       .filter(Boolean);
-    const what = iGa(opened.join(', '));
-    if (n >= huntProgress.total) showToast(`🎉 선물을 모두 찾았어요! ${what} 열렸어요 · 🎨 꾸미기에서 써 보세요`, TOAST.longDuration);
-    else if (opened.length) showToast(`🎁 숨은 선물 ${n}/${huntProgress.total} · 🎉 ${what} 열렸어요! 🎨 꾸미기에서 써 보세요`, TOAST.longDuration);
-    else showToast(`🎁 숨은 선물을 찾았어요! (${n}/${huntProgress.total})`);
+    const what = opened.join(', ');
+    const total = huntProgress.total;
+    if (n >= total) showToast(t('gift.allFound', { what }), TOAST.longDuration);
+    else if (opened.length) showToast(t('gift.unlocked', { n, total, what }), TOAST.longDuration);
+    else showToast(t('gift.found', { n, total }));
   }
 
   update(t: number, dt: number): void {

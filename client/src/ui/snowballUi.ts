@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import './snowball.css';
 import { SNOWBALL_DURATION_MS, SNOWBALL_RING_SCORES, type FinishSessionResponse, type MyRank, type Rankings } from '../../../shared/snowball';
 import { SNOWBALL_GAME } from '../constants';
@@ -15,12 +16,12 @@ function rankingColumn(title: string, entries: Rankings['daily'] | null): HTMLEl
   const col = el('div', 'sb-rank-col');
   col.append(el('h3', 'sb-rank-title', title));
   const list = el('ol', 'sb-rank-list');
-  if (!entries) list.append(el('li', 'sb-rank-empty', '불러오는 중…'));
-  else if (entries.length === 0) list.append(el('li', 'sb-rank-empty', '아직 기록이 없어요'));
+  if (!entries) list.append(el('li', 'sb-rank-empty', t('common.loading')));
+  else if (entries.length === 0) list.append(el('li', 'sb-rank-empty', t('sb.noRecords')));
   else
     entries.forEach((e, i) => {
       const li = el('li', 'sb-rank-item' + (e.mine ? ' mine' : ''));
-      li.append(el('span', 'sb-rank-medal', MEDALS[i] ?? `${i + 1}`), el('span', 'sb-rank-name', e.nickname), el('span', 'sb-rank-score', `${e.score}점`));
+      li.append(el('span', 'sb-rank-medal', MEDALS[i] ?? `${i + 1}`), el('span', 'sb-rank-name', e.nickname), el('span', 'sb-rank-score', t('sb.points', { n: e.score })));
       list.append(li);
     });
   col.append(list);
@@ -33,12 +34,12 @@ function rankingsBlock(r: Rankings | null, error?: string): HTMLElement {
     wrap.append(el('p', 'sb-rank-empty', error));
     return wrap;
   }
-  wrap.append(rankingColumn('오늘 TOP3', r?.daily ?? null), rankingColumn('전체 TOP3', r?.allTime ?? null));
+  wrap.append(rankingColumn(t('sb.today'), r?.daily ?? null), rankingColumn(t('sb.allTime'), r?.allTime ?? null));
   // 내 순위 (TOP3 밖이어도 몇 등인지)
   if (r && (r.me.daily || r.me.allTime)) {
     const mine = el('p', 'sb-my-rank');
-    const part = (label: string, m: MyRank | null) => (m ? `${label} ${m.rank}위 / ${m.total}명 (${m.score}점)` : `${label} 기록 없음`);
-    mine.textContent = `🏅 내 순위 · ${part('오늘', r.me.daily)} · ${part('전체', r.me.allTime)}`;
+    const part = (label: string, m: MyRank | null) => (m ? t('sb.myRankPart', { label, rank: m.rank, total: m.total, score: m.score }) : t('sb.myRankNone', { label }));
+    mine.textContent = t('sb.myRank', { daily: part(t('sb.todayShort'), r.me.daily), all: part(t('sb.allShort'), r.me.allTime) });
     wrap.append(mine);
   }
   return wrap;
@@ -64,11 +65,11 @@ export interface IntroOptions {
 
 /** 시작 전 안내 + 랭킹 */
 export function openSnowballIntro(opts: IntroOptions): void {
-  const { layer, card } = makeCard('☃️ 눈덩이 던지기', '눈덩이 게임');
+  const { layer, card } = makeCard(t('sb.title'), t('sb.aria'));
   const [s3, s2, s1] = SNOWBALL_RING_SCORES;
   card.append(
-    el('p', 'sb-rules', `${SNOWBALL_DURATION_MS / 1000}초 동안 움직이는 과녁에 눈덩이를 던져요. 화면을 누른 곳으로 날아가요!`),
-    el('p', 'sb-rules sb-rules-points', `가운데 ${s3}점 · 안쪽 ${s2}점 · 바깥 ${s1}점 · 갈수록 빨라져요`),
+    el('p', 'sb-rules', t('sb.rules', { sec: SNOWBALL_DURATION_MS / 1000 })),
+    el('p', 'sb-rules sb-rules-points', t('sb.rulesPoints', { s3, s2, s1 })),
   );
   let rank = rankingsBlock(null);
   card.append(rank);
@@ -79,7 +80,7 @@ export function openSnowballIntro(opts: IntroOptions): void {
       rank = next;
     },
     () => {
-      const next = rankingsBlock(null, '랭킹을 불러오지 못했어요');
+      const next = rankingsBlock(null, t('sb.rankFail'));
       rank.replaceWith(next);
       rank = next;
     },
@@ -87,8 +88,8 @@ export function openSnowballIntro(opts: IntroOptions): void {
 
   const error = el('p', 'ob-error');
   const actions = el('div', 'ob-actions');
-  const close = el('button', 'btn btn-secondary', '닫기');
-  const start = el('button', 'btn btn-primary', '시작하기');
+  const close = el('button', 'btn btn-secondary', t('common.close'));
+  const start = el('button', 'btn btn-primary', t('common.start'));
   close.type = start.type = 'button';
   actions.append(close, start);
   card.append(error, actions);
@@ -100,7 +101,7 @@ export function openSnowballIntro(opts: IntroOptions): void {
   });
   start.addEventListener('click', async () => {
     start.disabled = close.disabled = true;
-    start.textContent = '준비 중…';
+    start.textContent = t('sb.preparing');
     error.textContent = '';
     try {
       await opts.onStart();
@@ -108,7 +109,7 @@ export function openSnowballIntro(opts: IntroOptions): void {
     } catch (e) {
       error.textContent = e instanceof Error ? e.message : String(e);
       start.disabled = close.disabled = false;
-      start.textContent = '시작하기';
+      start.textContent = t('common.start');
     }
   });
 }
@@ -123,9 +124,9 @@ export interface ResultOptions {
 
 /** 끝난 뒤 점수 + 최고 기록 + 랭킹 */
 export function openSnowballResult(opts: ResultOptions): void {
-  const { layer, card } = makeCard('게임 끝! ☃️', '눈덩이 게임 결과');
-  card.append(el('p', 'sb-final', `${opts.score}점`));
-  const sub = el('p', 'sb-best', '기록하는 중…');
+  const { layer, card } = makeCard(t('sb.over'), t('sb.resultAria'));
+  card.append(el('p', 'sb-final', t('sb.points', { n: opts.score })));
+  const sub = el('p', 'sb-best', t('sb.saving'));
   card.append(sub);
   let rank = rankingsBlock(null);
   card.append(rank);
@@ -133,13 +134,13 @@ export function openSnowballResult(opts: ResultOptions): void {
   opts.result.then(
     (r) => {
       const isBest = r.score > 0 && r.score >= r.best;
-      sub.textContent = isBest ? '🎉 내 최고 기록이에요!' : `내 최고 기록 ${r.best}점`;
+      sub.textContent = isBest ? t('sb.newBest') : t('sb.best', { n: r.best });
       const next = rankingsBlock(r.rankings);
       rank.replaceWith(next);
       rank = next;
     },
     (e) => {
-      sub.textContent = e instanceof Error ? e.message : '기록하지 못했어요';
+      sub.textContent = e instanceof Error ? e.message : t('sb.saveFail');
       sub.classList.add('error');
       const next = rankingsBlock(null, '');
       rank.replaceWith(next);
@@ -148,8 +149,8 @@ export function openSnowballResult(opts: ResultOptions): void {
   );
 
   const actions = el('div', 'ob-actions');
-  const close = el('button', 'btn btn-secondary', '닫기');
-  const retry = el('button', 'btn btn-primary', '다시 하기');
+  const close = el('button', 'btn btn-secondary', t('common.close'));
+  const retry = el('button', 'btn btn-primary', t('sb.retry'));
   close.type = retry.type = 'button';
   actions.append(close, retry);
   card.append(actions);
@@ -169,7 +170,7 @@ export class SnowballHud {
   private readonly time = el('span', 'sb-hud-time');
   private readonly score = el('span', 'sb-hud-score');
   private readonly countdown = el('div', 'sb-countdown hidden');
-  private readonly quit = el('button', 'hud-btn sb-quit hidden', '그만하기');
+  private readonly quit = el('button', 'hud-btn sb-quit hidden', t('sb.quit'));
   private lastTime = -1;
   private lastCount = '';
 

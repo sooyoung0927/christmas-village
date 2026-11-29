@@ -1,3 +1,4 @@
+import { t, type Key } from '../i18n';
 import './vending.css';
 import { VENDING } from '../constants';
 
@@ -15,15 +16,15 @@ export function openVendingCard(o: { onPick(d: Drink): void; onClose(): void }):
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card vend-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '따뜻한 음료 자판기');
-  card.append(el('h2', 'ob-title', '♨ 따뜻한 음료 자판기'), el('p', 'vend-sub', '마시고 싶은 걸 골라요. 몸도 마음도 따뜻해질 거예요'));
+  card.setAttribute('aria-label', t('vend.aria'));
+  card.append(el('h2', 'ob-title', t('vend.title')), el('p', 'vend-sub', t('vend.sub')));
 
   const row = el('div', 'ob-options');
   row.style.setProperty('--cols', '2');
   for (const d of VENDING.drinks) {
     const b = el('button', 'ob-option');
     b.type = 'button';
-    b.append(el('span', 'ob-option-icon', d.icon), el('span', 'ob-option-text', d.label));
+    b.append(el('span', 'ob-option-icon', d.icon), el('span', 'ob-option-text', t(`drink.${d.id}` as Key)));
     b.addEventListener('click', () => {
       layer.remove();
       o.onPick(d);
@@ -33,7 +34,7 @@ export function openVendingCard(o: { onPick(d: Drink): void; onClose(): void }):
   card.append(row);
 
   const actions = el('div', 'ob-actions');
-  const close = el('button', 'btn btn-secondary', '닫기');
+  const close = el('button', 'btn btn-secondary', t('common.close'));
   close.type = 'button';
   close.addEventListener('click', () => {
     layer.remove();

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import './map.css';
 
 export interface MapZone {
@@ -27,21 +28,21 @@ export function openMapModal(o: MapModalOptions): void {
   const card = document.createElement('div');
   card.className = 'card map-card';
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '마을 지도');
+  card.setAttribute('aria-label', t('map.aria'));
 
   const title = document.createElement('h2');
   title.className = 'ob-title';
-  title.textContent = '🗺️ 마을 지도';
+  title.textContent = t('map.title');
   const hint = document.createElement('p');
   hint.className = 'map-hint';
-  hint.textContent = '가고 싶은 곳을 누르면 바로 이동해요';
+  hint.textContent = t('map.hint');
 
   const view = document.createElement('div');
   view.className = 'map-view';
   const img = o.image;
   img.className = 'map-shot';
   img.setAttribute('role', 'img');
-  img.setAttribute('aria-label', '위에서 본 마을');
+  img.setAttribute('aria-label', t('map.imgAria'));
   view.append(img);
 
   // 월드 (x, z) → 지도 위 % (위쪽 = -Z)
@@ -65,7 +66,7 @@ export function openMapModal(o: MapModalOptions): void {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'map-zone';
-    b.setAttribute('aria-label', `${zone.label}(으)로 이동`);
+    b.setAttribute('aria-label', t('map.goTo', { place: zone.label }));
     const icon = document.createElement('span');
     icon.className = 'map-zone-icon';
     icon.textContent = zone.icon;
@@ -83,14 +84,14 @@ export function openMapModal(o: MapModalOptions): void {
 
   const me = document.createElement('div');
   me.className = 'map-me';
-  me.textContent = '나';
+  me.textContent = t('map.me');
   place(me, o.me.x, o.me.z);
   view.append(me);
 
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'btn btn-secondary map-close';
-  closeBtn.textContent = '닫기';
+  closeBtn.textContent = t('common.close');
   closeBtn.addEventListener('click', () => {
     close();
     o.onClose();

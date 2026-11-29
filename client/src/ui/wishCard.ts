@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import './wish.css';
 import { charLength, cleanText, WISH_COLORS, WISH_MAX, type WishColor } from '../../../shared/wish';
 import { WISH_PAPER } from '../constants';
@@ -34,15 +35,15 @@ export function openWishCard(opts: WishCardOptions): void {
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '소원 쓰기');
+  card.setAttribute('aria-label', t('wish.writeAria'));
   layer.append(card);
-  card.append(el('h2', 'ob-title', '트리에 소원을 걸어요 🎄'));
+  card.append(el('h2', 'ob-title', t('wish.writeTitle')));
 
   // ── 내용
   const memoWrap = el('div', 'wish-memo');
   const textarea = el('textarea', 'wish-text');
   textarea.rows = 3;
-  textarea.placeholder = '어떤 소원을 빌까요?';
+  textarea.placeholder = t('wish.placeholder');
   textarea.maxLength = WISH_MAX * 2; // 이모지는 2칸이라 넉넉히, 실제 제한은 글자 수로
   textarea.value = draft.content;
   const meta = el('div', 'wish-meta');
@@ -88,12 +89,12 @@ export function openWishCard(opts: WishCardOptions): void {
   };
 
   makeRow(
-    '메모지',
+    t('wish.paper'),
     WISH_COLORS,
     (c, b) => {
       b.classList.add('wish-color');
       b.style.setProperty('--paper', WISH_PAPER[c].css);
-      b.append(el('span', 'wish-swatch'), el('span', 'ob-option-text', WISH_PAPER[c].label));
+      b.append(el('span', 'wish-swatch'), el('span', 'ob-option-text', t(`wishColor.${c}`)));
     },
     () => draft.color,
     (c) => {
@@ -103,9 +104,9 @@ export function openWishCard(opts: WishCardOptions): void {
   );
 
   makeRow(
-    '누가 볼 수 있나요?',
+    t('wish.whoSees'),
     VISIBILITY,
-    (v, b) => b.append(el('span', 'ob-option-icon', v === 'public' ? '👥' : '🔒'), el('span', 'ob-option-text', v === 'public' ? '모두에게 공개' : '나만 보기')),
+    (v, b) => b.append(el('span', 'ob-option-icon', v === 'public' ? '👥' : '🔒'), el('span', 'ob-option-text', v === 'public' ? t('wish.public') : t('wish.private'))),
     () => (draft.isPrivate ? 'private' : 'public'),
     (v) => (draft.isPrivate = v === 'private'),
   );
@@ -116,9 +117,9 @@ export function openWishCard(opts: WishCardOptions): void {
 
   // ── 버튼
   const actions = el('div', 'ob-actions');
-  const cancel = el('button', 'btn btn-secondary', '취소');
+  const cancel = el('button', 'btn btn-secondary', t('common.cancel'));
   cancel.type = 'button';
-  const confirm = el('button', 'btn btn-primary', '걸 곳 고르기 →');
+  const confirm = el('button', 'btn btn-primary', t('wish.pickSpot'));
   confirm.type = 'button';
   actions.append(cancel, confirm);
   card.append(actions);
@@ -133,12 +134,12 @@ export function openWishCard(opts: WishCardOptions): void {
     const content = cleanText(textarea.value);
     const n = charLength(content);
     if (n === 0) {
-      error.textContent = '소원을 적어 주세요';
+      error.textContent = t('wish.empty');
       textarea.focus();
       return;
     }
     if (n > WISH_MAX) {
-      error.textContent = `${WISH_MAX}자까지 쓸 수 있어요`;
+      error.textContent = t('wish.tooLong', { max: WISH_MAX });
       return;
     }
     close();

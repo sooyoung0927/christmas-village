@@ -127,7 +127,7 @@ export class PhotoFeature {
     const s = d.studio;
     this.studioSet = {
       invite: 'studio',
-      inviteText: (n) => `${n}님이 크리스마스 마을 사진관에 초대했어요! 같이 사진 찍어요 📸🎄`,
+      inviteText: (n) => t('studio.inviteText', { name: n }),
       spot: s.photoSpot,
       facing: s.facing,
       view: PHOTO.camera,
@@ -163,9 +163,9 @@ export class PhotoFeature {
   }
 
   private name(id: string | null): string {
-    if (!id) return '누군가';
+    if (!id) return t('common.someone');
     if (id === this.d.net.myId()) return this.d.getProfile()?.nickname ?? '';
-    return this.d.net.nickname(id) || '누군가';
+    return this.d.net.nickname(id) || t('common.someone');
   }
 
   /** 사진 기기를 눌렀을 때: 누가 쓰는 중이면 안내, 아니면 혼자 / 같이 고르기 */
@@ -174,7 +174,7 @@ export class PhotoFeature {
     const net = this.d.net;
     const s = this.studio;
     if (net.isOnline() && s.host && s.host !== net.myId()) {
-      showToast(`지금 ${this.name(s.host)}님이 사진을 찍는 중이에요. 앞사람이 다 찍은 뒤에 해 주세요 📸`);
+      showToast(t('studio.busy', { name: this.name(s.host) }));
       return;
     }
     if (!this.d.ui.lock()) return;
@@ -183,7 +183,7 @@ export class PhotoFeature {
       // 고르는 사이 누가 먼저 들어왔으면
       if (net.isOnline() && this.studio.host && this.studio.host !== net.myId()) {
         this.d.ui.unlock();
-        showToast(`방금 ${this.name(this.studio.host)}님이 먼저 들어왔어요. 앞사람이 다 찍은 뒤에 해 주세요`);
+        showToast(t('studio.beaten', { name: this.name(this.studio.host) }));
         return;
       }
       if (!net.isOnline()) {
@@ -217,7 +217,7 @@ export class PhotoFeature {
       onInvite: (ids) => {
         this.picker = null;
         this.d.net.send({ a: 'invite', ids });
-        showToast(`${ids.map((id) => this.name(id)).join(', ')}님에게 초대를 보냈어요. 대답을 기다려요 📨`);
+        showToast(t('studio.invitesSent', { names: ids.map((id) => this.name(id)).join(', ') }));
       },
       onClose: () => (this.picker = null),
     });
@@ -234,7 +234,7 @@ export class PhotoFeature {
     this.inviteCard.show(nickname, (ok) => {
       this.invitedBy = null;
       if (ok && (this.state !== 'idle' || this.d.ui.isBusy)) {
-        showToast('하던 걸 먼저 끝내 주세요');
+        showToast(t('common.finishFirst'));
         ok = false;
       }
       this.joining = ok;
@@ -258,13 +258,13 @@ export class PhotoFeature {
         if (!this.joining) break;
         this.joining = false;
         if (msg.ok) {
-          showToast('📸 사진관으로 왔어요! 포즈를 골라 보세요');
+          showToast(t('studio.arrived'));
           this.startAt(this.studioSet, false, 'member');
-        } else showToast('사진 찍기가 이미 끝났거나 자리가 꽉 찼어요');
+        } else showToast(t('studio.closed'));
         break;
       case 'studioReply':
         if (this.role !== 'host' || this.state === 'idle') break;
-        showToast(msg.ok ? `🎉 ${msg.nickname}님이 같이 찍으러 왔어요!` : `${msg.nickname}님은 지금 같이 찍기 어렵대요`);
+        showToast(msg.ok ? t('studio.joined', { name: msg.nickname }) : t('studio.declined', { name: msg.nickname }));
         break;
       case 'studioShoot':
         if (this.role !== 'solo' && this.state === 'posing') {
@@ -306,10 +306,10 @@ export class PhotoFeature {
   /** 서버에서 내 자리가 없어졌다 (host가 나감 / 차례 넘김 / 동시에 누가 먼저 들어옴) */
   private sessionEnded(lostRace: boolean): void {
     const message = lostRace
-      ? '다른 분이 한발 먼저 사진관에 들어왔어요. 앞사람이 다 찍은 뒤에 해 주세요'
+      ? t('studio.endBeaten')
       : this.role === 'member'
-        ? '찍는 분이 나가서 사진 찍기가 끝났어요'
-        : '사진관은 한 번에 5분까지 쓸 수 있어서 끝났어요';
+        ? t('studio.endHostLeft')
+        : t('studio.endTimeout');
     if (this.state === 'result') {
       this.sessionGone = true;
       showToast(message);
@@ -348,10 +348,10 @@ export class PhotoFeature {
     const s = this.studio;
     const n = s.members.length;
     const names = s.members.map((id) => this.name(id)).join(', ');
-    if (this.role === 'member') return `📸 찰칵은 ${this.name(s.host)}님이 눌러요 · 함께 ${names}`;
+    if (this.role === 'member') return t('studio.memberNote', { host: this.name(s.host), names });
     if (this.role === 'host') {
-      const waiting = s.invited.length ? ` · 대답 기다리는 중: ${s.invited.map((id) => this.name(id)).join(', ')}` : '';
-      return n > 1 || waiting ? `함께 찍어요: ${names} (${n}/${STUDIO_MAX})${waiting}` : '';
+      const waiting = s.invited.length ? t('studio.waiting', { names: s.invited.map((id) => this.name(id)).join(', ') }) : '';
+      return n > 1 || waiting ? t('studio.together', { names, n, max: STUDIO_MAX, waiting }) : '';
     }
     return '';
   }

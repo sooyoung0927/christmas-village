@@ -66,8 +66,8 @@ export class CookieFeature {
     openPhotoResult({
       image: composeCookieCard(cookie, nickname),
       inviteUrl: makeInviteUrl(nickname, 'cookie', this.d.getRoom()),
-      inviteText: `${nickname}님이 크리스마스 마을에서 쿠키를 꾸몄어요! 같이 꾸며요 🍪🎄`,
-      labels: { title: '꾸민 쿠키', retake: '하나 더', saved: '쿠키 카드를 저장했어요', shareTitle: '크리스마스 마을 쿠키 공방', fileName: COOKIE.card.fileName },
+      inviteText: t('cookie.inviteText', { name: nickname }),
+      labels: { title: t('cookie.resultTitle'), retake: t('cookie.another'), saved: t('cookie.saved'), shareTitle: t('cookie.shareTitle'), fileName: COOKIE.card.fileName },
       onRetake: () => this.decorate(),
       onClose: () => this.close(),
     });

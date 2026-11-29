@@ -109,7 +109,7 @@ export class SnowballFeature {
     try {
       this.sessionId = await startSession({ playerId: profile.playerId, nickname: profile.nickname });
     } catch (e) {
-      throw new Error(errorMessage(e, '게임을 시작하지 못했어요'));
+      throw new Error(errorMessage(e, t('sb.startFail')));
     }
   }
 
@@ -135,7 +135,7 @@ export class SnowballFeature {
     this.hud.hide();
     const profile = this.d.getProfile()!;
     const result = finishSession(this.sessionId, { playerId: profile.playerId, score: this.score, throws: this.throws, hits: this.hits }).catch((e) => {
-      throw new Error(errorMessage(e, '기록하지 못했어요'));
+      throw new Error(errorMessage(e, t('sb.saveFail')));
     });
     openSnowballResult({
       score: this.score,
@@ -239,7 +239,7 @@ export class SnowballFeature {
         if (this.time >= COUNTDOWN) {
           this.state = 'playing';
           this.time = 0;
-          this.hud.setCountdown('시작!');
+          this.hud.setCountdown(t('sb.go'));
         }
         break;
       case 'playing':

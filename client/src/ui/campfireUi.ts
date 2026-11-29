@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import './campfire.css';
 import { BURN } from '../constants';
 
@@ -18,22 +19,22 @@ export function openBurnCard(o: BurnCardOptions): void {
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card burn-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '걱정 태우기');
-  card.append(el('h2', 'ob-title', '🔥 올해의 안 좋은 일, 태워 보내요'));
-  card.append(el('p', 'burn-hint', '적은 내용은 어디에도 저장되지 않고 불 속으로 사라져요.'));
+  card.setAttribute('aria-label', t('burn.aria'));
+  card.append(el('h2', 'ob-title', t('burn.title')));
+  card.append(el('p', 'burn-hint', t('burn.hint')));
 
   const paper = el('div', 'burn-paper');
   const text = el('textarea', 'burn-text');
   text.rows = 3;
-  text.placeholder = '잊고 싶은 일을 적어 보세요';
+  text.placeholder = t('burn.placeholder');
   const counter = el('div', 'burn-counter');
   paper.append(text, counter);
   card.append(paper);
 
   const error = el('p', 'ob-error');
   const actions = el('div', 'ob-actions');
-  const cancel = el('button', 'btn btn-secondary', '취소');
-  const burn = el('button', 'btn btn-primary', '🔥 불에 태우기');
+  const cancel = el('button', 'btn btn-secondary', t('common.cancel'));
+  const burn = el('button', 'btn btn-primary', t('burn.burn'));
   cancel.type = burn.type = 'button';
   actions.append(cancel, burn);
   card.append(error, actions);
@@ -57,11 +58,11 @@ export function openBurnCard(o: BurnCardOptions): void {
   burn.addEventListener('click', () => {
     const n = len();
     if (n === 0) {
-      error.textContent = '태울 내용을 적어 주세요';
+      error.textContent = t('burn.empty');
       return;
     }
     if (n > BURN.maxChars) {
-      error.textContent = `${BURN.maxChars}자까지 쓸 수 있어요`;
+      error.textContent = t('burn.tooLong', { max: BURN.maxChars });
       return;
     }
     layer.remove();
@@ -73,7 +74,7 @@ export function openBurnCard(o: BurnCardOptions): void {
 export function openRestOverlay(caption: string, onStand: () => void): () => void {
   const bar = el('div', 'rest-bar');
   bar.append(el('span', 'rest-caption', caption));
-  const stand = el('button', 'btn btn-secondary rest-stand', '일어나기');
+  const stand = el('button', 'btn btn-secondary rest-stand', t('rest.stand'));
   stand.type = 'button';
   stand.addEventListener('click', onStand);
   bar.append(stand);

@@ -9,10 +9,11 @@ export class ApiError extends Error {
   }
 }
 
+import { t } from '../i18n';
 import { OWNER_KEY_HEADER } from '../../../shared/wish';
 import { getOwnerKey } from '../profile/owner';
 
-const NETWORK_MESSAGE = '서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요';
+const NETWORK_MESSAGE = t('net.offline');
 
 /** JSON API 호출. 실패하면 서버 메시지를 담은 ApiError */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {

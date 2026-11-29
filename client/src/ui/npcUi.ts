@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import './npc.css';
 import { NPC } from '../constants';
 
@@ -13,12 +14,12 @@ function makeCard(onClose: () => void): { layer: HTMLDivElement; line: HTMLParag
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card npc-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', `${NPC.name}와 이야기`);
+  card.setAttribute('aria-label', t('npc.talkAria', { name: t('npc.name') }));
   const head = el('div', 'npc-head');
   const x = el('button', 'npc-close', '✕');
   x.type = 'button';
-  x.setAttribute('aria-label', '닫기');
-  head.append(el('span', 'npc-avatar', '☃️'), el('span', 'npc-name', NPC.name), x);
+  x.setAttribute('aria-label', t('common.close'));
+  head.append(el('span', 'npc-avatar', '☃️'), el('span', 'npc-name', t('npc.name')), x);
   const line = el('p', 'npc-line');
   line.setAttribute('aria-live', 'polite');
   const actions = el('div', 'npc-actions');
@@ -76,12 +77,12 @@ export function openNpcMenu(o: NpcMenuOptions): void {
   finish = typeText(line, NPC.greeting);
   actions.classList.add('npc-actions-grid');
   actions.append(
-    choice('💬', '대화하기', () => {
+    choice('💬', t('npc.chat'), () => {
       finish();
       remove();
       o.onTalk();
     }),
-    choice('📸', '트리 앞에서 사진', () => {
+    choice('📸', t('npc.photo'), () => {
       finish();
       remove();
       o.onPhoto();
@@ -103,7 +104,7 @@ export function openNpcTalk(o: NpcTalkOptions): void {
     o.onClose();
   });
   finish = typeText(line, o.nextLine());
-  const more = el('button', 'btn btn-primary npc-more', '💬 또 이야기해 줘');
+  const more = el('button', 'btn btn-primary npc-more', t('npc.more'));
   more.type = 'button';
   more.addEventListener('click', () => {
     finish();

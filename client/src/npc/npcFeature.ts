@@ -63,7 +63,7 @@ export class NpcFeature {
     const spot = this.home.clone().addScaledVector(right, NPC.photo.sideGap);
     this.photoSet = {
       invite: 'tree',
-      inviteText: (n) => `${n}님이 크리스마스 마을 소원 트리 앞으로 초대했어요! 눈꽃이랑 같이 사진 찍어요 ☃️🎄`,
+      inviteText: (n) => t('npc.inviteText', { name: n, npc: t('npc.name') }),
       spot,
       facing: f,
       view: NPC.photo.view,

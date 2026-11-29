@@ -1,3 +1,4 @@
+import { formatMonthDay, t } from '../i18n';
 import './letter.css';
 import { LETTER_MAX, type Letter } from '../../../shared/letter';
 
@@ -16,8 +17,7 @@ export function dDay(openAt: number, now = Date.now()): number {
 }
 
 function formatDate(ms: number): string {
-  const d = new Date(ms);
-  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  return formatMonthDay(new Date(ms));
 }
 
 export interface LetterWriteOptions {
@@ -32,15 +32,15 @@ export function openLetterWrite(o: LetterWriteOptions): void {
   const layer = el('div', 'ob-layer');
   const card = el('div', 'card ob-card letter-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '미래의 나에게 편지 쓰기');
-  card.append(el('h2', 'ob-title', '✉️ 미래의 나에게'));
+  card.setAttribute('aria-label', t('letter.writeAria'));
+  card.append(el('h2', 'ob-title', t('letter.writeTitle')));
   const d = dDay(o.openAt);
-  card.append(el('p', 'letter-hint', d > 0 ? `크리스마스(${formatDate(o.openAt)})에 열려요 · D-${d}` : '오늘은 크리스마스! 바로 열어 볼 수 있어요'));
+  card.append(el('p', 'letter-hint', d > 0 ? t('letter.opensOn', { date: formatDate(o.openAt), d }) : t('letter.openToday')));
 
   const paper = el('div', 'letter-paper');
   const text = el('textarea', 'letter-text');
   text.rows = 6;
-  text.placeholder = '크리스마스의 나에게 하고 싶은 말을 적어 보세요';
+  text.placeholder = t('letter.placeholder');
   const counter = el('div', 'letter-counter');
   paper.append(text, counter);
   card.append(paper);
@@ -48,8 +48,8 @@ export function openLetterWrite(o: LetterWriteOptions): void {
   const error = el('p', 'ob-error');
   error.setAttribute('aria-live', 'polite');
   const actions = el('div', 'ob-actions');
-  const cancel = el('button', 'btn btn-secondary', '취소');
-  const send = el('button', 'btn btn-primary', '📮 우체통에 넣기');
+  const cancel = el('button', 'btn btn-secondary', t('common.cancel'));
+  const send = el('button', 'btn btn-primary', t('letter.send'));
   cancel.type = send.type = 'button';
   actions.append(cancel, send);
   card.append(error, actions);
@@ -72,17 +72,17 @@ export function openLetterWrite(o: LetterWriteOptions): void {
   });
   send.addEventListener('click', async () => {
     const n = len();
-    if (n === 0) return void (error.textContent = '편지를 적어 주세요');
-    if (n > LETTER_MAX) return void (error.textContent = `${LETTER_MAX}자까지 쓸 수 있어요`);
+    if (n === 0) return void (error.textContent = t('letter.empty'));
+    if (n > LETTER_MAX) return void (error.textContent = t('letter.tooLong', { max: LETTER_MAX }));
     send.disabled = cancel.disabled = true;
-    send.textContent = '넣는 중…';
+    send.textContent = t('letter.sending');
     try {
       await o.submit(text.value.trim());
       layer.remove();
     } catch (e) {
       error.textContent = e instanceof Error ? e.message : String(e);
       send.disabled = cancel.disabled = false;
-      send.textContent = '📮 우체통에 넣기';
+      send.textContent = t('letter.send');
     }
   });
 }
@@ -99,14 +99,14 @@ export function openMailbox(o: MailboxOptions): void {
   const layer = el('div', 'letter-layer');
   const card = el('div', 'card letter-board');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '내 편지함');
-  card.append(el('h2', 'ob-title', '📬 내 편지함'));
+  card.setAttribute('aria-label', t('letter.boxAria'));
+  card.append(el('h2', 'ob-title', t('letter.boxTitle')));
   const grid = el('div', 'letter-grid');
-  grid.append(el('p', 'letter-empty', '불러오는 중…'));
+  grid.append(el('p', 'letter-empty', t('common.loading')));
   const reader = el('div', 'letter-reader hidden');
   const actions = el('div', 'ob-actions');
-  const write = el('button', 'btn btn-primary', '✉️ 새 편지 쓰기');
-  const close = el('button', 'btn btn-secondary', '닫기');
+  const write = el('button', 'btn btn-primary', t('letter.writeNew'));
+  const close = el('button', 'btn btn-secondary', t('common.close'));
   write.type = close.type = 'button';
   actions.append(close, write);
   card.append(grid, reader, actions);
@@ -134,8 +134,8 @@ export function openMailbox(o: MailboxOptions): void {
   });
 
   const read = (l: Letter) => {
-    reader.replaceChildren(el('p', 'letter-reader-date', `${formatDate(l.createdAt)}의 내가 보낸 편지`), el('p', 'letter-reader-text', l.content ?? ''));
-    const back = el('button', 'letter-reader-back', '← 편지함으로');
+    reader.replaceChildren(el('p', 'letter-reader-date', t('letter.fromDate', { date: formatDate(l.createdAt) })), el('p', 'letter-reader-text', l.content ?? ''));
+    const back = el('button', 'letter-reader-back', t('letter.back'));
     back.type = 'button';
     back.addEventListener('click', () => {
       reader.classList.add('hidden');
@@ -150,7 +150,7 @@ export function openMailbox(o: MailboxOptions): void {
     (letters) => {
       grid.replaceChildren();
       if (!letters.length) {
-        grid.append(el('p', 'letter-empty', '아직 쓴 편지가 없어요. 크리스마스의 나에게 한 통 써 볼까요?'));
+        grid.append(el('p', 'letter-empty', t('letter.none')));
         return;
       }
       for (const [i, l] of letters.entries()) {
@@ -158,12 +158,12 @@ export function openMailbox(o: MailboxOptions): void {
         const env = el('button', `letter-env${sealed ? ' sealed' : ' opened'}`);
         env.type = 'button';
         env.style.setProperty('--tilt', `${((i * 37) % 7) - 3}deg`);
-        env.append(el('span', 'letter-seal', sealed ? '🔒' : '💌'), el('span', 'letter-env-date', `${formatDate(l.createdAt)}에 씀`), el('span', 'letter-env-state', sealed ? `D-${dDay(l.openAt)}` : '열렸어요!'));
+        env.append(el('span', 'letter-seal', sealed ? '🔒' : '💌'), el('span', 'letter-env-date', t('letter.writtenOn', { date: formatDate(l.createdAt) })), el('span', 'letter-env-state', sealed ? `D-${dDay(l.openAt)}` : t('letter.opened')));
         if (sealed) env.disabled = true;
         else env.addEventListener('click', () => read(l));
         grid.append(env);
       }
     },
-    () => grid.replaceChildren(el('p', 'letter-empty', '편지함을 불러오지 못했어요')),
+    () => grid.replaceChildren(el('p', 'letter-empty', t('letter.boxFail'))),
   );
 }

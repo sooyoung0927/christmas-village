@@ -59,6 +59,11 @@ export function setLang(next: Lang): void {
   location.reload();
 }
 
+/** "12월 25일" / "12月25日" / "December 25" */
+export function formatMonthDay(d: Date): string {
+  return new Intl.DateTimeFormat(lang, { month: 'long', day: 'numeric' }).format(d);
+}
+
 /** 번역. 값 안의 {name}은 vars로 바꾼다 */
 export function t(key: Key, vars: Vars = {}): string {
   const e = DICTS[lang][key] ?? ko[key];
