@@ -1,6 +1,7 @@
 import { ACCESSORIES, type Accessory } from '../character/accessories';
 import { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../character/snowman';
-import { charLength, cleanText, NICKNAME_MAX, NICKNAME_MIN } from '../../../shared/wish';
+import { charLength, cleanText, hasEmoji, NICKNAME_MAX, RESERVED_NICKNAMES, NICKNAME_MIN } from '../../../shared/wish';
+import { getOwnerKey } from './owner';
 import { PROFILE } from '../constants';
 
 export interface Profile {
@@ -49,9 +50,12 @@ export function normalizeNickname(raw: string): string {
   return cleanText(raw);
 }
 
-/** 문제가 있으면 안내 문구, 없으면 null */
-export function validateNickname(raw: string): string | null {
+/** 문제가 있으면 안내 문구, 없으면 null. 이모지는 주인장만 (최종 판단은 서버) */
+export function validateNickname(raw: string, isOwner = !!getOwnerKey()): string | null {
   const len = charLength(normalizeNickname(raw));
+  // '주인장'이 들어간 닉네임은 서버가 비밀번호부터 물어보게 넘긴다
+  const looksOwner = RESERVED_NICKNAMES.some((w) => raw.replace(/\s/g, '').includes(w));
+  if (!isOwner && !looksOwner && hasEmoji(raw)) return '닉네임에는 이모지를 쓸 수 없어요';
   if (len < NICKNAME_MIN) return '닉네임을 입력해 주세요';
   if (len > NICKNAME_MAX) return `닉네임은 ${NICKNAME_MAX}자까지 쓸 수 있어요`;
   return null;

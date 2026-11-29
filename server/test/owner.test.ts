@@ -21,3 +21,20 @@ describe('주인장 전용 닉네임', () => {
     expect(isOwnerKey('secret-key', '')).toBe(false);
   });
 });
+
+describe('닉네임 이모지', () => {
+  it('일반 사람은 이모지를 못 쓴다', () => {
+    for (const n of ['하이👑', '⛄눈', '❤️', '1️⃣번', '🇰🇷', '👍🏻', '✨별']) {
+      expect(nicknameProblem(n, false).problem, n).toBe('EMOJI_NICKNAME');
+    }
+  });
+
+  it('글자·기호는 통과', () => {
+    for (const n of ['하이', 'Snow', 'ゆき', '★별★', '눈_사람', '#1']) expect(nicknameProblem(n, false).problem, n).toBe(null);
+  });
+
+  it('주인장은 이모지를 쓸 수 있고, 비밀번호 없이 쓰면 주인장 전용 안내가 먼저', () => {
+    expect(nicknameProblem('주인장👑', true).problem).toBe(null);
+    expect(nicknameProblem('주인장👑', false).problem).toBe('RESERVED_NICKNAME');
+  });
+});

@@ -74,7 +74,7 @@ export interface NewWishRequest {
   isPrivate: boolean;
 }
 
-export type WishErrorCode = 'INVALID_REQUEST' | 'INVALID_NICKNAME' | 'INVALID_CONTENT' | 'PROFANITY_NICKNAME' | 'RESERVED_NICKNAME' | 'PROFANITY_CONTENT' | 'RATE_LIMITED';
+export type WishErrorCode = 'INVALID_REQUEST' | 'INVALID_NICKNAME' | 'EMOJI_NICKNAME' | 'INVALID_CONTENT' | 'PROFANITY_NICKNAME' | 'RESERVED_NICKNAME' | 'PROFANITY_CONTENT' | 'RATE_LIMITED';
 
 export interface WishErrorResponse {
   error: WishErrorCode;
@@ -98,6 +98,21 @@ export function cleanText(raw: string): string {
 }
 
 /** 글자 수 (서로게이트 쌍/이모지를 1자로) */
+/**
+ * 이모지가 들어 있는지 (닉네임은 주인장만 이모지를 쓸 수 있다. NPC 눈꽃이는 검사 대상이 아님).
+ * 그림 문자, 국기(지역 표시 문자), 키캡(1️⃣), 이모지 모양 선택자, 피부색 조절자를 모두 이모지로 본다
+ */
+export function hasEmoji(s: string): boolean {
+  if (/\p{Extended_Pictographic}/u.test(s)) return true;
+  for (const ch of s) {
+    const c = ch.codePointAt(0)!;
+    if (c === 0xfe0f || c === 0x20e3) return true; // 이모지 모양 선택자, 키캡
+    if (c >= 0x1f1e6 && c <= 0x1f1ff) return true; // 국기
+    if (c >= 0x1f3fb && c <= 0x1f3ff) return true; // 피부색
+  }
+  return false;
+}
+
 export function charLength(s: string): number {
   return [...s].length;
 }

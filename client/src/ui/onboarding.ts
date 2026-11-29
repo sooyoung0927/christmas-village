@@ -4,7 +4,7 @@ import { huntProgress, isUnlocked, requiredGifts } from '../hunt/progress';
 import { iGa } from '../utils/korean';
 import { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../character/snowman';
 import { NICKNAME_MAX } from '../../../shared/wish';
-import { checkNickname, setOwnerKey } from '../profile/owner';
+import { checkNickname, getOwnerKey, setOwnerKey } from '../profile/owner';
 import { normalizeNickname, validateNickname } from '../profile/profile';
 
 export interface OnboardingDraft {
@@ -184,7 +184,8 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   /** 길이는 여기서, 금칙어·주인장 전용은 서버에 물어본 뒤 저장 */
   const submit = async () => {
     if (checking) return;
-    const msg = validateNickname(input.value);
+    const typedOwnerKey = ownerRow.classList.contains('hidden') ? '' : ownerInput.value.trim();
+    const msg = validateNickname(input.value, !!getOwnerKey() || !!typedOwnerKey);
     if (msg) {
       error.textContent = msg;
       input.focus();
