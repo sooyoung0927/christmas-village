@@ -33,7 +33,7 @@
 17. 운영 대시보드 (주인장 전용 /admin, client/admin.html + src/admin/): 주인장 비밀번호로 열림, 서버 GET /api/admin/metrics. 동시 접속·피크(봇 제외), 광장 인원 구간별 왕복 지연 p50/p95·FPS(컴퓨터/폰/봇), 부하 테스트 기록(버틴 인원), 방문자·재방문·머문 시간·첫 화면 시간, API 경로별 요청·4xx/5xx·p95, WebSocket 처리량·끊김 사유, 기능 사용, 보안·모더레이션, 업타임(5분 크론 자체 점검), 무료 한도 사용량, 오류 로그, 배포 버전. 지표는 D1 1분 요약(0007_metrics.sql, 90일 보관, 매일 정리 크론): Worker는 인스턴스 메모리에 모아 20초마다(server/src/metrics.ts), 광장 DO는 1분 알람마다(server/src/plazaMetrics.ts), 브라우저는 30초마다 WS 'metrics'로 히스토그램 전송(client/src/net/metrics.ts, 기능 사용은 track()). 값은 구간별 개수(shared/metrics.ts)로 저장해 백분위수 계산. 방문자는 playerId 해시만 저장
 18. 부하 테스트: node scripts/loadtest.mjs (봇 1→30명 단계, 단계마다 30초, 광장 20). 결과는 loadtests/*.json + loadtests/README.md(버틴 인원 = 모든 봇 접속 + p95 < 200ms) + 대시보드(OWNER_KEY 환경 변수). --upload <파일>, --readme
 
-19. 언어: 한국어/日本語/English. 온보딩·꾸미기 카드 제목 아래에서 고름(cv.lang, 바꾸면 다시 불러오고 꾸미던 내용은 sessionStorage로 이어 감). 고른 적 없으면 브라우저 언어, 한·일·영이 아니면 영어. 문구는 client/src/i18n/(ko.ts가 기준, ja·en은 빠지면 타입 오류), 서버 오류는 한국어 message + 겹치는 코드에만 msg·vars → 클라이언트 srv.* 번역. 일본어 글꼴 M PLUS Rounded 1c(캔버스는 CANVAS_FONT·fitFont). 사진관 네온 간판 "인생한컷"은 번역 보류(일본인 의견 대기), 주인장 전용 화면(광장 관리·/admin)은 한국어만
+19. 언어: 한국어/日本語/English. 온보딩·꾸미기 카드 제목 아래에서 고름(cv.lang, 바꾸면 다시 불러오고 꾸미던 내용은 sessionStorage로 이어 감). 고른 적 없으면 브라우저 언어, 한·일·영이 아니면 영어. 문구는 client/src/i18n/(ko.ts가 기준, ja·en은 빠지면 타입 오류), 서버 오류는 한국어 message + 겹치는 코드에만 msg·vars → 클라이언트 srv.* 번역. 일본어 글꼴 M PLUS Rounded 1c(캔버스는 CANVAS_FONT·fitFont). 사진관 네온 간판은 i18n sign.studioNeon(인생한컷 / プリクラ — 일본인 확인 / Photo Booth), 주인장 전용 화면(광장 관리·/admin)은 한국어만
 
 ## 개발 단계
 

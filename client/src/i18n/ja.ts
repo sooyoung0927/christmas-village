@@ -369,6 +369,7 @@ export const ja: Dict = {
   'sign.piano': "🎹 踏むと音が鳴るよ",
   'sign.vending': "♨ あったかドリンク",
   'sign.postbox': "✉️ 未来の自分へ",
+  'sign.studioNeon': "プリクラ",
   'sign.photoMachine': "写真を撮る",
   'piano.key.0': "ド",
   'piano.key.1': "レ",

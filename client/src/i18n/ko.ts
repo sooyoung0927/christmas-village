@@ -374,6 +374,8 @@ export const ko = {
   'sign.piano': "🎹 밟으면 소리가 나요",
   'sign.vending': "♨ 따뜻한 음료",
   'sign.postbox': "✉️ 미래의 나에게",
+  /** 사진관 3D 네온 간판 (화면 글자는 '사진관'으로 통일, 간판만 이 이름) */
+  'sign.studioNeon': "인생한컷",
   'sign.photoMachine': "사진 찍기",
   'piano.key.0': "도",
   'piano.key.1': "레",

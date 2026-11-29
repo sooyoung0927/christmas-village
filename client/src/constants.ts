@@ -290,7 +290,7 @@ export const PHOTO_STUDIO = {
   door: { halfWidth: 2.6, height: 3.1 },
   roof: { overhang: 0.45, rise: 2.1, thickness: 0.22, snow: 0.16 },
   timber: 0.16,
-  sign: { width: 6.8, height: 1.75, depth: 0.3, y: 5.0, canvasWidth: 1024, canvasHeight: 264, title: '인생한컷', subtitle: 'SELF STUDIO' },
+  sign: { width: 6.8, height: 1.75, depth: 0.3, y: 5.0, canvasWidth: 1024, canvasHeight: 264, subtitle: 'SELF STUDIO' },
   awning: { width: 6.4, depth: 1.5, drop: 0.55, y: 3.55, valance: 0.3, stripes: 12 },
   window: { width: 1.0, height: 1.25, y: 1.55 },
   kiosk: { x: -1.95, z: -1.75, width: 0.85, height: 1.85, depth: 0.7 },

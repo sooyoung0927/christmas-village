@@ -371,6 +371,7 @@ export const en: Dict = {
   'sign.piano': "🎹 Step to play",
   'sign.vending': "♨ Warm Drinks",
   'sign.postbox': "✉️ To Future Me",
+  'sign.studioNeon': "Photo Booth",
   'sign.photoMachine': "Take a photo",
   'piano.key.0': "Do",
   'piano.key.1': "Re",

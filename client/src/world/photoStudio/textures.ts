@@ -51,14 +51,15 @@ export function neonSignTexture(): THREE.CanvasTexture {
     // 분홍 네온 글씨
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `${Math.round(H * 0.44)}px ${CANVAS_FONT}`;
+    const title = t('sign.studioNeon');
+    fitFont(g, title, W - 140, Math.round(H * 0.44));
     g.shadowColor = '#ff4fd0';
     g.shadowBlur = 30;
     g.fillStyle = '#ff9fe6';
-    g.fillText(S.title, W / 2, H * 0.44);
+    g.fillText(title, W / 2, H * 0.44);
     g.shadowBlur = 8;
     g.fillStyle = '#ffe6fa';
-    g.fillText(S.title, W / 2, H * 0.44);
+    g.fillText(title, W / 2, H * 0.44);
     // SELF STUDIO
     g.shadowBlur = 0;
     g.font = `bold ${Math.round(H * 0.1)}px sans-serif`;
