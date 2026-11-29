@@ -395,7 +395,7 @@ export const CAMERA = {
   firstPersonPitch: { min: -1.2, max: 1.2 },
   initialDistance: 10,
   /** 터치 화면(폰)은 화면이 좁아서 기본으로 더 멀리서 본다 */
-  touchInitialDistance: 14,
+  touchInitialDistance: 12,
   minDistance: 3.5,
   maxDistance: 22,
   /** 머리 위 이 높이를 바라본다. 높을수록 내 눈사람이 화면 아래로 가고 앞쪽 풍경이 더 보인다 */
