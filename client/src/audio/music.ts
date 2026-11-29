@@ -1,10 +1,9 @@
 import { MUSIC } from '../constants';
 import { parseTrack, SONGS, type NoteEvent } from './songs';
-import { INSTRUMENTS, playBass, playNote, type Instrument } from './synth';
+import { playBass, playNote } from './synth';
 
 export interface MusicSettings {
   enabled: boolean;
-  instrument: Instrument;
   /** 0 ~ 1 */
   volume: number;
 }
@@ -35,7 +34,6 @@ function loadSettings(): MusicSettings {
     if (!raw) return { ...d };
     return {
       enabled: typeof raw.enabled === 'boolean' ? raw.enabled : d.enabled,
-      instrument: INSTRUMENTS.some((i) => i.id === raw.instrument) ? raw.instrument! : d.instrument,
       volume: typeof raw.volume === 'number' && raw.volume >= 0 && raw.volume <= 1 ? raw.volume : d.volume,
     };
   } catch {
@@ -59,6 +57,8 @@ export class MusicPlayer {
   private nextBass = 0;
   private timer = 0;
   private readonly listeners = new Set<() => void>();
+  /** 멈춰 있을 때 이어서 틀 곳 (지금 곡의 몇 박째) */
+  private pausedBeat = 0;
   /** 회전목마 오르골처럼 가까운 곳의 음악이 나는 동안 배경음악을 줄이는 배율 (1 = 그대로) */
   private duck = 1;
 
@@ -84,6 +84,24 @@ export class MusicPlayer {
 
   get playing(): boolean {
     return this.timer !== 0;
+  }
+
+  /** 지금 곡 길이 (초) */
+  get duration(): number {
+    const s = this.songs[this.songIndex];
+    return s.length * s.secondsPerBeat;
+  }
+
+  /** 지금 곡에서 흐른 시간 (초). 곡 사이 쉬는 틈에는 0 */
+  get position(): number {
+    const s = this.songs[this.songIndex];
+    return this.currentBeat() * s.secondsPerBeat;
+  }
+
+  private currentBeat(): number {
+    const s = this.songs[this.songIndex];
+    if (!this.timer || !this.ctx) return this.pausedBeat;
+    return Math.min(s.length, Math.max(0, (this.ctx.currentTime - this.songStart) / s.secondsPerBeat));
   }
 
   onChange(fn: () => void): void {
@@ -133,12 +151,14 @@ export class MusicPlayer {
     const ctx = this.ensureContext();
     void ctx.resume();
     if (this.timer) return;
-    this.beginSong(this.songIndex, ctx.currentTime + 0.1);
+    this.beginSong(this.songIndex, ctx.currentTime + 0.1, this.pausedBeat);
     this.timer = window.setInterval(() => this.tick(), MUSIC.tickMs);
     this.emit();
   }
 
   stop(): void {
+    // 다시 켜면 멈춘 곳부터 이어서
+    if (this.timer) this.pausedBeat = this.currentBeat();
     if (this.timer) clearInterval(this.timer);
     this.timer = 0;
     // 이미 예약된 음은 볼륨을 내려 끊는다
@@ -163,12 +183,6 @@ export class MusicPlayer {
     } else this.stop();
   }
 
-  setInstrument(i: Instrument): void {
-    this.settings.instrument = i;
-    this.save();
-    this.emit();
-  }
-
   /** 배경음악을 잠깐 줄인다 (1 = 원래대로) */
   setDuck(k: number): void {
     if (Math.abs(k - this.duck) < 0.02) return;
@@ -184,27 +198,52 @@ export class MusicPlayer {
 
   /** 다음 곡으로 바로 넘어간다 */
   next(): void {
-    const idx = (this.songIndex + 1) % this.songs.length;
+    this.jump((this.songIndex + 1) % this.songs.length, 0);
+  }
+
+  /** 곡 앞부분이면 앞 곡으로, 조금 들었으면 지금 곡 처음으로 */
+  prev(): void {
+    if (this.position > MUSIC.restartThreshold) this.jump(this.songIndex, 0);
+    else this.jump((this.songIndex - 1 + this.songs.length) % this.songs.length, 0);
+  }
+
+  /** 지금 곡의 k(0~1) 지점으로 옮긴다 */
+  seek(k: number): void {
+    const s = this.songs[this.songIndex];
+    this.jump(this.songIndex, Math.min(1, Math.max(0, k)) * s.length);
+  }
+
+  private jump(index: number, beat: number): void {
     if (!this.timer || !this.ctx) {
-      this.songIndex = idx;
+      // 멈춰 있으면 자리만 옮겨 두고, ▶ 를 누르면 거기서부터
+      this.songIndex = index;
+      this.pausedBeat = beat;
       this.emit();
       return;
     }
     this.stop();
-    this.songIndex = idx;
-    this.settings.enabled = true;
+    this.songIndex = index;
+    this.pausedBeat = beat;
     // 끊는 페이드가 끝난 뒤 다시 시작
     setTimeout(() => {
+      if (!this.settings.enabled || this.timer) return;
       this.applyVolume();
       this.start();
     }, 450);
   }
 
-  private beginSong(index: number, at: number): void {
+  /** index 곡을 at 시각에 fromBeat 박째부터 연주하도록 맞춘다 */
+  private beginSong(index: number, at: number, fromBeat = 0): void {
+    const s = this.songs[index];
     this.songIndex = index;
-    this.songStart = at;
-    this.nextMelody = 0;
-    this.nextBass = 0;
+    this.songStart = at - fromBeat * s.secondsPerBeat;
+    const first = (notes: { beat: number }[]) => {
+      const i = notes.findIndex((n) => n.beat >= fromBeat - 1e-6);
+      return i < 0 ? notes.length : i;
+    };
+    this.nextMelody = first(s.melody);
+    this.nextBass = first(s.bass);
+    this.pausedBeat = 0;
     this.emit();
   }
 
@@ -219,7 +258,7 @@ export class MusicPlayer {
       const n = song.melody[this.nextMelody];
       const t = this.songStart + n.beat * spb;
       if (t > horizon) break;
-      if (t >= ctx.currentTime - 0.05) playNote(ctx, this.master!, this.settings.instrument, n.midi, t, n.beats * spb, MUSIC.melodyGain);
+      if (t >= ctx.currentTime - 0.05) playNote(ctx, this.master!, 'musicBox', n.midi, t, n.beats * spb, MUSIC.melodyGain);
       this.nextMelody++;
     }
     while (this.nextBass < song.bass.length) {

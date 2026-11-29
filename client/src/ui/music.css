@@ -1,63 +1,116 @@
-/* ── 배경음악 설정 카드 (🎵 버튼 아래) */
+/* ── 배경음악 플레이어 카드 (🎵 버튼 아래) */
 .music-panel {
   position: fixed;
   top: calc(max(12px, env(safe-area-inset-top)) + 46px);
   right: 12px;
   width: min(300px, calc(100vw - 24px));
-  padding: 12px 14px 14px;
+  padding: 12px 16px 14px;
   z-index: 25;
   animation: ob-up 0.2s ease-out;
 }
 .music-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 17px;
-}
-.music-toggle {
-  min-width: 64px;
-  padding: 5px 12px;
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
-  background: var(--field-bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-.music-toggle.on {
-  border-color: transparent;
-  background: var(--primary-grad);
-  color: var(--primary-text);
-  box-shadow: var(--primary-glow);
-}
-.music-now {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-  font-size: 14px;
+  margin-bottom: 2px;
+  font-size: 13px;
+  color: var(--text-dim);
 }
 .music-song {
-  flex: 1;
-  min-width: 0;
+  margin-bottom: 10px;
+  font-family: var(--font-title);
+  font-size: 17px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.music-next {
-  flex: none;
-  padding: 4px 10px;
-  border: 1.5px solid var(--line-soft);
-  border-radius: 999px;
-  background: var(--field-bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
+
+/* 진행 막대: 얇은 줄 + 동그란 점, 지나온 부분은 금색 */
+.music-seek {
+  --k: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
   cursor: pointer;
+  touch-action: none;
 }
-.music-instruments { margin-bottom: 10px; }
+.music-seek::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold) calc(var(--k) * 100%), var(--line-soft) calc(var(--k) * 100%));
+}
+.music-seek::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold) calc(var(--k) * 100%), var(--line-soft) calc(var(--k) * 100%));
+}
+.music-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -5px;
+  border: none;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 8px rgba(255, 210, 130, 0.6);
+}
+.music-seek::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: none;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 8px rgba(255, 210, 130, 0.6);
+}
+.music-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ⏮  ⏯  ⏭ */
+.music-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  margin: 6px 0 12px;
+}
+.music-controls button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.music-controls svg {
+  fill: currentColor;
+}
+.music-skip {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+}
+.music-skip svg { width: 24px; height: 24px; }
+.music-skip:active { background: var(--field-bg); }
+.music-play {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--primary-grad);
+  color: var(--primary-text);
+  box-shadow: var(--primary-glow);
+}
+.music-play svg { width: 26px; height: 26px; }
+.music-play:active { transform: scale(0.94); }
+
 .music-volume {
   display: flex;
   align-items: center;

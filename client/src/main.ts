@@ -46,7 +46,16 @@ const hint = document.getElementById('hud')!;
 const customizeBtn = document.getElementById('btn-customize')!;
 const mapBtn = document.getElementById('btn-map')!;
 
+/** 로딩 화면(index.html)을 서서히 걷어 낸다 */
+function hideLoading(): void {
+  const el = document.getElementById('loading');
+  if (!el) return;
+  el.classList.add('done');
+  setTimeout(() => el.remove(), 800);
+}
+
 if (!isWebGLAvailable()) {
+  hideLoading();
   showUnsupported(container);
   throw new Error('WebGL을 쓸 수 없는 브라우저');
 }
@@ -393,6 +402,7 @@ if (import.meta.env.DEV) {
   Object.assign(window, { setQuality: (l: QualityLevel) => quality.set(l), quality });
 }
 
+let firstFrameDrawn = false;
 const timer = new THREE.Timer();
 timer.connect(document); // 탭이 숨겨지면 시간 정지
 renderer.setAnimationLoop((now) => {
@@ -426,4 +436,9 @@ renderer.setAnimationLoop((now) => {
   postfx.render(cam.camera);
   photo.afterRender();
   map.afterRender();
+  if (!firstFrameDrawn) {
+    // 셰이더 준비로 첫 프레임이 오래 걸리므로, 그려진 다음 프레임에 로딩 화면을 걷는다
+    firstFrameDrawn = true;
+    requestAnimationFrame(hideLoading);
+  }
 });

@@ -1,6 +1,5 @@
 import './music.css';
 import type { MusicPlayer } from '../audio/music';
-import { INSTRUMENTS } from '../audio/synth';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -9,34 +8,64 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return e;
 }
 
-/** 🎵 버튼 아래 작은 설정 카드: 켜기/끄기, 지금 곡 + 다음 곡, 악기, 볼륨 */
+/** 음악 플레이어 아이콘 (글자색을 따라가는 단색 SVG) */
+const ICONS = {
+  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 5.6v12.8a.8.8 0 0 1-1.24.67L8.6 12.67a.8.8 0 0 1 0-1.34l9.16-6.4A.8.8 0 0 1 19 5.6z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1"/><path d="M5 5.6v12.8a.8.8 0 0 0 1.24.67l9.16-6.4a.8.8 0 0 0 0-1.34L6.24 4.93A.8.8 0 0 0 5 5.6z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.9.9 0 0 0 1.38.76l10.4-6.8a.9.9 0 0 0 0-1.52L9.38 4.44A.9.9 0 0 0 8 5.2z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>',
+};
+
+const fmt = (sec: number) => {
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/** 🎵 버튼 아래 작은 음악 플레이어: 곡 이름, 진행 막대(끌어서 옮기기), ⏮ ⏯ ⏭, 볼륨. 악기는 오르골 하나 */
 export function attachMusicPanel(button: HTMLElement, music: MusicPlayer): void {
   const panel = el('div', 'card music-panel hidden');
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', '배경음악 설정');
+  panel.setAttribute('aria-label', '배경음악');
 
   const head = el('div', 'music-head');
-  head.append(el('span', 'music-title', '🎵 배경음악'));
-  const toggle = el('button', 'music-toggle');
-  toggle.type = 'button';
-  head.append(toggle);
+  head.append(el('span', 'music-title', '🎵 오르골 캐롤'));
+  const title = el('div', 'music-song');
 
-  const now = el('div', 'music-now');
-  const title = el('span', 'music-song');
-  const next = el('button', 'music-next', '다음 곡 ⏭');
-  next.type = 'button';
-  now.append(title, next);
-
-  const instruments = el('div', 'ob-options music-instruments');
-  instruments.style.setProperty('--cols', String(INSTRUMENTS.length));
-  const instButtons = INSTRUMENTS.map((inst) => {
-    const b = el('button', 'ob-option');
-    b.type = 'button';
-    b.append(el('span', 'ob-option-icon', inst.icon), el('span', 'ob-option-text', inst.label));
-    b.addEventListener('click', () => music.setInstrument(inst.id));
-    instruments.append(b);
-    return b;
+  // 진행 막대: 채워진 부분은 --k 로 그린다
+  const seek = el('input', 'music-seek');
+  seek.type = 'range';
+  seek.min = '0';
+  seek.max = '1000';
+  seek.value = '0';
+  seek.setAttribute('aria-label', '곡 위치');
+  const times = el('div', 'music-times');
+  const timeNow = el('span');
+  const timeAll = el('span');
+  times.append(timeNow, timeAll);
+  let dragging = false;
+  seek.addEventListener('input', () => {
+    dragging = true;
+    const k = Number(seek.value) / 1000;
+    seek.style.setProperty('--k', String(k));
+    timeNow.textContent = fmt(k * music.duration);
   });
+  seek.addEventListener('change', () => {
+    dragging = false;
+    music.seek(Number(seek.value) / 1000);
+  });
+
+  const controls = el('div', 'music-controls');
+  const iconButton = (cls: string, label: string, svg: string) => {
+    const b = el('button', cls);
+    b.type = 'button';
+    b.setAttribute('aria-label', label);
+    b.innerHTML = svg;
+    controls.append(b);
+    return b;
+  };
+  const prev = iconButton('music-skip', '이전 곡', ICONS.prev);
+  const play = iconButton('music-play', '재생', ICONS.play);
+  const next = iconButton('music-skip', '다음 곡', ICONS.next);
 
   const volRow = el('label', 'music-volume');
   volRow.append(el('span', undefined, '🔈'));
@@ -49,28 +78,56 @@ export function attachMusicPanel(button: HTMLElement, music: MusicPlayer): void 
   vol.addEventListener('input', () => music.setVolume(Number(vol.value) / 100));
   volRow.append(vol, el('span', undefined, '🔊'));
 
-  panel.append(head, now, instruments, volRow);
+  panel.append(head, title, seek, times, controls, volRow);
   document.body.append(panel);
+
+  /** 진행 막대·시간만 (열려 있는 동안 매 프레임) */
+  const refreshProgress = () => {
+    const dur = music.duration;
+    timeAll.textContent = fmt(dur);
+    if (dragging) return;
+    const k = dur > 0 ? music.position / dur : 0;
+    seek.value = String(Math.round(k * 1000));
+    seek.style.setProperty('--k', String(k));
+    timeNow.textContent = fmt(music.position);
+  };
 
   const refresh = () => {
     const on = music.settings.enabled;
-    toggle.textContent = on ? '켜짐' : '꺼짐';
-    toggle.classList.toggle('on', on);
-    toggle.setAttribute('aria-pressed', String(on));
     title.textContent = `♪ ${music.currentTitle}`;
-    instButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(INSTRUMENTS[i].id === music.settings.instrument)));
+    play.innerHTML = on ? ICONS.pause : ICONS.play;
+    play.setAttribute('aria-label', on ? '멈추기' : '재생');
+    play.setAttribute('aria-pressed', String(on));
     button.textContent = on ? '🎵' : '🔇';
+    refreshProgress();
   };
   music.onChange(refresh);
   refresh();
 
-  toggle.addEventListener('click', () => music.setEnabled(!music.settings.enabled));
+  play.addEventListener('click', () => music.setEnabled(!music.settings.enabled));
+  prev.addEventListener('click', () => music.prev());
   next.addEventListener('click', () => music.next());
 
-  const close = () => panel.classList.add('hidden');
+  let raf = 0;
+  const loop = () => {
+    refreshProgress();
+    raf = requestAnimationFrame(loop);
+  };
+  const open = () => {
+    panel.classList.remove('hidden');
+    refresh();
+    if (!raf) raf = requestAnimationFrame(loop);
+  };
+  const close = () => {
+    panel.classList.add('hidden');
+    cancelAnimationFrame(raf);
+    raf = 0;
+    dragging = false;
+  };
   button.addEventListener('click', (e) => {
     e.stopPropagation();
-    panel.classList.toggle('hidden');
+    if (panel.classList.contains('hidden')) open();
+    else close();
   });
   // 바깥을 누르면 닫힌다
   window.addEventListener('pointerdown', (e) => {

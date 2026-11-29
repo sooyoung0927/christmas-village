@@ -1,12 +1,7 @@
 // Web Audio로 직접 만드는 악기 소리. 외부 음원 없이 오실레이터 + 엔벌로프만 쓴다.
 
+/** 배경음악은 오르골만 쓰고, 피아노·종소리는 효과음(자판기 등)에 쓴다 */
 export type Instrument = 'musicBox' | 'piano' | 'bell';
-
-export const INSTRUMENTS: { id: Instrument; label: string; icon: string }[] = [
-  { id: 'musicBox', label: '오르골', icon: '🎁' },
-  { id: 'piano', label: '피아노', icon: '🎹' },
-  { id: 'bell', label: '종소리', icon: '🔔' },
-];
 
 interface Voice {
   /** 멜로디를 몇 옥타브 올려 연주할지 */

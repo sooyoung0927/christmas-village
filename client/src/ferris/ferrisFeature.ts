@@ -99,9 +99,14 @@ export class FerrisFeature {
   private resolveConflict(walkTimeLeft: number): boolean {
     const me = this.d.myId();
     if (!me || !this.d.claims().some((c) => c.g === this.gondola && c.id < me)) return false;
-    const next = this.pickGondola(walkTimeLeft);
+    // 새 곤돌라는 기다리는 자리도 달라서 다시 걸어간다 (승강장 안이라 1초 안쪽)
+    const next = this.pickGondola(walkTimeLeft + FERRIS_RIDE.slotWalkTime);
     if (next >= 0) {
       this.gondola = next;
+      const p = this.d.player.position;
+      this.from.copy(p);
+      this.duration = Math.max(0.15, p.distanceTo(this.d.wheel.waitSlot(next)) / FERRIS_RIDE.walkSpeed);
+      this.go('walk');
       return false;
     }
     this.cancelFull(); // 기다리는 사이 다른 사람들이 다 채웠다
@@ -124,7 +129,8 @@ export class FerrisFeature {
     this.button.classList.add('hidden');
     const p = this.d.player.position;
     this.from.copy(p);
-    this.duration = Math.max(0.15, p.distanceTo(this.d.wheel.waitSpot) / FERRIS_RIDE.walkSpeed);
+    // 자리는 곤돌라마다 다르지만 모두 승강장 안이라 걷는 시간은 가운데까지로 어림한다 (+1m 여유)
+    this.duration = Math.max(0.15, (p.distanceTo(this.d.wheel.waitSpot) + 1) / FERRIS_RIDE.walkSpeed);
     this.gondola = this.pickGondola(this.duration);
     if (this.gondola < 0) {
       showToast(FULL_MESSAGE);
@@ -161,7 +167,8 @@ export class FerrisFeature {
         this.t += dt;
         if (this.resolveConflict(Math.max(0, this.duration - this.t))) break;
         const k = Math.min(1, this.t / this.duration);
-        const to = w.waitSpot;
+        // 곤돌라마다 기다리는 자리가 달라서 여럿이 기다려도 겹치지 않는다 (도중에 곤돌라가 바뀌면 자리도 따라 바뀜)
+        const to = w.waitSlot(this.gondola);
         this.tmp.lerpVectors(this.from, to, k);
         const facing = k < 1 ? Math.atan2(to.x - this.from.x, to.z - this.from.z) : w.facingWheel;
         this.d.player.setPose(this.tmp, facing, k < 1 ? 1 : 0);
@@ -209,7 +216,8 @@ export class FerrisFeature {
       case 'exit': {
         this.t += dt;
         const k = Math.min(1, this.t / R.hopDuration);
-        this.hop(w.exitSpot, k, w.facingPlaza);
+        // 기다리는 줄(왼쪽) 반대편으로 내린다
+        this.hop(w.exitSlot(this.gondola), k, w.facingPlaza);
         if (k >= 1) this.finish();
         break;
       }

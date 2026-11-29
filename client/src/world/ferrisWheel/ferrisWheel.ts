@@ -166,6 +166,9 @@ export function createFerrisWheel() {
   for (let x = -L.halfWidth; x <= L.halfWidth + 1e-3; x += L.spacing) add(x, 0, L.radius);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(sx * F.leg.spread, sz * F.leg.halfDepth, F.legColliderRadius);
 
+  const waitSlots = F.waitSlots.map(([x, z]) => toWorld(x, 0, z));
+  const exitSlots = F.exitSlots.map(([x, z]) => toWorld(x, 0, z));
+
   const tmp = new THREE.Vector3();
   let riderGondola: number | null = null;
 
@@ -173,10 +176,16 @@ export function createFerrisWheel() {
     object: group,
     colliders,
     gondolaCount: F.gondolaCount,
-    /** 승강장에서 기다리는 곳 (버튼 기준점) */
+    /** 승강장 가운데 (버튼 기준점) */
     waitSpot: toWorld(0, 0, F.waitZ),
-    /** 내려서 서는 곳 */
-    exitSpot: toWorld(0, 0, F.exitZ),
+    /** 곤돌라 i 를 기다리는 자리 (승강장 왼쪽) */
+    waitSlot(i: number): THREE.Vector3 {
+      return waitSlots[i % waitSlots.length];
+    },
+    /** 곤돌라 i 에서 내려서 서는 자리 (승강장 오른쪽) */
+    exitSlot(i: number): THREE.Vector3 {
+      return exitSlots[i % exitSlots.length];
+    },
     /** 승강장에서 바퀴를 바라보는 방향 */
     facingWheel: group.rotation.y + Math.PI,
     /** 곤돌라에서 광장을 바라보는 방향 */
