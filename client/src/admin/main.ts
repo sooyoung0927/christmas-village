@@ -70,10 +70,11 @@ function getKey(): string | null {
   }
 }
 
-async function load(key: string): Promise<Metrics | 'forbidden' | 'error'> {
+async function load(key: string): Promise<Metrics | 'forbidden' | 'locked' | 'error'> {
   try {
     const r = await fetch(`/api/admin/metrics?days=${days}`, { headers: { [OWNER_KEY_HEADER]: key } });
     if (r.status === 403) return 'forbidden';
+    if (r.status === 429) return 'locked';
     if (!r.ok) return 'error';
     return await r.json();
   } catch {
@@ -84,7 +85,7 @@ async function load(key: string): Promise<Metrics | 'forbidden' | 'error'> {
 function showLogin(message?: string): void {
   window.clearInterval(timer);
   const card = el('form', 'login card');
-  card.append(el('h1', undefined, '🔑 운영 대시보드'), el('p', 'muted', '주인장 비밀번호를 넣어 주세요. 이 기기에 저장돼요.'));
+  card.append(el('h1', undefined, '🔑 운영 대시보드'), el('p', 'muted', '주인장 비밀번호를 입력해 주세요.'));
   const input = el('input');
   input.type = 'password';
   input.autocomplete = 'current-password';
@@ -101,7 +102,8 @@ function showLogin(message?: string): void {
     btn.disabled = true;
     const data = await load(key);
     btn.disabled = false;
-    if (data === 'forbidden') return showLogin('비밀번호가 맞지 않아요 (여러 번 틀리면 1분 동안 확인하지 않아요)');
+    if (data === 'forbidden') return showLogin('비밀번호가 맞지 않아요');
+    if (data === 'locked') return showLogin('여러 번 틀려서 잠겼어요. 잠시 뒤 다시 입력해 주세요');
     if (data === 'error') return showLogin('서버에 연결하지 못했어요');
     localStorage.setItem(KEY_STORAGE, key);
     render(data);
@@ -115,7 +117,8 @@ async function refresh(): Promise<void> {
   const key = getKey();
   if (!key) return showLogin();
   const data = await load(key);
-  if (data === 'forbidden') return showLogin('저장된 비밀번호가 맞지 않아요. 다시 넣어 주세요');
+  if (data === 'forbidden') return showLogin('비밀번호를 다시 입력해 주세요');
+  if (data === 'locked') return showLogin('여러 번 틀려서 잠겼어요. 잠시 뒤 다시 입력해 주세요');
   if (data === 'error') {
     document.querySelector('.status-line')?.replaceChildren(document.createTextNode('⚠ 새로 불러오지 못했어요 · 잠시 뒤 다시 시도해요'));
     return;
@@ -475,7 +478,7 @@ function render(m: Metrics): void {
       statTile('금칙어 차단', `${compact(sec.profanityBlocked)}번`, '소원·닉네임'),
       statTile('횟수 제한 (429)', `${compact(sec.rateLimited)}번`, '소원 1분 1개, 편지 30초, 신고 10분 5번 등'),
       statTile('소원 신고', `${compact(sec.reports)}번`, `3명 신고로 자동 숨김 ${compact(sec.autoHidden)}번`),
-      statTile('주인장 비밀번호 틀림', `${compact(sec.wrongOwnerKey)}번`, `시도 한도 초과로 확인 안 함 ${compact(sec.ownerBlocked)}번`, sec.ownerBlocked > 0 ? 'warning' : undefined),
+      statTile('주인장 비밀번호 틀림', `${compact(sec.wrongOwnerKey)}번`, `잠겨서 확인 안 함 ${compact(sec.ownerBlocked)}번`, sec.ownerBlocked > 0 ? 'warning' : undefined),
       statTile('잘못된 입장 요청', `${compact(sec.wsBadHello)}번`),
     ),
   );

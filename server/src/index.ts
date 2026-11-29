@@ -6,7 +6,7 @@ import { logError, maybeFlush, recordApi, recordEvent, routeKey } from './metric
 import { finishSession, getRankings, startSession } from './snowball';
 import { checkNicknameRoute } from './nickname';
 import { OWNER_KEY_HEADER } from '../../shared/wish';
-import { clientIp, isOwnerKey, ownerAttemptAllowed, ownerKeyFrom } from './owner';
+import { clientIp, isOwnerKey, ownerGate, ownerKeyFrom } from './owner';
 import { createWish, listWishes, reportWish, setWishHidden } from './wishes';
 
 export { Plaza } from './plaza';
@@ -26,6 +26,10 @@ export interface Env {
 }
 
 const ADMIN_HIDE_RE = /^\/api\/admin\/wishes\/(\d+)\/hidden$/;
+/** 주인장 비밀번호로 여는 관리 주소 (소원 숨김은 ADMIN_TOKEN이라 제외) */
+function isAdminPath(pathname: string): boolean {
+  return pathname.startsWith('/api/admin/') && !ADMIN_HIDE_RE.test(pathname);
+}
 const WISH_REPORT_RE = /^\/api\/wishes\/(\d+)\/report$/;
 const SNOWBALL_FINISH_RE = /^\/api\/snowball\/sessions\/([^/]+)\/finish$/;
 const PLAZA_RE = /^\/api\/plaza\/(\d+)$/;
@@ -49,7 +53,7 @@ async function route(req: Request, env: Env, pathname: string): Promise<Response
   }
 
   // 주인장 전용 (비밀번호 헤더 필요): 광장 현황, 운영 지표, 부하 테스트 기록
-  if (pathname.startsWith('/api/admin/') && !ADMIN_HIDE_RE.test(pathname)) {
+  if (isAdminPath(pathname)) {
     if (!isOwnerKey(env.OWNER_KEY, ownerKeyFrom(req))) return forbidden();
     if (pathname === '/api/admin/plazas' && req.method === 'GET') return json({ plazas: await plazaInfo(env) });
     if (pathname === '/api/admin/metrics' && req.method === 'GET') return await getMetrics(req, env);
@@ -91,14 +95,21 @@ export default {
     const key = routeKey(req.method, pathname);
     let res: Response;
     try {
-      // 주인장 비밀번호를 붙인 요청은 IP당 횟수 제한. 넘으면 비밀번호를 떼고 일반 요청으로 처리한다
-      if (ownerKeyFrom(req) && !(await ownerAttemptAllowed(env.OWNER_LIMITER, clientIp(req)))) {
-        recordEvent('owner_blocked');
+      // 주인장 비밀번호를 붙인 요청은 여기서 한 번만 확인한다 (횟수 제한·틀린 횟수 잠금).
+      // 틀렸거나 잠겼으면 관리 주소는 바로 거절하고, 나머지는 비밀번호를 떼고 일반 요청으로 처리한다
+      const ownerKey = ownerKeyFrom(req);
+      const gate = ownerKey ? await ownerGate(env, clientIp(req), ownerKey) : 'ok';
+      if (gate !== 'ok') {
+        recordEvent(gate === 'locked' ? 'owner_blocked' : 'owner_wrong');
         const headers = new Headers(req.headers);
         headers.delete(OWNER_KEY_HEADER);
         req = new Request(req, { headers });
       }
-      res = await route(req, env, pathname);
+      if (gate === 'locked' && isAdminPath(pathname)) {
+        res = errorJson(429, 'OWNER_LOCKED', '비밀번호를 여러 번 틀려서 잠겼어요. 잠시 뒤 다시 시도해 주세요');
+      } else {
+        res = await route(req, env, pathname);
+      }
     } catch (err) {
       console.error(err);
       recordEvent('server_error');

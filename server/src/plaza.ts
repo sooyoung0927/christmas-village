@@ -29,7 +29,7 @@ import { charLength, cleanText } from '../../shared/wish';
 import { hasProfanity } from './filter/profanity';
 import type { Env } from './index';
 import type { DeviceKind } from '../../shared/metrics';
-import { clientIp, isOwnerKey, ownerAttemptAllowed } from './owner';
+import { clientIp, ownerGate } from './owner';
 import { PlazaMetrics, type Headcount } from './plazaMetrics';
 import { isUuid, nicknameProblem } from './validate';
 
@@ -315,8 +315,11 @@ export class Plaza extends DurableObject<Env> {
       }
       case 'hello': {
         if (a.ready) return;
-        // 비밀번호를 보냈으면 IP당 시도 횟수 안에서만 확인한다 (대입 공격 막기)
-        const owner = !!msg.ownerKey && (await ownerAttemptAllowed(this.env.OWNER_LIMITER, a.ip ?? 'local')) && isOwnerKey(this.env.OWNER_KEY, msg.ownerKey);
+        // 비밀번호를 보냈으면 횟수 제한·틀린 횟수 잠금 안에서만 확인한다 (대입 공격 막기)
+        const gate = typeof msg.ownerKey === 'string' && msg.ownerKey ? await ownerGate(this.env, a.ip ?? 'local', msg.ownerKey) : null;
+        if (gate === 'wrong') this.metrics.event('owner_wrong', 1, now);
+        if (gate === 'locked') this.metrics.event('owner_blocked', 1, now);
+        const owner = gate === 'ok';
         const nickname = cleanNickname(msg.nickname, owner);
         if (!isUuid(msg.playerId) || !nickname || !isAppearance(msg.appearance)) {
           this.send(ws, { t: 'error', message: '닉네임이나 외형이 올바르지 않아요' });

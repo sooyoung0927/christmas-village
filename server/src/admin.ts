@@ -15,6 +15,7 @@ import { errorJson, json, readJson } from './http';
 import type { Env } from './index';
 import { minuteOf } from './metrics';
 import { kstDay } from './snowball';
+import { OWNER_FAIL_RETENTION_MS } from './owner';
 
 // 주인장 전용 운영 지표 API. 비밀번호 확인은 index.ts에서 한 뒤 여기로 온다.
 
@@ -257,7 +258,7 @@ export async function getMetrics(req: Request, env: Env): Promise<Response> {
     snowballFinished: st('POST /api/snowball/sessions/:id/finish', 200),
     letter: st('POST /api/letters', 201),
     report: st('POST /api/wishes/:id/report', 200),
-    ...Object.fromEntries(Object.entries(ev).filter(([k]) => !k.startsWith('ws_') && !['owner_blocked', 'auto_hide', 'server_error', 'client_error', 'reconnect', 'webgl_fail'].includes(k))),
+    ...Object.fromEntries(Object.entries(ev).filter(([k]) => !k.startsWith('ws_') && !['owner_blocked', 'owner_wrong', 'auto_hide', 'server_error', 'client_error', 'reconnect', 'webgl_fail'].includes(k))),
   };
   const security = {
     profanityBlocked: st('POST /api/wishes', 422) + st('POST /api/nickname/check', 422) + st('POST /api/letters', 422),
@@ -265,7 +266,7 @@ export async function getMetrics(req: Request, env: Env): Promise<Response> {
     reports: st('POST /api/wishes/:id/report', 200),
     autoHidden: ev.auto_hide ?? 0,
     ownerBlocked: ev.owner_blocked ?? 0,
-    wrongOwnerKey: st('POST /api/nickname/check', 403) + st('GET /api/admin/plazas', 403) + st('GET /api/admin/metrics', 403),
+    wrongOwnerKey: ev.owner_wrong ?? 0,
     wsFlood: ev.ws_flood ?? 0,
     wsBadHello: ev.ws_bad_hello ?? 0,
   };
@@ -414,6 +415,7 @@ export async function cleanupMetrics(env: Env): Promise<void> {
     env.DB.prepare('DELETE FROM events_day WHERE day < ?1').bind(cutDay),
     env.DB.prepare('DELETE FROM sessions WHERE day < ?1').bind(cutDay),
     env.DB.prepare('DELETE FROM uptime_checks WHERE ts < ?1').bind(cutMs),
+    env.DB.prepare('DELETE FROM owner_failures WHERE ts < ?1').bind(Date.now() - OWNER_FAIL_RETENTION_MS),
     // 오류는 최근 1000개만
     env.DB.prepare('DELETE FROM error_log WHERE id <= (SELECT id FROM error_log ORDER BY id DESC LIMIT 1 OFFSET 1000)'),
   ]);

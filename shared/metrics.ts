@@ -87,7 +87,8 @@ export const SERVER_EVENTS = [
   'ws_nick_taken', // 닉네임 겹침으로 거절
   'ws_bad_hello', // 잘못된 입장 요청
   'ws_replaced', // 같은 사람이 다시 접속해서 예전 접속 정리
-  'owner_blocked', // 주인장 비밀번호 시도 한도 초과
+  'owner_blocked', // 주인장 비밀번호 시도 한도 초과 또는 잠김
+  'owner_wrong', // 주인장 비밀번호 틀림 (HTTP·광장 모두)
   'auto_hide', // 신고 3명으로 소원 자동 숨김
   'server_error', // 처리 중 예외
   'client_error', // 브라우저 오류
