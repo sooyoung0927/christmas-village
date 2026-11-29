@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { CANVAS_FONT, t } from '../i18n';
 import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
@@ -45,7 +45,7 @@ function noteTexture(text: string): THREE.CanvasTexture {
     g.stroke();
   }
   g.fillStyle = '#4a3324';
-  g.font = '22px Jua, sans-serif';
+  g.font = `22px ${CANVAS_FONT}`;
   const chars = [...text];
   const lines: string[] = [];
   let line = '';

@@ -69,6 +69,23 @@
       <div class="ld-text">불러오는 중</div>
     </div>
     <script>
+      // 로딩 문구를 고른 언어로 (i18n/index.ts와 같은 규칙: 저장된 언어 → 브라우저 언어 → 영어)
+      (function () {
+        var text = { ko: '불러오는 중', ja: '読み込み中', en: 'Loading' };
+        var lang = null;
+        try { lang = localStorage.getItem('cv.lang'); } catch (e) {}
+        if (!text[lang]) {
+          var list = navigator.languages || [navigator.language];
+          lang = 'en';
+          for (var i = 0; i < list.length; i++) {
+            var base = String(list[i]).toLowerCase().split('-')[0];
+            if (text[base]) { lang = base; break; }
+          }
+        }
+        document.documentElement.lang = lang;
+        document.querySelector('#loading .ld-text').textContent = text[lang];
+        document.getElementById('loading').setAttribute('aria-label', text[lang]);
+      })();
       // 로딩 화면 눈송이 (본 스크립트를 받기 전에도 내리도록 여기서 바로)
       (function () {
         var box = document.querySelector('#loading .ld-snow');

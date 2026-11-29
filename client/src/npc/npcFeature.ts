@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { type Key, t } from '../i18n';
 import { track } from '../net/metrics';
 import * as THREE from 'three';
 import { NameTag } from '../character/nameTag';
@@ -131,13 +131,13 @@ export class NpcFeature {
     track('npc');
     openNpcTalk({
       nextLine: () => {
-        let i = Math.floor(Math.random() * NPC.lines.length);
-        if (i === this.lastLine) i = (i + 1) % NPC.lines.length;
+        let i = Math.floor(Math.random() * NPC.lineCount);
+        if (i === this.lastLine) i = (i + 1) % NPC.lineCount;
         this.lastLine = i;
         this.snowman.setPose('wave');
         this.waving = true;
         this.waveTimer = 0;
-        return NPC.lines[i];
+        return t(`npc.line.${i}` as Key);
       },
       onClose: () => this.d.ui.unlock(),
     });

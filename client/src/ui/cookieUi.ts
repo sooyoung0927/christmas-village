@@ -1,4 +1,4 @@
-import { t, type Key } from '../i18n';
+import { CANVAS_FONT, type Key, t } from '../i18n';
 import './cookie.css';
 import { COOKIE } from '../constants';
 
@@ -333,8 +333,8 @@ export function composeCookieCard(cookie: HTMLCanvasElement, nickname: string, d
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = K.title;
-  g.font = `${K.titleFont}px Jua, sans-serif`;
-  K.titleLines.forEach((line, i) => g.fillText(line, c.width / 2, K.titleTop + i * K.titleLineGap));
+  g.font = `${K.titleFont}px ${CANVAS_FONT}`;
+  [t('cookie.card.0'), t('cookie.card.1')].forEach((line, i) => g.fillText(line, c.width / 2, K.titleTop + i * K.titleLineGap));
 
   // 접시
   const cx = c.width / 2;
@@ -359,10 +359,10 @@ export function composeCookieCard(cookie: HTMLCanvasElement, nickname: string, d
   g.fillStyle = K.meta;
   let size = 32;
   const meta = `${nickname} · ${formatDate(date)}`;
-  g.font = `${size}px Jua, sans-serif`;
+  g.font = `${size}px ${CANVAS_FONT}`;
   const w = g.measureText(meta).width;
   if (w > c.width - 60) size = Math.max(18, Math.floor((size * (c.width - 60)) / w));
-  g.font = `${size}px Jua, sans-serif`;
+  g.font = `${size}px ${CANVAS_FONT}`;
   g.fillText(meta, c.width / 2, c.height - 90);
   return c;
 }

@@ -1,7 +1,7 @@
 import './onboarding.css';
 import { ACCESSORIES, type Accessory } from '../character/accessories';
 import { huntProgress, isUnlocked, requiredGifts } from '../hunt/progress';
-import { LANGS, LANG_NAMES, lang, setLang, t, type Key } from '../i18n';
+import { type Key, lang, LANG_NAMES, LANGS, setLang, t } from '../i18n';
 import { I18N } from '../constants';
 import { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../character/snowman';
 import { NICKNAME_MAX } from '../../../shared/wish';

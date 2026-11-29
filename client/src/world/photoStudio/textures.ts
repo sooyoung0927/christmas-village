@@ -1,3 +1,4 @@
+import { CANVAS_FONT, fitFont, t } from '../../i18n';
 import * as THREE from 'three';
 import { PHOTO_STUDIO } from '../../constants';
 
@@ -50,7 +51,7 @@ export function neonSignTexture(): THREE.CanvasTexture {
     // 분홍 네온 글씨
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `${Math.round(H * 0.44)}px Jua, sans-serif`;
+    g.font = `${Math.round(H * 0.44)}px ${CANVAS_FONT}`;
     g.shadowColor = '#ff4fd0';
     g.shadowBlur = 30;
     g.fillStyle = '#ff9fe6';
@@ -113,12 +114,12 @@ export function kioskScreenTexture(): THREE.CanvasTexture {
     g.font = '88px sans-serif';
     g.fillText('📸', 128, 120);
     g.fillStyle = '#ffffff';
-    g.font = '40px Jua, sans-serif';
+    g.font = `40px ${CANVAS_FONT}`;
     g.shadowColor = 'rgba(80, 40, 90, 0.5)';
     g.shadowBlur = 6;
     g.fillText('TOUCH!', 128, 230);
-    g.font = '26px Jua, sans-serif';
-    g.fillText('사진 찍기', 128, 276);
+    fitFont(g, t('sign.photoMachine'), 230, 26);
+    g.fillText(t('sign.photoMachine'), 128, 276);
   });
 }
 

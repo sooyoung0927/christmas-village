@@ -1,3 +1,4 @@
+import { CANVAS_FONT, t } from '../i18n';
 import * as THREE from 'three';
 import { COOKIE_STALL, GLOW, LIGHT_POOL } from '../constants';
 import type { CircleCollider } from '../core/collision';
@@ -21,14 +22,14 @@ function signTexture(): THREE.CanvasTexture {
     // 테두리 안쪽에 다 들어가도록 글자 크기를 줄여 맞춤 (이모지·글꼴 폭이 기기마다 다름)
     const maxWidth = c.width - S.textPadding * 2;
     let size = Math.round(c.height * 0.46);
-    g.font = `${size}px Jua, sans-serif`;
-    while (size > 12 && g.measureText(S.text).width > maxWidth) {
+    g.font = `${size}px ${CANVAS_FONT}`;
+    while (size > 12 && g.measureText(t('sign.cookie')).width > maxWidth) {
       size -= 2;
-      g.font = `${size}px Jua, sans-serif`;
+      g.font = `${size}px ${CANVAS_FONT}`;
     }
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(S.text, c.width / 2, c.height / 2 + 2);
+    g.fillText(t('sign.cookie'), c.width / 2, c.height / 2 + 2);
   };
   draw();
   const tex = new THREE.CanvasTexture(c);

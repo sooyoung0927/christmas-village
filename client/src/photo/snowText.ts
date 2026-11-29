@@ -1,3 +1,4 @@
+import { CANVAS_FONT } from '../i18n';
 import * as THREE from 'three';
 import { SNOW_TEXT } from '../constants';
 
@@ -23,12 +24,12 @@ function sampleText(text: string): { x: number; y: number }[] {
   c.height = S.canvasHeight;
   const g = c.getContext('2d')!;
   let size = S.fontSize;
-  g.font = `${size}px Jua, sans-serif`;
+  g.font = `${size}px ${CANVAS_FONT}`;
   // 길면 글자 크기를 줄여 폭에 맞춘다
   const w = g.measureText(text).width;
   const maxW = S.canvasWidth * 0.94;
   if (w > maxW) size = Math.floor((size * maxW) / w);
-  g.font = `${size}px Jua, sans-serif`;
+  g.font = `${size}px ${CANVAS_FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = '#fff';

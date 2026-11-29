@@ -59,6 +59,18 @@ export function setLang(next: Lang): void {
   location.reload();
 }
 
+/** 캔버스 글씨 글꼴: 일본어면 가나·한자가 있는 M PLUS Rounded 1c 먼저, 한글은 Jua로 이어서 */
+export const CANVAS_FONT = lang === 'ja' ? "'M PLUS Rounded 1c', 'Jua', sans-serif" : "'Jua', 'M PLUS Rounded 1c', sans-serif";
+
+/** 글씨가 maxWidth 안에 들어오도록 size부터 줄여 가며 글꼴을 정한다 (번역하면 길이가 달라져서) */
+export function fitFont(g: CanvasRenderingContext2D, text: string, maxWidth: number, size: number, minSize = 14): void {
+  g.font = `${size}px ${CANVAS_FONT}`;
+  while (size > minSize && g.measureText(text).width > maxWidth) {
+    size -= 2;
+    g.font = `${size}px ${CANVAS_FONT}`;
+  }
+}
+
 /** 사전에 있는 키인지 (서버 오류 코드처럼 밖에서 온 이름을 번역할 때) */
 export function hasKey(k: string): k is Key {
   return k in ko;

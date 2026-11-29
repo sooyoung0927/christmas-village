@@ -1,3 +1,4 @@
+import { fitFont, t } from '../../i18n';
 import * as THREE from 'three';
 import { COLORS, LIGHTS, SNOWBALL_BOOTH } from '../../constants';
 import type { CircleCollider } from '../../core/collision';
@@ -16,10 +17,11 @@ function makeSignTexture(): THREE.CanvasTexture {
   g.lineWidth = 8;
   g.strokeRect(6, 6, S.canvasWidth - 12, S.canvasHeight - 12);
   g.fillStyle = '#fff6e0';
-  g.font = `${Math.round(S.canvasHeight * 0.5)}px Jua, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(S.text, S.canvasWidth / 2, S.canvasHeight / 2 + 4);
+  const text = t('sign.snowball');
+  fitFont(g, text, S.canvasWidth - 40, Math.round(S.canvasHeight * 0.5));
+  g.fillText(text, S.canvasWidth / 2, S.canvasHeight / 2 + 4);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

@@ -1,3 +1,4 @@
+import { fitFont, t } from '../i18n';
 import * as THREE from 'three';
 import { COLORS, GLOW, POSTBOX } from '../constants';
 import type { CircleCollider } from '../core/collision';
@@ -11,10 +12,11 @@ function boardTitleTexture(): THREE.CanvasTexture {
   g.fillStyle = '#4a2c1a';
   g.fillRect(0, 0, 512, 96);
   g.fillStyle = '#fff3dc';
-  g.font = '52px Jua, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('✉️ 미래의 나에게', 256, 52);
+  const text = t('sign.postbox');
+  fitFont(g, text, 480, 52);
+  g.fillText(text, 256, 52);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

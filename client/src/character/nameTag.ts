@@ -1,7 +1,8 @@
+import { CANVAS_FONT } from '../i18n';
 import * as THREE from 'three';
 import { NAME_TAG } from '../constants';
 
-const FONT_FAMILY = "'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+const FONT_FAMILY = `${CANVAS_FONT}, 'Apple SD Gothic Neo', 'Malgun Gothic'`;
 
 /** 머리 위 닉네임 말풍선. 캔버스 텍스처 스프라이트라 항상 카메라를 향한다. */
 export class NameTag {

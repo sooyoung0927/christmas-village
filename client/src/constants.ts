@@ -643,7 +643,7 @@ export const SNOWBALL_BOOTH = {
   fence: { z: 3.6, sideX: 6, height: 0.75, postSize: 0.14, postSpacing: 1.2, barHeight: 0.08 },
   counter: { width: 3.2, height: 1.0, depth: 0.6 },
   backWall: { width: 12, height: 5.2, depth: 0.3, z: -8.2 },
-  sign: { width: 6.4, height: 1.3, y: 6, canvasWidth: 640, canvasHeight: 130, text: '☃️ 눈덩이 던지기' },
+  sign: { width: 6.4, height: 1.3, y: 6, canvasWidth: 640, canvasHeight: 130 },
   post: { radius: 0.18, height: 6.6 },
   railHalfLength: 5.2,
   railHeight: 0.15,
@@ -842,7 +842,7 @@ export const COOKIE_STALL = {
   postRadius: 0.07,
   backWall: { height: 2.3, z: -0.8 },
   roof: { width: 3.8, depth: 2.1, tilt: 0.28, stripes: 7, thickness: 0.08 },
-  sign: { width: 2.4, height: 0.55, canvasWidth: 512, canvasHeight: 118, textPadding: 30, text: '🍪 진저브레드 쿠키 공방' },
+  sign: { width: 2.4, height: 0.55, canvasWidth: 512, canvasHeight: 118, textPadding: 30 },
   colors: {
     wood: 0x8a5a34,
     woodDark: 0x5e3a20,
@@ -900,7 +900,7 @@ export const COOKIE = {
     plate: '#ffffff',
     fileName: 'christmas-cookie',
     /** 위쪽 두 줄 제목 */
-    titleLines: ['내가 만든 쿠키~~','너를 위해 그렸지 🍪'],
+    // 위쪽 두 줄 문구는 i18n cookie.card.0·1
     titleFont: 44,
     titleTop: 66,
     titleLineGap: 58,
@@ -1060,7 +1060,7 @@ export const FLOOR_PIANO = {
   baseMidi: 72,
   whiteSemitones: [0, 2, 4, 5, 7, 9, 11, 12],
   blackSemitones: [1, 3, 6, 8, 10],
-  labels: ['도', '레', '미', '파', '솔', '라', '시', '도'],
+  // 건반 이름(도레미…)은 i18n piano.key.0~7
   frame: { margin: 0.3, height: 0.035, color: 0x6e4a2e },
   /** 밟으면 건반이 빛나고 이 시간(초)에 걸쳐 꺼진다 */
   glow: { color: 0xffc46b, intensity: 1.8, fade: 0.55 },
@@ -1072,7 +1072,7 @@ export const FLOOR_PIANO = {
   gain: 0.3,
   hearRadius: 24,
   /** 왼쪽 끝 안내판 */
-  sign: { width: 1.9, height: 0.62, y: 1.25, postHeight: 1.5, canvasWidth: 380, canvasHeight: 124, text: '🎹 밟으면 소리가 나요' },
+  sign: { width: 1.9, height: 0.62, y: 1.25, postHeight: 1.5, canvasWidth: 380, canvasHeight: 124 },
   /** 지도·도착 지점: 건반 앞 (앞 가장자리에서 이만큼 밖) */
   frontOut: 1.8,
 };
@@ -1102,7 +1102,7 @@ export const VENDING = {
   /** 앞면 진열창 (음료 4칸) */
   window: { width: 0.9, height: 0.82, y: 1.35, glow: 0xfff0d0 },
   /** 위쪽 불 켜진 간판 */
-  sign: { width: 1.0, height: 0.26, y: 1.86, canvasWidth: 320, canvasHeight: 84, text: '♨ 따뜻한 음료' },
+  sign: { width: 1.0, height: 0.26, y: 1.86, canvasWidth: 320, canvasHeight: 84 },
   /** 컵 나오는 곳 */
   slot: { width: 0.5, height: 0.26, y: 0.42 },
   colliderRadius: 0.75,
@@ -1279,30 +1279,8 @@ export const NPC = {
   lookRadius: 7,
   turnSpeed: 3,
   typeSpeed: 32,
-  greeting: '안녕! 오늘은 뭐 할까? ☃️',
-  /** 대화하기: 이 중 하나를 무작위로 (바로 전과 같은 건 피한다) */
-  lines: [
-    '어서 와! 여긴 크리스마스 마을이야. 트리에 소원을 걸면 꼭대기 별이 대신 기억해 준대 ⭐',
-    '캠프파이어 가 봤어? 올해 속상했던 일을 거기서 훨훨 태워 버리면 마음이 한결 가벼워져 🔥',
-    '나는 매일 밤 이 트리 불빛을 세어 봐. 아직 다 못 셌지만… 세다 보면 마음이 따뜻해져 ✨',
-    '사진관에서 친구랑 사진 찍어 봐! 초대 링크를 보내면 같이 놀러 올 수 있어 📸',
-    '눈덩이 게임 1등 기록, 난 아직도 못 깼어… 네가 대신 도전해 줄래? ☃️',
-    '우체통에 미래의 나에게 편지를 넣어 봐. 크리스마스 아침에 열어 볼 수 있어 💌',
-    '마을 곳곳에 선물 상자 7개가 숨어 있대! 다 찾으면 반짝이는 왕관을 쓸 수 있어 👑',
-    '벤치에 앉아서 불을 멍하니 보고 있으면 시간 가는 줄 몰라. 나는 그걸 불멍이라고 불러 🪵',
-    '다른 눈사람을 톡 눌러 봐. 손을 흔들어 인사할 수 있어! 👋',
-    '길을 잃으면 위쪽 지도 버튼을 눌러 봐. 가고 싶은 곳으로 순식간에 데려다줘 🗺️',
-    '소원 메모는 사다리를 타고 높은 곳에도 걸 수 있어. 높이 걸수록 별이랑 가까워지지 🪜',
-    '나는 눈으로 만들어졌지만 마음만은 누구보다 따뜻하다고 자부해 ☃️💛',
-    '어젯밤엔 눈이 펑펑 와서 코가 당근에서 빠질 뻔했어. 다행히 꽉 붙잡았지 🥕',
-    '오르골 소리 좋아해? 위쪽 음악 버튼에서 다른 캐롤로 넘기거나 잠깐 멈출 수도 있어 🎵',
-    '올 한 해도 정말 수고 많았어. 오늘만큼은 푹 쉬어도 돼 🌙',
-    '산타 할아버지가 착한 아이 명단을 두 번 확인한대. 너는 분명 들어 있을 거야 🎅',
-    '추운 날엔 따뜻한 코코아가 최고야. 나는 녹을까 봐 못 마시지만… ☕',
-    '저기 반짝이는 집들 보여? 창문마다 누군가의 크리스마스가 하나씩 들어 있어 🏠',
-    '눈송이는 모양이 다 다르대. 너도 세상에 하나뿐인 눈송이야 ❄️',
-    '친구한테 초대 링크를 보내면 같은 광장으로 와. 같이 돌아다니면 두 배로 즐거워 🎄',
-  ],
+  /** 인사·대사는 i18n (npc.greeting, npc.line.0~19). 대화하기: 이 중 하나를 무작위로 (바로 전과 같은 건 피한다) */
+  lineCount: 20,
   /** 같이 사진 찍기: 플레이어는 눈꽃이 옆(화면 오른쪽)에 서고, 트리가 둘 뒤 가운데 오도록 찍는다 */
   photo: { sideGap: 1.5, view: { pitch: -0.02, distance: 8, focusHeight: 3.2 } },
 };

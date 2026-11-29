@@ -1,3 +1,4 @@
+import { CANVAS_FONT, t } from '../i18n';
 import * as THREE from 'three';
 import { GLOW, LIGHT_POOL, VENDING } from '../constants';
 import type { CircleCollider } from '../core/collision';
@@ -19,12 +20,12 @@ function signTexture(): THREE.CanvasTexture {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     let size = 46;
-    g.font = `${size}px Jua, sans-serif`;
-    while (size > 14 && g.measureText(S.text).width > c.width - 30) {
+    g.font = `${size}px ${CANVAS_FONT}`;
+    while (size > 14 && g.measureText(t('sign.vending')).width > c.width - 30) {
       size -= 2;
-      g.font = `${size}px Jua, sans-serif`;
+      g.font = `${size}px ${CANVAS_FONT}`;
     }
-    g.fillText(S.text, c.width / 2, c.height / 2 + 2);
+    g.fillText(t('sign.vending'), c.width / 2, c.height / 2 + 2);
   };
   draw();
   const tex = new THREE.CanvasTexture(c);

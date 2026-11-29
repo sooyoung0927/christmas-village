@@ -1,8 +1,9 @@
+import { CANVAS_FONT } from '../i18n';
 import * as THREE from 'three';
 import type { Wish } from '../../../shared/wish';
 import { MEMO, WISH_PAPER } from '../constants';
 
-const FONT_FAMILY = "'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+const FONT_FAMILY = `${CANVAS_FONT}, 'Apple SD Gothic Neo', 'Malgun Gothic'`;
 const TEXT_COLOR = '#5a3a22';
 
 /** 폭에 맞춰 글자 단위로 줄바꿈 (한글은 띄어쓰기 없이도 끊어야 해서 글자 단위) */

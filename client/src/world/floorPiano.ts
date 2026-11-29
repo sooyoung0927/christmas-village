@@ -1,3 +1,4 @@
+import { CANVAS_FONT, type Key, t } from '../i18n';
 import * as THREE from 'three';
 import { FLOOR_PIANO } from '../constants';
 import { addMesh, stdMat } from '../utils/materials';
@@ -12,7 +13,7 @@ function labelTexture(text: string): THREE.CanvasTexture {
   const draw = () => {
     g.clearRect(0, 0, 128, 128);
     g.fillStyle = '#b98a5a';
-    g.font = '78px Jua, sans-serif';
+    g.font = `78px ${CANVAS_FONT}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(text, 64, 70);
@@ -43,12 +44,12 @@ function signTexture(): THREE.CanvasTexture {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     let size = 44;
-    g.font = `${size}px Jua, sans-serif`;
-    while (size > 14 && g.measureText(S.text).width > c.width - 40) {
+    g.font = `${size}px ${CANVAS_FONT}`;
+    while (size > 14 && g.measureText(t('sign.piano')).width > c.width - 40) {
       size -= 2;
-      g.font = `${size}px Jua, sans-serif`;
+      g.font = `${size}px ${CANVAS_FONT}`;
     }
-    g.fillText(S.text, c.width / 2, c.height / 2 + 2);
+    g.fillText(t('sign.piano'), c.width / 2, c.height / 2 + 2);
   };
   draw();
   const tex = new THREE.CanvasTexture(c);
@@ -97,7 +98,7 @@ export function createFloorPiano() {
     const label = addMesh(
       group,
       labelGeo,
-      new THREE.MeshBasicMaterial({ map: labelTexture(P.labels[i]), transparent: true, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ map: labelTexture(t(`piano.key.${i}` as Key)), transparent: true, depthWrite: false }),
       [whiteX(i), F.height + W.height + 0.005, W.length / 2 - 0.5],
       { cast: false, rotation: [-Math.PI / 2, 0, 0] },
     );

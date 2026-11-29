@@ -1,4 +1,4 @@
-import { t, type Key } from '../i18n';
+import { type Key, t } from '../i18n';
 import { track } from '../net/metrics';
 import type * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';

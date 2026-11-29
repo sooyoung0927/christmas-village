@@ -74,7 +74,7 @@ export function openNpcMenu(o: NpcMenuOptions): void {
     finish();
     o.onClose();
   });
-  finish = typeText(line, NPC.greeting);
+  finish = typeText(line, t('npc.greeting'));
   actions.classList.add('npc-actions-grid');
   actions.append(
     choice('💬', t('npc.chat'), () => {
