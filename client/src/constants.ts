@@ -87,14 +87,15 @@ export const QUALITY = {
     high: { maxPixelRatio: 2, shadows: true, snowFraction: 1, bloom: true },
     // 폰(자동으로 low)에서도 전구·창문이 반짝이도록 번짐은 켠다.
     // 1배로 그리면 고해상도 폰 화면에서 계단이 보여서 1.5배로 그리고, 느리면 adaptive가 1배로 내린다
-    low: { maxPixelRatio: 1.5, shadows: false, snowFraction: 0.45, bloom: true },
+    // 눈송이가 반짝임의 큰 몫이라 폰도 0.7까지 내린다 (0.45는 노트북보다 휑해 보였다)
+    low: { maxPixelRatio: 1.5, shadows: false, snowFraction: 0.7, bloom: true },
   } satisfies Record<QualityLevel, QualityPreset>,
   /** 느린 기기에서 픽셀 비율 자동 낮추기 (한 번만 내리고 다시 올리지 않는다) */
   adaptive: {
     /** 이 시간(초) 동안의 평균 FPS로 판단 */
     sampleSeconds: 4,
     /** 평균 FPS가 이보다 낮으면 내린다 */
-    lowFps: 40,
+    lowFps: 32,
     /** 내릴 때의 픽셀 비율 */
     fallbackPixelRatio: 1,
     /** 처음 몇 초는 셰이더 준비로 느리니 건너뛴다 */
@@ -109,6 +110,8 @@ export const POSTFX = {
   bloomRadius: 0.45,
   /** 이보다 밝은 것만 번진다. 조명 받은 눈·눈송이는 넘지 않고, 발광 전구·창문(GLOW > 1)만 넘도록 */
   bloomThreshold: 1.45,
+  /** 후처리 화면의 계단 현상 줄이기 (픽셀 비율 2 미만일 때만, WebGL2 MSAA, 렌더러 antialias는 후처리를 거치면 적용되지 않는다) */
+  msaaSamples: 4,
   vignetteOffset: 1.0,
   vignetteDarkness: 1.15,
 };
@@ -123,6 +126,11 @@ export const GLOW = {
 
 export const RENDER = {
   fov: 50,
+  /**
+   * 세로 화면(폰)은 세로 화각 50도면 가로로 25도밖에 안 보여서 답답하다.
+   * 가로 화각이 minHorizontal은 되도록 세로 화각을 넓히되 maxVertical까지만 (더 넓으면 가장자리가 늘어나 보인다)
+   */
+  portraitFov: { minHorizontal: 40, maxVertical: 68 },
   near: 0.1,
   far: 1200,
   fogNear: 45,
@@ -385,6 +393,8 @@ export const CAMERA = {
   /** 1인칭: 고개를 위아래로 돌릴 수 있는 한계 (아래로 +, 위로 -) */
   firstPersonPitch: { min: -1.2, max: 1.2 },
   initialDistance: 10,
+  /** 터치 화면(폰)은 화면이 좁아서 기본으로 더 멀리서 본다 */
+  touchInitialDistance: 14,
   minDistance: 3.5,
   maxDistance: 22,
   focusHeight: 1.1,
@@ -404,7 +414,7 @@ export const CAMERA = {
 /** 모바일 가상 조이스틱 */
 export const JOYSTICK = {
   /** 손잡이가 움직일 수 있는 반지름 (px) */
-  radius: 46,
+  radius: 36,
   /** 이 비율 안쪽은 멈춤으로 본다 */
   deadZone: 0.15,
 };
@@ -516,6 +526,8 @@ export const NAME_TAG = {
   fontSize: 56,
   canvasHeight: 88,
   paddingX: 28,
+  /** 이름 앞 그림(눈꽃이 눈사람)이 차지하는 폭 (글자 크기 배수) */
+  iconWidth: 0.8,
   /** 월드 단위 높이 */
   worldHeight: 0.34,
   /** 머리 꼭대기 위 간격 */

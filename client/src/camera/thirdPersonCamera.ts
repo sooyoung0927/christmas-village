@@ -10,18 +10,30 @@ export interface CameraView {
   screenOffsetY?: number;
 }
 
+/** 기본 카메라 거리 (터치 화면은 더 멀리) */
+function defaultDistance(): number {
+  return matchMedia('(pointer: coarse)').matches ? CAMERA.touchInitialDistance : CAMERA.initialDistance;
+}
+
+/** 세로 화면: 가로 화각이 너무 좁지 않게 세로 화각을 넓힌다 */
+function portraitFov(aspect: number): number {
+  const { minHorizontal, maxVertical } = RENDER.portraitFov;
+  const v = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(minHorizontal) / 2) / aspect));
+  return THREE.MathUtils.clamp(v, RENDER.fov, maxVertical);
+}
+
 /** 플레이어를 따라가는 궤도형 3인칭 카메라 (드래그 회전, 휠/핀치 줌, 시점 전환) */
 export class ThirdPersonCamera {
   readonly camera: THREE.PerspectiveCamera;
   yaw: number = CAMERA.initialYaw;
   private pitch: number = CAMERA.initialPitch;
-  private distance: number = CAMERA.initialDistance;
+  private distance: number = defaultDistance();
   private focusHeight: number = CAMERA.focusHeight;
   private screenOffsetY = 0;
 
   private targetYaw = this.yaw;
   private targetPitch = this.pitch;
-  private targetDistance: number = CAMERA.initialDistance;
+  private targetDistance: number = defaultDistance();
   private targetFocusHeight: number = CAMERA.focusHeight;
   private targetScreenOffsetY = 0;
 
@@ -106,7 +118,7 @@ export class ThirdPersonCamera {
 
   /** 캐릭터 등 뒤 기본 시점으로 */
   resetView(behindYaw: number): void {
-    this.setView({ yaw: behindYaw, pitch: CAMERA.initialPitch, distance: CAMERA.initialDistance, focusHeight: CAMERA.focusHeight });
+    this.setView({ yaw: behindYaw, pitch: CAMERA.initialPitch, distance: defaultDistance(), focusHeight: CAMERA.focusHeight });
   }
 
   setAspect(aspect: number): void {
@@ -128,7 +140,7 @@ export class ThirdPersonCamera {
 
   private applyFov(): void {
     const a = this.camera.aspect;
-    if (this.photoFov === null) this.camera.fov = RENDER.fov;
+    if (this.photoFov === null) this.camera.fov = a >= 1 ? RENDER.fov : portraitFov(a);
     else if (a >= 1) this.camera.fov = this.photoFov;
     else this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(this.photoFov) / 2) / a));
   }

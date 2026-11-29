@@ -26,7 +26,10 @@ export class PostFx {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = POSTFX.exposure;
 
-    this.composer = new EffectComposer(renderer);
+    // 렌더러의 antialias는 화면에 바로 그릴 때만 먹으므로, 후처리용 화면에 MSAA를 따로 켠다
+    const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
+    const target = new THREE.WebGLRenderTarget(buf.x, buf.y, { type: THREE.HalfFloatType, samples: POSTFX.msaaSamples });
+    this.composer = new EffectComposer(renderer, target);
     this.renderPass = new RenderPass(scene, camera);
     this.composer.addPass(this.renderPass);
     const size = renderer.getSize(new THREE.Vector2());
@@ -38,6 +41,7 @@ export class PostFx {
     vignette.uniforms.darkness.value = POSTFX.vignetteDarkness;
     this.composer.addPass(vignette);
     this.composer.addPass(new OutputPass());
+    this.applySamples();
   }
 
   setEnabled(on: boolean): void {
@@ -53,6 +57,17 @@ export class PostFx {
     const size = this.renderer.getSize(new THREE.Vector2());
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(size.x, size.y);
+    this.applySamples();
+  }
+
+  /** 2배 이상으로 그리면 계단이 원래 잘 안 보이니 MSAA를 끄고 (노트북 부담), 그보다 낮을 때만 켠다 */
+  private applySamples(): void {
+    const n = this.renderer.getPixelRatio() >= 2 ? 0 : POSTFX.msaaSamples;
+    for (const rt of [this.composer.renderTarget1, this.composer.renderTarget2]) {
+      if (rt.samples === n) continue;
+      rt.samples = n;
+      rt.dispose(); // 다음에 쓸 때 새 설정으로 다시 만든다
+    }
   }
 
   render(camera: THREE.Camera): void {

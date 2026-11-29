@@ -49,7 +49,7 @@ export class NpcFeature {
     root.position.copy(this.home);
     root.scale.setScalar(NPC.scale);
     root.rotation.y = this.facing;
-    this.nameTag.setText(`☃️ ${t('npc.name')}`);
+    this.nameTag.setText(t('npc.name'), 'snowman');
     this.nameTag.setAlwaysOnTop(true);
     this.nameTag.setHeight(this.snowman.height);
     root.add(this.nameTag.sprite, this.hearts.object);
