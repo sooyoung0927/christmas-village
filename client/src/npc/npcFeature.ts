@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { track } from '../net/metrics';
 import * as THREE from 'three';
 import { NameTag } from '../character/nameTag';
@@ -46,7 +47,7 @@ export class NpcFeature {
     root.position.copy(this.home);
     root.scale.setScalar(NPC.scale);
     root.rotation.y = this.facing;
-    this.nameTag.setText(`☃️ ${NPC.name}`);
+    this.nameTag.setText(`☃️ ${t('npc.name')}`);
     this.nameTag.setHeight(this.snowman.height);
     root.add(this.nameTag.sprite, this.hearts.object);
     d.scene.add(root);
@@ -92,7 +93,7 @@ export class NpcFeature {
       },
     };
 
-    this.button = createActionButton(`☃️ ${NPC.name}와 이야기`, () => this.open());
+    this.button = createActionButton(t('btn.npcTalk', { name: t('npc.name') }), () => this.open());
   }
 
   /** 초대 링크(tree)로 왔을 때 설 자리: 사진 자리 앞쪽, 눈꽃이를 바라보며 */

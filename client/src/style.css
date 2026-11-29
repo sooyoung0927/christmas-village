@@ -25,6 +25,14 @@
   --font: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   /* 제목: 본문(Jua)과 같은 배민 계열 도현체. 굵기는 하나뿐이라 font-weight 400 */
   --font-title: 'Do Hyeon', 'Jua', 'Malgun Gothic', sans-serif;
+  --title-weight: 400;
+}
+
+/* 일본어: 도현·Jua에는 가나·한자가 없어서 둥글고 읽기 쉬운 M PLUS Rounded 1c (제목은 굵게) */
+:root:lang(ja) {
+  --font: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Meiryo', sans-serif;
+  --font-title: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Meiryo', sans-serif;
+  --title-weight: 800;
 }
 
 * { box-sizing: border-box; }
@@ -95,7 +103,7 @@ html, body {
 .ob-title,
 .card h2 {
   font-family: var(--font-title);
-  font-weight: 400;
+  font-weight: var(--title-weight);
   color: var(--gold);
   letter-spacing: 0.02em;
   text-shadow: 0 0 12px rgba(255, 190, 90, 0.35);

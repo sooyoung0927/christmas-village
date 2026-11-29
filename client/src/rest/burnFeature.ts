@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
@@ -83,7 +84,7 @@ export class BurnFeature {
   private readonly burnUniforms = { uBurn: { value: 0 }, uOrigin: { value: new THREE.Vector2() } };
 
   constructor(private readonly d: BurnFeatureDeps) {
-    this.button = createActionButton('🔥 걱정 태우기', () => this.open());
+    this.button = createActionButton(t('btn.burn'), () => this.open());
     d.scene.add(this.ash.object);
   }
 

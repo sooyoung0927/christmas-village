@@ -1,0 +1,83 @@
+// 한국어 (기준 사전). 새 문구는 여기에 먼저 넣고 ja.ts·en.ts에도 넣는다.
+import { iGa } from '../utils/korean';
+import type { Entry } from './index';
+
+export const ko = {
+  'lang.label': '🌐 언어',
+  'npc.name': '눈꽃이',
+
+  // 온보딩 / 꾸미기
+  'ob.title.create': '나만의 눈사람을 만들어요',
+  'ob.title.edit': '눈사람 꾸미기',
+  'ob.body': '몸통',
+  'ob.tier': '{n}단',
+  'ob.accessory': '장식 · 🎁 숨은 선물 {found}/{total}',
+  'acc.none': '없음',
+  'acc.scarf': '목도리',
+  'acc.santaHat': '산타모자',
+  'acc.tie': '넥타이',
+  'acc.earmuffs': '귀마개',
+  'acc.antlers': '루돌프 뿔',
+  'acc.crown': '왕관',
+  'ob.locked': '선물 {n}개',
+  'ob.lockedTitle': (v) => `광장 곳곳에 숨은 선물을 ${v.n}개 찾으면 ${iGa(`'${v.item}'`)} 열려요`,
+  'ob.lockHint': (v) => `🔒 광장을 돌아다니며 숨은 선물을 ${v.n}개 찾으면 ${iGa(String(v.item))} 열려요 (지금 ${v.found}개)`,
+  'ob.nickname': '닉네임',
+  'ob.nickPlaceholder': '{max}자까지',
+  'ob.ownerPw': '🔑 주인장 비밀번호',
+  'ob.ownerPwAria': '주인장 비밀번호',
+  'ob.cancel': '취소',
+  'ob.start': '시작하기',
+  'ob.save': '저장',
+  'ob.checking': '확인 중…',
+  'ob.nickTaken': "지금 광장에 '{name}'님이 이미 있어요. 다른 닉네임을 써 주세요",
+  'ob.wrongPw': '비밀번호가 맞지 않아요',
+  'ob.reserved': "'{name}' 닉네임은 마을 주인만 쓸 수 있어요. 주인이라면 비밀번호를 입력해 주세요",
+  'nick.empty': '닉네임을 입력해 주세요',
+  'nick.tooLong': '닉네임은 {max}자까지 쓸 수 있어요',
+  'nick.emoji': '닉네임에는 이모지를 쓸 수 없어요',
+  'nick.savedProfanity': '닉네임에 쓸 수 없는 말이 있어요. 새 닉네임을 정해 주세요',
+  'nick.savedReserved': "'{name}' 닉네임은 마을 주인만 쓸 수 있어요. 새 닉네임을 정해 주세요",
+
+  // 위쪽 버튼 · 안내
+  'hud.music': '배경음악',
+  'hud.map': '지도',
+  'hud.customize': '꾸미기',
+  'hud.hint': 'WASD·방향키 이동 · Space 점프 · 드래그 회전 · 휠 줌',
+
+  // 광장 인원
+  'plaza.aria': '지금 있는 광장',
+  'plaza.connecting': '👥 연결 중…',
+  'plaza.alone': '👥 혼자',
+  'plaza.count': '👥 {n}명',
+  'plaza.owner': '🔑 광장 {room} · {n}명',
+  'plaza.info1': '지금 이 광장에 {n}명이 함께 있어요',
+  'plaza.info2': '광장 하나에 {cap}명까지 들어오고, 꽉 차면 새 광장이 열려요',
+  'plaza.info3': '친구를 초대하면 같은 광장으로 와요',
+  'plaza.connectingToast': '광장에 연결하는 중이에요',
+  'plaza.nickTaken': "이 광장에 '{name}'님이 이미 있어요. 다른 닉네임으로 바꿔 주세요",
+
+  // 행동 버튼
+  'btn.letterWrite': '✉️ 편지 쓰기',
+  'btn.letterBox': '📬 내 편지함',
+  'btn.npcTalk': '☃️ {name}와 이야기',
+  'btn.burn': '🔥 걱정 태우기',
+  'btn.restFire': '🔥 앉아서 불멍',
+  'btn.restTree': '🎄 앉아서 트리멍',
+  'btn.waveReply': '👋 같이 인사하기',
+  'btn.waveReplyTo': '👋 {name}님에게 인사하기',
+  'btn.carouselRide': '🎠 회전목마 타기',
+  'btn.carouselExit': '🎠 내리기',
+  'btn.view3rd': '🎥 3인칭으로 보기',
+  'btn.view1st': '👀 1인칭으로 보기',
+  'btn.cookie': '🍪 쿠키 꾸미기',
+  'btn.ferris': '🎡 대관람차 타기',
+  'btn.photo': '📸 사진 찍기',
+  'btn.photoBusy': '📸 사진 찍기 (사용 중)',
+  'btn.snowball': '☃️ 눈덩이 게임',
+  'btn.vending': '♨ 따뜻한 음료 뽑기',
+  'btn.wish': '🎄 소원 걸기',
+
+  'wave.sent': '👋 {name}님에게 손을 흔들었어요',
+  'wave.received': '👋 {name}님이 손을 흔들었어요!',
+} satisfies Record<string, Entry>;

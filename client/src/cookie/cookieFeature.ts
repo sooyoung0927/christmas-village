@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { track } from '../net/metrics';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
 import type { PlayerController } from '../character/playerController';
@@ -31,7 +32,7 @@ export class CookieFeature {
     this.button = document.createElement('button');
     this.button.type = 'button';
     this.button.className = 'action-btn hidden';
-    this.button.textContent = '🍪 쿠키 꾸미기';
+    this.button.textContent = t('btn.cookie');
     this.button.addEventListener('click', () => this.begin());
     actionBar().append(this.button);
   }

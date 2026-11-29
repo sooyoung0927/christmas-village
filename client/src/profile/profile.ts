@@ -2,6 +2,7 @@ import { ACCESSORIES, type Accessory } from '../character/accessories';
 import { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../character/snowman';
 import { charLength, cleanText, hasEmoji, NICKNAME_MAX, RESERVED_NICKNAMES, NICKNAME_MIN } from '../../../shared/wish';
 import { getOwnerKey } from './owner';
+import { t } from '../i18n';
 import { PROFILE } from '../constants';
 
 export interface Profile {
@@ -55,9 +56,9 @@ export function validateNickname(raw: string, isOwner = !!getOwnerKey()): string
   const len = charLength(normalizeNickname(raw));
   // '주인장'이 들어간 닉네임은 서버가 비밀번호부터 물어보게 넘긴다
   const looksOwner = RESERVED_NICKNAMES.some((w) => raw.replace(/\s/g, '').includes(w));
-  if (!isOwner && !looksOwner && hasEmoji(raw)) return '닉네임에는 이모지를 쓸 수 없어요';
-  if (len < NICKNAME_MIN) return '닉네임을 입력해 주세요';
-  if (len > NICKNAME_MAX) return `닉네임은 ${NICKNAME_MAX}자까지 쓸 수 있어요`;
+  if (!isOwner && !looksOwner && hasEmoji(raw)) return t('nick.emoji');
+  if (len < NICKNAME_MIN) return t('nick.empty');
+  if (len > NICKNAME_MAX) return t('nick.tooLong', { max: NICKNAME_MAX });
   return null;
 }
 

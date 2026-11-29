@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { track } from '../net/metrics';
 import type * as THREE from 'three';
 import type { PlayerController } from '../character/playerController';
@@ -33,7 +34,7 @@ export class WaveFeature {
   private readonly replyButton: HTMLButtonElement;
 
   constructor(private readonly d: WaveFeatureDeps) {
-    this.replyButton = createActionButton('👋 같이 인사하기', () => {
+    this.replyButton = createActionButton(t('btn.waveReply'), () => {
       if (this.replyTo) this.wave(this.replyTo);
       this.clearReply();
     });
@@ -67,15 +68,15 @@ export class WaveFeature {
     this.waving = true;
     this.timer = 0;
     const name = this.d.remotes.nickname(id);
-    showToast(`👋 ${name}님에게 손을 흔들었어요`);
+    showToast(t('wave.sent', { name }));
   }
 
   /** 누군가 나에게 손을 흔들었다 */
   received(from: string, nickname: string): void {
-    showToast(`👋 ${nickname}님이 손을 흔들었어요!`);
+    showToast(t('wave.received', { name: nickname }));
     this.replyTo = from;
     this.replyTimer = WAVE.replyWindow;
-    this.replyButton.textContent = `👋 ${nickname}님에게 인사하기`;
+    this.replyButton.textContent = t('btn.waveReplyTo', { name: nickname });
   }
 
   private clearReply(): void {

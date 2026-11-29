@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { track } from '../net/metrics';
 import * as THREE from 'three';
 import { EMPTY_STUDIO, STUDIO_MAX, type ServerMessage, type StudioAction, type StudioState } from '../../../shared/plaza';
@@ -140,7 +141,7 @@ export class PhotoFeature {
     this.button = document.createElement('button');
     this.button.type = 'button';
     this.button.className = 'action-btn hidden';
-    this.button.textContent = '📸 사진 찍기';
+    this.button.textContent = t('btn.photo');
     this.button.addEventListener('click', () => this.tryStudio());
     actionBar().append(this.button);
   }
@@ -503,7 +504,7 @@ export class PhotoFeature {
     const show = this.state === 'idle' && !this.d.ui.isBusy && !!this.d.getProfile() && this.kioskDistance() < PHOTO_STUDIO.interactRadius;
     if (show) {
       const busy = this.d.net.isOnline() && !!this.studio.host;
-      const label = busy ? '📸 사진 찍기 (사용 중)' : '📸 사진 찍기';
+      const label = busy ? t('btn.photoBusy') : t('btn.photo');
       if (this.button.textContent !== label) this.button.textContent = label;
     }
     this.button.classList.toggle('hidden', !show);

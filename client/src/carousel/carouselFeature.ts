@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
@@ -51,8 +52,8 @@ export class CarouselFeature {
       b.addEventListener('click', onClick);
       return b;
     };
-    this.button = mk('🎠 회전목마 타기', () => this.begin());
-    this.exitButton = mk('🎠 내리기', () => this.getOff());
+    this.button = mk(t('btn.carouselRide'), () => this.begin());
+    this.exitButton = mk(t('btn.carouselExit'), () => this.getOff());
     this.viewButton = mk('', () => {
       this.firstPerson = !this.firstPerson;
       localStorage.setItem(CAROUSEL.viewStorageKey, this.firstPerson ? 'first' : 'third');
@@ -154,7 +155,7 @@ export class CarouselFeature {
       const yaw = fp ? facing + Math.PI : Math.atan2(this.pos.x - c.x, this.pos.z - c.z);
       this.d.cam.setView({ yaw, ...R.camera, ...(fp ? { pitch: R.firstPersonPitch } : {}) });
     }
-    this.viewButton.textContent = this.firstPerson ? '🎥 3인칭으로 보기' : '👀 1인칭으로 보기';
+    this.viewButton.textContent = this.firstPerson ? t('btn.view3rd') : t('btn.view1st');
     this.viewButton.classList.toggle('hidden', !riding);
     this.exitButton.classList.toggle('hidden', !riding);
   }

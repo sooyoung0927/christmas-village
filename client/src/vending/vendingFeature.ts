@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { track } from '../net/metrics';
 import type * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
@@ -67,7 +68,7 @@ export class VendingFeature {
     this.button = document.createElement('button');
     this.button.type = 'button';
     this.button.className = 'action-btn hidden';
-    this.button.textContent = '♨ 따뜻한 음료 뽑기';
+    this.button.textContent = t('btn.vending');
     this.button.addEventListener('click', () => this.begin());
     actionBar().append(this.button);
   }

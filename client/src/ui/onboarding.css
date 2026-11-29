@@ -119,3 +119,29 @@
 /* 주인장 비밀번호 칸 */
 .ob-owner { margin-top: 8px; }
 .ob-owner.hidden { display: none; }
+
+/* 언어 고르기: 제목 아래 작은 알약 버튼 줄 */
+.ob-lang {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -2px 0 4px;
+}
+.ob-lang-label { font-size: 13px; opacity: 0.75; margin-right: 2px; }
+.ob-lang-btn {
+  min-height: 30px;
+  padding: 3px 12px;
+  border: 1.5px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--field-bg);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.ob-lang-btn:hover { border-color: var(--line); }
+.ob-lang-btn[aria-pressed='true'] { border-color: var(--gold); background: var(--field-active); }
+/* 버튼 이름은 각 언어 글꼴로 */
+.ob-lang-btn:lang(ko), .ob-lang-btn:lang(en) { font-family: 'Jua', sans-serif; }
+.ob-lang-btn:lang(ja) { font-family: 'M PLUS Rounded 1c', sans-serif; font-weight: 500; }

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
@@ -18,7 +19,7 @@ export interface RestFeatureDeps {
   canStart(): boolean;
 }
 
-const LABEL = { fire: '🔥 앉아서 불멍', tree: '🎄 앉아서 트리멍' } as const;
+const LABEL = { fire: t('btn.restFire'), tree: t('btn.restTree') } as const;
 const CAPTION = { fire: '🔥 타닥타닥… 불멍 중', tree: '🎄 반짝반짝… 트리멍 중' } as const;
 
 /**

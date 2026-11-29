@@ -1,7 +1,8 @@
 import './onboarding.css';
 import { ACCESSORIES, type Accessory } from '../character/accessories';
 import { huntProgress, isUnlocked, requiredGifts } from '../hunt/progress';
-import { iGa } from '../utils/korean';
+import { LANGS, LANG_NAMES, lang, setLang, t, type Key } from '../i18n';
+import { I18N } from '../constants';
 import { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../character/snowman';
 import { NICKNAME_MAX } from '../../../shared/wish';
 import { checkNickname, getOwnerKey, setOwnerKey } from '../profile/owner';
@@ -24,15 +25,36 @@ export interface OnboardingOptions {
   onCancel?(): void;
 }
 
-const ACCESSORY_LABELS: Record<Accessory, { icon: string; label: string }> = {
-  none: { icon: '⛄', label: '없음' },
-  scarf: { icon: '🧣', label: '목도리' },
-  santaHat: { icon: '🎅', label: '산타모자' },
-  tie: { icon: '👔', label: '넥타이' },
-  earmuffs: { icon: '🎧', label: '귀마개' },
-  antlers: { icon: '🦌', label: '루돌프 뿔' },
-  crown: { icon: '👑', label: '왕관' },
+const ACCESSORY_ICONS: Record<Accessory, string> = {
+  none: '⛄',
+  scarf: '🧣',
+  santaHat: '🎅',
+  tie: '👔',
+  earmuffs: '🎧',
+  antlers: '🦌',
+  crown: '👑',
 };
+const accessoryLabel = (a: Accessory) => t(`acc.${a}` as Key);
+
+/** 꾸미기 중에 언어를 바꿔 다시 불러왔는지 (그러면 꾸미기를 다시 연다) */
+export function hasSavedDraft(): boolean {
+  try {
+    return sessionStorage.getItem(I18N.draftKey) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** 언어를 바꿔 다시 불러오기 전에 꾸미던 내용을 담아 두고, 다시 열 때 꺼낸다 */
+function takeSavedDraft(): OnboardingDraft | null {
+  try {
+    const raw = sessionStorage.getItem(I18N.draftKey);
+    sessionStorage.removeItem(I18N.draftKey);
+    return raw ? (JSON.parse(raw) as OnboardingDraft) : null;
+  } catch {
+    return null;
+  }
+}
 
 /** 눈사람 단수 아이콘 (원 쌓기 SVG) */
 function tierIcon(n: BodyTiers): string {
@@ -56,15 +78,41 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 
 /** 몸통/장식/닉네임을 고르는 하단 카드. 닫히면 DOM에서 제거된다. */
 export function openOnboarding(opts: OnboardingOptions): { close(): void } {
-  const draft: OnboardingDraft = { nickname: opts.initial.nickname, appearance: { ...opts.initial.appearance } };
+  const saved = takeSavedDraft();
+  const start = saved && BODY_TIERS.includes(saved.appearance?.tiers) && ACCESSORIES.includes(saved.appearance?.accessory) ? saved : opts.initial;
+  const draft: OnboardingDraft = { nickname: String(start.nickname ?? ''), appearance: { ...start.appearance } };
+  if (saved) queueMicrotask(() => opts.onPreview(draft));
 
   const root = el('div', 'ob-layer');
   const card = el('div', 'card ob-card');
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', '눈사람 꾸미기');
+  card.setAttribute('aria-label', t('ob.title.edit'));
   root.append(card);
 
-  card.append(el('h2', 'ob-title', opts.mode === 'create' ? '나만의 눈사람을 만들어요' : '눈사람 꾸미기'));
+  card.append(el('h2', 'ob-title', opts.mode === 'create' ? t('ob.title.create') : t('ob.title.edit')));
+
+  // ── 언어: 고르면 꾸미던 내용을 담아 두고 다시 불러온다 (이름은 각 언어로)
+  const langRow = el('div', 'ob-lang');
+  langRow.setAttribute('role', 'group');
+  langRow.setAttribute('aria-label', t('lang.label'));
+  langRow.append(el('span', 'ob-lang-label', t('lang.label')));
+  for (const l of LANGS) {
+    const b = el('button', 'ob-lang-btn', LANG_NAMES[l]);
+    b.type = 'button';
+    b.lang = l;
+    b.setAttribute('aria-pressed', String(l === lang));
+    b.addEventListener('click', () => {
+      if (l === lang) return;
+      try {
+        sessionStorage.setItem(I18N.draftKey, JSON.stringify({ ...draft, nickname: input.value }));
+      } catch {
+        /* 못 담으면 처음부터 */
+      }
+      setLang(l);
+    });
+    langRow.append(b);
+  }
+  card.append(langRow);
 
   // ── 선택지 그룹 공통
   const makeGroup = <T>(title: string, values: readonly T[], render: (v: T, btn: HTMLButtonElement) => void, get: () => T, set: (v: T) => void, cols = values.length) => {
@@ -92,11 +140,11 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   };
 
   makeGroup(
-    '몸통',
+    t('ob.body'),
     BODY_TIERS,
     (n, b) => {
       b.innerHTML = tierIcon(n);
-      b.append(el('span', 'ob-option-text', `${n}단`));
+      b.append(el('span', 'ob-option-text', t('ob.tier', { n })));
     },
     () => draft.appearance.tiers,
     (n) => (draft.appearance.tiers = n),
@@ -107,18 +155,18 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   const lockHint = el('p', 'ob-lock-hint');
   lockHint.setAttribute('aria-live', 'polite');
   makeGroup(
-    `장식 · 🎁 숨은 선물 ${found}/${huntProgress.total}`,
+    t('ob.accessory', { found, total: huntProgress.total }),
     ACCESSORIES,
     (a, b) => {
       const locked = !isUnlocked(a, found);
       b.classList.toggle('locked', locked);
-      b.append(el('span', 'ob-option-icon', locked ? '🔒' : ACCESSORY_LABELS[a].icon), el('span', 'ob-option-text', locked ? `선물 ${requiredGifts(a)}개` : ACCESSORY_LABELS[a].label));
-      if (locked) b.title = `광장 곳곳에 숨은 선물을 ${requiredGifts(a)}개 찾으면 ${iGa(`'${ACCESSORY_LABELS[a].label}'`)} 열려요`;
+      b.append(el('span', 'ob-option-icon', locked ? '🔒' : ACCESSORY_ICONS[a]), el('span', 'ob-option-text', locked ? t('ob.locked', { n: requiredGifts(a) }) : accessoryLabel(a)));
+      if (locked) b.title = t('ob.lockedTitle', { n: requiredGifts(a), item: accessoryLabel(a) });
     },
     () => draft.appearance.accessory,
     (a) => {
       if (!isUnlocked(a, found)) {
-        lockHint.textContent = `🔒 광장을 돌아다니며 숨은 선물을 ${requiredGifts(a)}개 찾으면 ${iGa(ACCESSORY_LABELS[a].label)} 열려요 (지금 ${found}개)`;
+        lockHint.textContent = t('ob.lockHint', { n: requiredGifts(a), item: accessoryLabel(a), found });
         return;
       }
       lockHint.textContent = '';
@@ -130,13 +178,13 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
 
   // ── 닉네임
   const nickSection = el('section', 'ob-section');
-  const nickLabel = el('label', 'ob-label', '닉네임');
+  const nickLabel = el('label', 'ob-label', t('ob.nickname'));
   const input = el('input', 'ob-input');
   input.id = 'ob-nickname';
   nickLabel.htmlFor = input.id;
   input.type = 'text';
   input.maxLength = NICKNAME_MAX;
-  input.placeholder = `${NICKNAME_MAX}자까지`;
+  input.placeholder = t('ob.nickPlaceholder', { max: NICKNAME_MAX });
   input.autocomplete = 'off';
   input.enterKeyHint = 'done';
   input.value = draft.nickname;
@@ -146,9 +194,9 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   const ownerRow = el('div', 'ob-owner hidden');
   const ownerInput = el('input', 'ob-input');
   ownerInput.type = 'password';
-  ownerInput.placeholder = '🔑 주인장 비밀번호';
+  ownerInput.placeholder = t('ob.ownerPw');
   ownerInput.autocomplete = 'current-password';
-  ownerInput.setAttribute('aria-label', '주인장 비밀번호');
+  ownerInput.setAttribute('aria-label', t('ob.ownerPwAria'));
   ownerRow.append(ownerInput);
   nickSection.append(nickLabel, input, ownerRow, error);
   card.append(nickSection);
@@ -166,7 +214,7 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   // ── 버튼
   const actions = el('div', 'ob-actions');
   if (opts.mode === 'edit') {
-    const cancel = el('button', 'btn btn-secondary', '취소');
+    const cancel = el('button', 'btn btn-secondary', t('ob.cancel'));
     cancel.type = 'button';
     cancel.addEventListener('click', () => {
       close();
@@ -174,7 +222,7 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
     });
     actions.append(cancel);
   }
-  const confirm = el('button', 'btn btn-primary', opts.mode === 'create' ? '시작하기' : '저장');
+  const confirm = el('button', 'btn btn-primary', opts.mode === 'create' ? t('ob.start') : t('ob.save'));
   confirm.type = 'button';
   actions.append(confirm);
   card.append(actions);
@@ -193,14 +241,14 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
     }
     const nickname = normalizeNickname(input.value);
     if (opts.isTaken?.(nickname)) {
-      error.textContent = `지금 광장에 '${nickname}'님이 이미 있어요. 다른 닉네임을 써 주세요`;
+      error.textContent = t('ob.nickTaken', { name: nickname });
       input.focus();
       return;
     }
     const typedKey = ownerRow.classList.contains('hidden') ? undefined : ownerInput.value.trim();
     checking = true;
     confirm.disabled = true;
-    confirm.textContent = '확인 중…';
+    confirm.textContent = t('ob.checking');
     const r = await checkNickname(nickname, typedKey || undefined);
     checking = false;
     confirm.disabled = false;
@@ -210,7 +258,7 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
         const wasOpen = !ownerRow.classList.contains('hidden');
         if (!wasOpen) setOwnerKey(null); // 저장된 비밀번호가 바뀌었으면 지운다
         ownerRow.classList.remove('hidden');
-        error.textContent = r.code === 'WRONG_OWNER_KEY' && wasOpen ? '비밀번호가 맞지 않아요' : `'${nickname}' 닉네임은 마을 주인만 쓸 수 있어요. 주인이라면 비밀번호를 입력해 주세요`;
+        error.textContent = r.code === 'WRONG_OWNER_KEY' && wasOpen ? t('ob.wrongPw') : t('ob.reserved', { name: nickname });
         ownerInput.focus();
         return;
       }

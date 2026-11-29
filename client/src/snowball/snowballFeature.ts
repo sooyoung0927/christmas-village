@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import * as THREE from 'three';
 import { SNOWBALL_COUNTDOWN_MS, SNOWBALL_DURATION_MS, SNOWBALL_THROW_COOLDOWN_MS } from '../../../shared/snowball';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
@@ -69,7 +70,7 @@ export class SnowballFeature {
     this.button = document.createElement('button');
     this.button.type = 'button';
     this.button.className = 'action-btn hidden';
-    this.button.textContent = '☃️ 눈덩이 게임';
+    this.button.textContent = t('btn.snowball');
     this.button.addEventListener('click', () => this.openMenu());
     actionBar().append(this.button);
   }

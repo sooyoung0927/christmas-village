@@ -471,6 +471,15 @@ export const ACCESSORY = {
 };
 
 // ─────────────────────────────────────────── 프로필 / 온보딩
+/** 화면 언어 (i18n/) */
+export const I18N = {
+  storageKey: 'cv.lang',
+  /** 브라우저 언어가 한·일·영 어느 것도 아니면 (중국어 등) */
+  fallback: 'en' as const,
+  /** 언어를 바꿔 다시 불러올 때 꾸미던 내용을 잠깐 담아 두는 곳 (sessionStorage) */
+  draftKey: 'cv.obDraft',
+};
+
 export const PROFILE = {
   storageKey: 'cv.profile',
   playerIdKey: 'cv.playerId',

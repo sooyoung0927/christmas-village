@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import * as THREE from 'three';
 import { nextChristmasKst } from '../../../shared/letter';
 import type { PlayerController } from '../character/playerController';
@@ -35,8 +36,8 @@ export class LetterFeature {
   private pendingToast = '';
 
   constructor(private readonly d: LetterFeatureDeps) {
-    this.writeBtn = createActionButton('✉️ 편지 쓰기', () => this.openWrite());
-    this.boxBtn = createActionButton('📬 내 편지함', () => this.openBox());
+    this.writeBtn = createActionButton(t('btn.letterWrite'), () => this.openWrite());
+    this.boxBtn = createActionButton(t('btn.letterBox'), () => this.openBox());
   }
 
   private distance(): number {

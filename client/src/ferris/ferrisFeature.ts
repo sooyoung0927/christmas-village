@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
@@ -46,7 +47,7 @@ export class FerrisFeature {
     this.button = document.createElement('button');
     this.button.type = 'button';
     this.button.className = 'action-btn hidden';
-    this.button.textContent = '🎡 대관람차 타기';
+    this.button.textContent = t('btn.ferris');
     this.button.addEventListener('click', () => this.begin());
     this.viewButton = document.createElement('button');
     this.viewButton.type = 'button';
@@ -67,7 +68,7 @@ export class FerrisFeature {
     this.d.cam.setFirstPerson(fp ? R.eyeHeight : null);
     w.setRiderView(fp ? this.gondola : null);
     if (this.phase === 'ride') this.d.cam.setView({ yaw: w.facingPlaza + Math.PI, ...R.camera, ...(fp ? { pitch: R.firstPersonPitch } : {}) });
-    this.viewButton.textContent = this.firstPerson ? '🎥 3인칭으로 보기' : '👀 1인칭으로 보기';
+    this.viewButton.textContent = this.firstPerson ? t('btn.view3rd') : t('btn.view1st');
     this.viewButton.classList.toggle('hidden', this.phase !== 'ride');
   }
 

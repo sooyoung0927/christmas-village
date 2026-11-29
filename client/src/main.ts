@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import './style.css';
 import * as THREE from 'three';
 import { MusicPlayer } from './audio/music';
@@ -38,7 +39,7 @@ import { SnowballFeature } from './snowball/snowballFeature';
 import { WaveFeature } from './social/waveFeature';
 import { attachTouchControls, isTouchDevice } from './ui/joystick';
 import { attachMusicPanel } from './ui/musicPanel';
-import { openOnboarding, type OnboardingDraft } from './ui/onboarding';
+import { hasSavedDraft, openOnboarding, type OnboardingDraft } from './ui/onboarding';
 import { showToast } from './ui/toast';
 import { UiLock } from './ui/uiLock';
 import { WishFeature } from './wish/wishFeature';
@@ -48,6 +49,16 @@ const container = document.getElementById('app')!;
 const hint = document.getElementById('hud')!;
 const customizeBtn = document.getElementById('btn-customize')!;
 const mapBtn = document.getElementById('btn-map')!;
+// index.html에 한국어로 적힌 위쪽 버튼 이름·조작 안내를 고른 언어로
+for (const [btn, key] of [
+  [document.getElementById('btn-music')!, 'hud.music'],
+  [mapBtn, 'hud.map'],
+  [customizeBtn, 'hud.customize'],
+] as const) {
+  btn.setAttribute('aria-label', t(key));
+  btn.dataset.tip = t(key);
+}
+hint.textContent = t('hud.hint');
 
 /** 로딩 화면(index.html)을 서서히 걷어 낸다 */
 function hideLoading(): void {
@@ -133,7 +144,7 @@ const remotes = new RemotePlayers(scene);
 const plazaPill = document.createElement('button');
 plazaPill.type = 'button';
 plazaPill.className = 'hud-btn plaza-pill';
-plazaPill.setAttribute('aria-label', '지금 있는 광장');
+plazaPill.setAttribute('aria-label', t('plaza.aria'));
 document.querySelector('.hud-top')?.prepend(plazaPill);
 /**
  * 주인장 기기(비밀번호를 맞혀 cv.ownerKey가 있는 기기)만 광장 번호를 보고 광장을 옮겨 다닌다.
@@ -142,8 +153,8 @@ document.querySelector('.hud-top')?.prepend(plazaPill);
 const isOwnerDevice = () => !!getOwnerKey();
 const refreshPill = () => {
   const n = remotes.count + 1;
-  if (!plaza.isOnline) plazaPill.textContent = plaza.currentRoom ? '👥 연결 중…' : '👥 혼자';
-  else plazaPill.textContent = isOwnerDevice() ? `🔑 광장 ${plaza.currentRoom} · ${n}명` : `👥 ${n}명`;
+  if (!plaza.isOnline) plazaPill.textContent = plaza.currentRoom ? t('plaza.connecting') : t('plaza.alone');
+  else plazaPill.textContent = isOwnerDevice() ? t('plaza.owner', { room: plaza.currentRoom ?? '', n }) : t('plaza.count', { n });
 };
 const plazaAdmin = createPlazaAdmin(plazaPill, {
   currentRoom: () => plaza.currentRoom,
@@ -158,11 +169,11 @@ plazaPill.addEventListener('click', () => {
   showToast(
     plaza.isOnline
       ? [
-          `지금 이 광장에 ${remotes.count + 1}명이 함께 있어요`,
-          `광장 하나에 ${PLAZA_CAPACITY}명까지 들어오고, 꽉 차면 새 광장이 열려요`,
-          '친구를 초대하면 같은 광장으로 와요',
+          t('plaza.info1', { n: remotes.count + 1 }),
+          t('plaza.info2', { cap: PLAZA_CAPACITY }),
+          t('plaza.info3'),
         ].join(String.fromCharCode(10))
-      : '광장에 연결하는 중이에요',
+      : t('plaza.connectingToast'),
     TOAST.longDuration,
   );
 });
@@ -177,7 +188,7 @@ const plaza = new PlazaClient(() => (profile ? { playerId: profile.playerId, nic
   onDisconnect: () => remotes.clear(),
   onStatus: () => refreshPill(),
   onNicknameTaken: () => {
-    showToast(`이 광장에 '${profile?.nickname ?? ''}'님이 이미 있어요. 다른 닉네임으로 바꿔 주세요`, TOAST.longDuration);
+    showToast(t('plaza.nickTaken', { name: profile?.nickname ?? '' }), TOAST.longDuration);
     if (!ui.isBusy) openCustomizer('edit');
   },
 });
@@ -248,6 +259,7 @@ customizeBtn.addEventListener('click', () => openCustomizer('edit'));
 if (profile) {
   customizeBtn.classList.remove('hidden');
   mapBtn.classList.remove('hidden');
+  if (hasSavedDraft()) openCustomizer('edit'); // 꾸미기에서 언어를 바꿔 다시 불러온 경우
 } else openCustomizer('create');
 
 // ── 소원 트리
@@ -350,7 +362,7 @@ if (profile) {
       plaza.start(invite?.room);
       return;
     }
-    showToast(r.code === 'PROFANITY_NICKNAME' ? '닉네임에 쓸 수 없는 말이 있어요. 새 닉네임을 정해 주세요' : `'${saved}' 닉네임은 마을 주인만 쓸 수 있어요. 새 닉네임을 정해 주세요`, TOAST.longDuration);
+    showToast(r.code === 'PROFANITY_NICKNAME' ? t('nick.savedProfanity') : t('nick.savedReserved', { name: saved }), TOAST.longDuration);
     openCustomizer('edit');
   });
 }

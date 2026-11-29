@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import * as THREE from 'three';
 import type { Wish } from '../../../shared/wish';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
@@ -43,7 +44,7 @@ export class WishFeature {
     this.button = document.createElement('button');
     this.button.type = 'button';
     this.button.className = 'action-btn hidden';
-    this.button.textContent = '🎄 소원 걸기';
+    this.button.textContent = t('btn.wish');
     this.button.addEventListener('click', () => this.openCard());
     actionBar().append(this.button);
 
