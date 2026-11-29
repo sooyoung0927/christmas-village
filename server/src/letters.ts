@@ -35,7 +35,7 @@ export async function createLetter(req: Request, env: Env): Promise<Response> {
   if (!b || !isUuid(b.playerId)) return errorJson(400, 'INVALID_REQUEST', '플레이어 정보가 올바르지 않아요');
   const content = typeof b.content === 'string' ? cleanText(b.content) : '';
   const len = charLength(content);
-  if (len < LETTER_MIN || len > LETTER_MAX) return errorJson(400, 'INVALID_CONTENT', `편지는 ${LETTER_MIN}~${LETTER_MAX}자로 써 주세요`);
+  if (len < LETTER_MIN || len > LETTER_MAX) return errorJson(400, 'INVALID_CONTENT', `편지는 ${LETTER_MIN}~${LETTER_MAX}자로 써 주세요`, { msg: 'letterLength', vars: { min: LETTER_MIN, max: LETTER_MAX } });
 
   const playerId = b.playerId.toLowerCase();
   const now = Date.now();
@@ -51,8 +51,8 @@ export async function createLetter(req: Request, env: Env): Promise<Response> {
     .first<LetterRow>();
   if (!row) {
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM letters WHERE player_id = ?1').bind(playerId).first<{ n: number }>();
-    if ((count?.n ?? 0) >= LETTER_MAX_COUNT) return errorJson(409, 'TOO_MANY', `편지함이 가득 찼어요 (최대 ${LETTER_MAX_COUNT}통)`);
-    return errorJson(429, 'RATE_LIMITED', '편지는 30초에 한 통씩 보낼 수 있어요');
+    if ((count?.n ?? 0) >= LETTER_MAX_COUNT) return errorJson(409, 'TOO_MANY', `편지함이 가득 찼어요 (최대 ${LETTER_MAX_COUNT}통)`, { msg: 'letterFull', vars: { max: LETTER_MAX_COUNT } });
+    return errorJson(429, 'RATE_LIMITED', '편지는 30초에 한 통씩 보낼 수 있어요', { msg: 'letterRate' });
   }
   return json({ letter: toLetter(row, now) }, 201);
 }

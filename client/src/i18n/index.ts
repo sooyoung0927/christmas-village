@@ -59,6 +59,11 @@ export function setLang(next: Lang): void {
   location.reload();
 }
 
+/** 사전에 있는 키인지 (서버 오류 코드처럼 밖에서 온 이름을 번역할 때) */
+export function hasKey(k: string): k is Key {
+  return k in ko;
+}
+
 /** "12월 25일" / "12月25日" / "December 25" */
 export function formatMonthDay(d: Date): string {
   return new Intl.DateTimeFormat(lang, { month: 'long', day: 'numeric' }).format(d);

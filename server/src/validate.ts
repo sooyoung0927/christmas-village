@@ -30,7 +30,7 @@ export function checkNickname(raw: unknown, isOwner: boolean): { ok: true; nickn
     return { ok: false, response: errorJson(403, 'RESERVED_NICKNAME', '이 닉네임은 마을 주인만 쓸 수 있어요. 꾸미기에서 바꿔 주세요') };
   }
   if (problem === 'INVALID_NICKNAME') {
-    return { ok: false, response: errorJson(400, 'INVALID_NICKNAME', `닉네임은 ${NICKNAME_MIN}~${NICKNAME_MAX}자로 써 주세요`) };
+    return { ok: false, response: errorJson(400, 'INVALID_NICKNAME', `닉네임은 ${NICKNAME_MIN}~${NICKNAME_MAX}자로 써 주세요`, { vars: { min: NICKNAME_MIN, max: NICKNAME_MAX } }) };
   }
   if (problem === 'EMOJI_NICKNAME') {
     return { ok: false, response: errorJson(400, 'EMOJI_NICKNAME', '닉네임에는 이모지를 쓸 수 없어요. 꾸미기에서 바꿔 주세요') };

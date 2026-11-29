@@ -9,11 +9,24 @@ export class ApiError extends Error {
   }
 }
 
-import { t } from '../i18n';
+import { hasKey, lang, t, type Vars } from '../i18n';
 import { OWNER_KEY_HEADER } from '../../../shared/wish';
 import { getOwnerKey } from '../profile/owner';
 
 const NETWORK_MESSAGE = t('net.offline');
+
+/**
+ * 서버 오류 문구를 고른 언어로: srv.<msg> → srv.<code> 순으로 찾고, 없으면 서버 문구(한국어).
+ * 한국어는 서버 문구가 가장 자세하니 그대로 쓴다
+ */
+export function serverMessage(code: string, msg: string | undefined, vars: Vars | undefined, fallback: string | undefined): string {
+  if (lang !== 'ko') {
+    for (const k of [msg && `srv.${msg}`, `srv.${code}`]) {
+      if (k && hasKey(k)) return t(k, vars ?? {});
+    }
+  }
+  return fallback ?? NETWORK_MESSAGE;
+}
 
 /** JSON API 호출. 실패하면 서버 메시지를 담은 ApiError */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -36,8 +49,9 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     /* 본문 없음 */
   }
   if (!res.ok) {
-    const e = (body ?? {}) as { error?: string; message?: string; retryAfter?: number };
-    throw new ApiError(e.error ?? 'HTTP_' + res.status, e.message ?? NETWORK_MESSAGE, res.status, e.retryAfter);
+    const e = (body ?? {}) as { error?: string; message?: string; retryAfter?: number; msg?: string; vars?: Vars };
+    const code = e.error ?? 'HTTP_' + res.status;
+    throw new ApiError(code, serverMessage(code, e.msg, e.vars, e.message), res.status, e.retryAfter);
   }
   return body as T;
 }

@@ -131,7 +131,8 @@ export type ServerMessage =
   | { t: 'leave'; id: string }
   | { t: 'state'; id: string; s: PlayerState }
   | { t: 'look'; id: string; nickname: string; appearance: SnowmanAppearance }
-  | { t: 'error'; message: string }
+  /** key: 클라이언트 번역용 문구 id (srv.<key>), vars: 문구에 넣을 값. message는 한국어 (예전 클라이언트용) */
+  | { t: 'error'; message: string; key?: string; vars?: Record<string, string | number> }
   /** 사진관 상태가 바뀌었을 때 (모두에게) */
   | { t: 'studio'; s: StudioState }
   /** 초대받은 사람에게: 이 사람이 사진관에서 같이 찍자고 한다 */

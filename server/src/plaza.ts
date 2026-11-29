@@ -322,7 +322,7 @@ export class Plaza extends DurableObject<Env> {
         const owner = gate === 'ok';
         const nickname = cleanNickname(msg.nickname, owner);
         if (!isUuid(msg.playerId) || !nickname || !isAppearance(msg.appearance)) {
-          this.send(ws, { t: 'error', message: '닉네임이나 외형이 올바르지 않아요' });
+          this.send(ws, { t: 'error', message: '닉네임이나 외형이 올바르지 않아요', key: 'badHello' });
           this.metrics.event('ws_bad_hello', 1, now);
           ws.close(CLOSE_BAD_HELLO, 'bad hello');
           return;
@@ -375,7 +375,7 @@ export class Plaza extends DurableObject<Env> {
         const nickname = cleanNickname(msg.nickname, !!a.owner);
         if (!nickname || !isAppearance(msg.appearance)) return;
         if (this.nicknameTaken(nickname, ws)) {
-          this.send(ws, { t: 'error', message: `이 광장에 '${nickname}'님이 이미 있어서 닉네임을 바꾸지 못했어요` });
+          this.send(ws, { t: 'error', message: `이 광장에 '${nickname}'님이 이미 있어서 닉네임을 바꾸지 못했어요`, key: 'nickTakenChange', vars: { name: nickname } });
           return;
         }
         const appearance = { tiers: msg.appearance.tiers, accessory: msg.appearance.accessory };
@@ -483,7 +483,7 @@ export class Plaza extends DurableObject<Env> {
         if (me.studio !== 'host') return;
         const text = cleanStudioText(msg.text);
         if (text === null) {
-          this.send(ws, { t: 'error', message: '배경 글씨에 쓸 수 없는 말이 있어요' });
+          this.send(ws, { t: 'error', message: '배경 글씨에 쓸 수 없는 말이 있어요', key: 'studioTextProfanity' });
           return;
         }
         put(ws, { ...me, studioText: text });

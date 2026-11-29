@@ -41,6 +41,7 @@ import { attachTouchControls, isTouchDevice } from './ui/joystick';
 import { attachMusicPanel } from './ui/musicPanel';
 import { hasSavedDraft, openOnboarding, type OnboardingDraft } from './ui/onboarding';
 import { showToast } from './ui/toast';
+import { serverMessage } from './core/http';
 import { UiLock } from './ui/uiLock';
 import { WishFeature } from './wish/wishFeature';
 import { createWorld } from './world/world';
@@ -182,7 +183,7 @@ const plaza = new PlazaClient(() => (profile ? { playerId: profile.playerId, nic
     remotes.handle(msg);
     photo.handleNet(msg);
     if (msg.t === 'wave') wave.received(msg.from, msg.nickname);
-    if (msg.t === 'error') showToast(msg.message);
+    if (msg.t === 'error') showToast(serverMessage('WS_ERROR', msg.key, msg.vars, msg.message));
     refreshPill();
   },
   onDisconnect: () => remotes.clear(),

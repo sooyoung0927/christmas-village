@@ -85,7 +85,7 @@ function validate(body: unknown, isOwner: boolean): Validated {
 
   const content = typeof b.content === 'string' ? cleanText(b.content) : '';
   const len = charLength(content);
-  if (len < WISH_MIN || len > WISH_MAX) return bad('INVALID_CONTENT', `소원은 ${WISH_MIN}~${WISH_MAX}자로 써 주세요`);
+  if (len < WISH_MIN || len > WISH_MAX) return { ok: false, response: errorJson(400, 'INVALID_CONTENT', `소원은 ${WISH_MIN}~${WISH_MAX}자로 써 주세요`, { msg: 'wishLength', vars: { min: WISH_MIN, max: WISH_MAX } }) };
 
   if (hasProfanity(content)) return { ok: false, response: errorJson(422, 'PROFANITY_CONTENT', '고운 말로 소원을 적어 주세요') };
 
@@ -117,7 +117,7 @@ export async function createWish(req: Request, env: Env): Promise<Response> {
   if (!inserted) {
     const last = await env.DB.prepare('SELECT MAX(created_at) AS t FROM wishes WHERE player_id = ?1').bind(w.playerId).first<{ t: number | null }>();
     const retryAfter = Math.max(1, Math.ceil(((last?.t ?? now) + WISH_RATE_LIMIT_MS - now) / 1000));
-    return errorJson(429, 'RATE_LIMITED', `소원은 1분에 하나만 걸 수 있어요. ${retryAfter}초 뒤에 다시 시도해 주세요`, { retryAfter }, { 'retry-after': String(retryAfter) });
+    return errorJson(429, 'RATE_LIMITED', `소원은 1분에 하나만 걸 수 있어요. ${retryAfter}초 뒤에 다시 시도해 주세요`, { retryAfter, msg: 'wishRate', vars: { sec: retryAfter } }, { 'retry-after': String(retryAfter) });
   }
   return json({ wish: toWish(inserted) }, 201);
 }
@@ -155,13 +155,13 @@ export async function reportWish(req: Request, env: Env, id: number): Promise<Re
   const wish = await env.DB.prepare('SELECT player_id, is_private, hidden FROM wishes WHERE id = ?1')
     .bind(id)
     .first<{ player_id: string; is_private: number; hidden: number }>();
-  if (!wish || wish.hidden || wish.is_private) return errorJson(404, 'NOT_FOUND', '해당 소원이 없어요');
+  if (!wish || wish.hidden || wish.is_private) return errorJson(404, 'NOT_FOUND', '해당 소원이 없어요', { msg: 'wishNotFound' });
   if (wish.player_id === pid) return errorJson(400, 'OWN_WISH', '내 소원은 신고할 수 없어요');
 
   const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM wish_reports WHERE player_id = ?1 AND created_at > ?2')
     .bind(pid, now - REPORT_WINDOW_MS)
     .first<{ n: number }>();
-  if ((recent?.n ?? 0) >= REPORT_RATE_MAX) return errorJson(429, 'RATE_LIMITED', '신고가 너무 많아요. 잠시 뒤에 다시 시도해 주세요');
+  if ((recent?.n ?? 0) >= REPORT_RATE_MAX) return errorJson(429, 'RATE_LIMITED', '신고가 너무 많아요. 잠시 뒤에 다시 시도해 주세요', { msg: 'reportRate' });
 
   // 신고 저장 + (모였으면) 숨김을 한 트랜잭션으로
   const [ins, hide] = await env.DB.batch([

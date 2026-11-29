@@ -116,7 +116,7 @@ export async function startSession(req: Request, env: Env): Promise<Response> {
   )
     .bind(id, playerId, nick.nickname, now, now - START_INTERVAL_MS)
     .first<{ id: string }>();
-  if (!inserted) return errorJson(429, 'RATE_LIMITED', '잠시 뒤에 다시 시작해 주세요', { retryAfter: Math.ceil(START_INTERVAL_MS / 1000) });
+  if (!inserted) return errorJson(429, 'RATE_LIMITED', '잠시 뒤에 다시 시작해 주세요', { retryAfter: Math.ceil(START_INTERVAL_MS / 1000), msg: 'snowballRate' });
 
   await env.DB.prepare('DELETE FROM snowball_sessions WHERE created_at < ?1').bind(now - SESSION_CLEANUP_MS).run();
   return json({ sessionId: id }, 201);
