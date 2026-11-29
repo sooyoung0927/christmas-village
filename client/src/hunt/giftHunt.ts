@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { Accessory } from '../character/accessories';
 import type { PlayerController } from '../character/playerController';
@@ -110,6 +111,7 @@ export class GiftHunt {
   private collect(g: HiddenGift): void {
     g.collecting = 0;
     if (!huntProgress.add(g.id)) return;
+    track('gift');
     const n = huntProgress.count;
     const opened = newlyUnlocked(n)
       .map((a) => NAMES[a])

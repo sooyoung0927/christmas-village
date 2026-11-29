@@ -1,3 +1,5 @@
+import type { MetricsReport } from '../../../shared/metrics';
+import { deviceKind, metrics, track } from './metrics';
 import type { SnowmanAppearance } from '../../../shared/appearance';
 import { getOwnerKey } from '../profile/owner';
 import { CLOSE_BAD_HELLO, CLOSE_FULL, CLOSE_NICK_TAKEN, CLOSE_REPLACED, HEARTBEAT_MS, PLAZA_COUNT, STATE_INTERVAL_MS, type ClientMessage, type PlayerState, type ServerMessage, type StudioAction } from '../../../shared/plaza';
@@ -44,6 +46,8 @@ export class PlazaClient {
   /** 닉네임 문제로 거절당했으면 닉네임을 바꿨을 때 다시 접속 */
   private rejected = false;
   private selfId = '';
+  /** 한 번이라도 들어간 적 있는지 (다시 접속 횟수 세기용) */
+  private everOnline = false;
 
   constructor(
     private readonly identity: () => Identity | null,
@@ -93,7 +97,7 @@ export class PlazaClient {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(`${proto}//${location.host}/api/plaza/${room}`);
     this.ws = ws;
-    ws.onopen = () => this.send({ t: 'hello', playerId: me.playerId, nickname: me.nickname, appearance: me.appearance, ownerKey: getOwnerKey() ?? undefined });
+    ws.onopen = () => this.send({ t: 'hello', playerId: me.playerId, nickname: me.nickname, appearance: me.appearance, ownerKey: getOwnerKey() ?? undefined, dev: deviceKind() });
     ws.onmessage = (e) => {
       let msg: ServerMessage;
       try {
@@ -101,7 +105,14 @@ export class PlazaClient {
       } catch {
         return;
       }
+      if (msg.t === 'pong') {
+        metrics.pong(msg.c);
+        return;
+      }
       if (msg.t === 'welcome') {
+        if (this.everOnline) track('reconnect');
+        this.everOnline = true;
+        metrics.reconnected();
         this.selfId = msg.id;
         this.retryMs = RECONNECT_MIN_MS;
         this.lastState = '';
@@ -180,6 +191,16 @@ export class PlazaClient {
       return;
     }
     this.send({ t: 'look', nickname: me.nickname, appearance: me.appearance });
+  }
+
+  /** 운영 지표: 왕복 지연 재기 */
+  sendPing(c: number): void {
+    this.send({ t: 'ping', c });
+  }
+
+  /** 운영 지표: 최근 측정값 */
+  sendMetrics(r: MetricsReport): void {
+    this.send({ t: 'metrics', r });
   }
 
   /** 사진관 요청 (접속 중일 때만 전해진다) */

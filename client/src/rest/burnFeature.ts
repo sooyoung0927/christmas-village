@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
 import type { NameTag } from '../character/nameTag';
@@ -129,7 +130,10 @@ totalEmissiveRadiance += vec3(1.0, 0.38, 0.06) * (1.0 - smoothstep(0.0, ${BURN.g
     this.phase = 'writing';
     this.button.classList.add('hidden');
     openBurnCard({
-      onBurn: (text) => this.throwNote(text),
+      onBurn: (text) => {
+        track('burn');
+        this.throwNote(text);
+      },
       onCancel: () => {
         this.phase = 'idle';
         this.d.ui.unlock();

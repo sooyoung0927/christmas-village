@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import type * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
 import type { PlayerController } from '../character/playerController';
@@ -93,6 +94,7 @@ export class VendingFeature {
         this.t = 0;
         m.showCup(true);
         dispenseSound();
+        track('vending');
       },
       onClose: () => this.finish(),
     });

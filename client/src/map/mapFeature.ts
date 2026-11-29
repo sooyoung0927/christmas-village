@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
 import type { PlayerController } from '../character/playerController';
@@ -42,6 +43,7 @@ export class MapFeature {
     if (!this.captureRequested) return;
     this.captureRequested = false;
     if (!this.d.ui.lock()) return;
+    track('map');
     const image = this.capture();
     const p = this.d.player.position;
     openMapModal({
@@ -50,6 +52,7 @@ export class MapFeature {
       me: { x: p.x, z: p.z },
       radius: MAP.radius,
       onPick: (zone) => {
+        track('teleport');
         this.d.player.teleport(zone.x, zone.z, zone.facing);
         this.d.cam.snap();
         this.d.cam.resetView(zone.facing + Math.PI);

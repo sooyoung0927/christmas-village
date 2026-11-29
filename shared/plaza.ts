@@ -1,4 +1,5 @@
 // 멀티플레이 광장(방) 프로토콜. WebSocket으로 JSON 메시지를 주고받는다.
+import type { DeviceKind, MetricsReport } from './metrics';
 import type { SnowmanAppearance } from './appearance';
 
 /** 한 광장 최대 인원 */
@@ -112,7 +113,12 @@ export interface PlayerInfo {
 
 /** 클라이언트 → 서버 */
 export type ClientMessage =
-  | { t: 'hello'; playerId: string; nickname: string; appearance: SnowmanAppearance; ownerKey?: string }
+  /** dev: 기기 종류(운영 지표용) — 'm' 폰, 'd' 컴퓨터, 'bot' 부하 테스트 봇 */
+  | { t: 'hello'; playerId: string; nickname: string; appearance: SnowmanAppearance; ownerKey?: string; dev?: DeviceKind }
+  /** 왕복 지연 재기: 서버가 c를 그대로 pong으로 돌려준다 */
+  | { t: 'ping'; c: number }
+  /** 최근 구간 측정값 (운영 지표) */
+  | { t: 'metrics'; r: MetricsReport }
   | { t: 'state'; s: PlayerState }
   | { t: 'look'; nickname: string; appearance: SnowmanAppearance }
   | ({ t: 'studio' } & StudioAction)
@@ -137,4 +143,6 @@ export type ServerMessage =
   /** 같이 선 사람 모두에게: 지금 3·2·1 시작 */
   | { t: 'studioShoot' }
   /** 누군가 나에게 손을 흔들었다 */
-  | { t: 'wave'; from: string; nickname: string };
+  | { t: 'wave'; from: string; nickname: string }
+  /** ping에 대한 대답 */
+  | { t: 'pong'; c: number };

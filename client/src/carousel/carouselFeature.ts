@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
 import type { PlayerController } from '../character/playerController';
@@ -180,6 +181,7 @@ export class CarouselFeature {
         if (k >= 1) {
           this.lastAngle = car.angle;
           this.go('ride');
+          track('carousel');
           this.applyView();
           showToast('빙글빙글~ 내리고 싶을 때 "내리기"를 눌러요 · 드래그로 둘러보기');
         }

@@ -28,7 +28,9 @@ import {
 import { charLength, cleanText } from '../../shared/wish';
 import { hasProfanity } from './filter/profanity';
 import type { Env } from './index';
+import type { DeviceKind } from '../../shared/metrics';
 import { clientIp, isOwnerKey, ownerAttemptAllowed } from './owner';
+import { PlazaMetrics, type Headcount } from './plazaMetrics';
 import { isUuid, nicknameProblem } from './validate';
 
 type StudioRole = 'host' | 'member' | 'invited';
@@ -49,6 +51,11 @@ interface Attachment {
   owner?: boolean;
   /** 접속한 IP (주인장 비밀번호 시도 횟수 제한용) */
   ip?: string;
+  /** 운영 지표: 기기 종류, 들어온 시각, 첫 화면까지 걸린 시간, 화질 */
+  dev?: DeviceKind;
+  joinedAt?: number;
+  loadMs?: number;
+  quality?: string;
   /** 사진관에서의 역할과 그 역할이 된 시각 (자리 순서·초대 만료) */
   studio?: StudioRole;
   studioAt?: number;
@@ -63,8 +70,32 @@ const MAX_MESSAGES_PER_SECOND = 40;
 /** 좌표가 이 범위를 넘으면 버린다 (마을 밖 / 잘못된 값) */
 const WORLD_LIMIT = 200;
 
+/**
+ * 접속 정보 메모리 캐시. 저장소(attachment)에서 읽는 건 광장이 잠들었다 깰 때만 (WebSocket 객체가 새로 생기면 캐시에 없다).
+ * 부하 테스트에서 메시지마다 모든 접속의 attachment를 다시 읽고 쓰는 게 병목이었다 (loadtests/ 참고)
+ */
+const cache = new WeakMap<WebSocket, Attachment>();
+/** 위치처럼 자주 바뀌는 값을 마지막으로 저장소에 쓴 시각 */
+const persistedAt = new WeakMap<WebSocket, number>();
+/** 위치·마지막 메시지 시각은 이 간격마다만 저장소에 쓴다 (잠들었다 깨면 그만큼 늦은 값) */
+const PERSIST_INTERVAL_MS = 5000;
+/** 오래된 접속 정리 간격 */
+const SWEEP_INTERVAL_MS = 1000;
+
 function att(ws: WebSocket): Attachment | null {
-  return (ws.deserializeAttachment() as Attachment | null) ?? null;
+  const hit = cache.get(ws);
+  if (hit) return hit;
+  const a = (ws.deserializeAttachment() as Attachment | null) ?? null;
+  if (a) cache.set(ws, a);
+  return a;
+}
+
+/** 접속 정보 바꾸기. frequent(위치 등)면 저장소에는 가끔만 쓴다 */
+function put(ws: WebSocket, a: Attachment, frequent = false, now = Date.now()): void {
+  cache.set(ws, a);
+  if (frequent && now - (persistedAt.get(ws) ?? 0) < PERSIST_INTERVAL_MS) return;
+  persistedAt.set(ws, now);
+  ws.serializeAttachment(a);
 }
 
 function info(a: Attachment): PlayerInfo {
@@ -119,6 +150,19 @@ const inSession = (a: Attachment) => a.studio === 'host' || a.studio === 'member
  * 상태는 모두 소켓 attachment에 두어 잠들었다(Hibernation) 깨어나도 남는다.
  */
 export class Plaza extends DurableObject<Env> {
+  /** 운영 지표용 인원: 전체 / 부하 테스트 봇을 뺀 사람 */
+  private headcount(): Headcount {
+    let all = 0;
+    let humans = 0;
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = att(ws);
+      if (!a?.ready) continue;
+      all++;
+      if (a.dev !== 'bot') humans++;
+    }
+    return { all, humans };
+  }
+
   private readyCount(except?: WebSocket): number {
     return this.ctx.getWebSockets().filter((ws) => ws !== except && att(ws)?.ready).length;
   }
@@ -140,6 +184,7 @@ export class Plaza extends DurableObject<Env> {
   }
 
   private send(ws: WebSocket, msg: ServerMessage): void {
+    this.metrics.sent(1, Date.now());
     try {
       ws.send(JSON.stringify(msg));
     } catch {
@@ -150,14 +195,17 @@ export class Plaza extends DurableObject<Env> {
   /** from을 뺀 모두에게 (from이 null이면 모두) */
   private broadcast(from: WebSocket | null, msg: ServerMessage): void {
     const data = JSON.stringify(msg);
+    let sent = 0;
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === from || !att(ws)?.ready) continue;
+      sent++;
       try {
         ws.send(data);
       } catch {
         /* 무시 */
       }
     }
+    if (sent) this.metrics.sent(sent, Date.now());
   }
 
   async fetch(req: Request): Promise<Response> {
@@ -168,11 +216,49 @@ export class Plaza extends DurableObject<Env> {
     }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket이 필요해요', { status: 426 });
     const room = Number(new URL(req.url).searchParams.get('room') ?? '0');
+    if (room) this.roomNo = room;
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     // 정원 확인은 hello 때 한다 (여기서 바로 닫으면 클라이언트가 닫힘 코드를 못 받는다)
-    server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), room, ready: false, seen: Date.now(), ip: clientIp(req) } satisfies Attachment);
+    put(server, { id: crypto.randomUUID().slice(0, 8), room, ready: false, seen: Date.now(), ip: clientIp(req) } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** 마지막으로 오래된 접속을 정리한 시각 */
+  private lastSweep = 0;
+  /** 운영 지표 (1분마다 알람으로 D1에 쓴다) */
+  private readonly metrics = new PlazaMetrics();
+  /** 이 광장 번호 (지표 기록용, 접속 정보에서 알아낸다) */
+  private roomNo = 0;
+
+  private room(): number {
+    if (this.roomNo) return this.roomNo;
+    for (const ws of this.ctx.getWebSockets()) {
+      const r = att(ws)?.room;
+      if (r) return (this.roomNo = r);
+    }
+    return 0;
+  }
+
+  /** 사람이 있는 동안 매 분 지표를 쓰도록 알람을 건다 */
+  private async ensureAlarm(now: number): Promise<void> {
+    this.alarmChecked = true;
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm((Math.floor(now / 60_000) + 1) * 60_000 + 1000);
+  }
+
+  /**
+   * 이 인스턴스에서 알람을 확인했는지. 광장이 다시 시작되면(배포·잠들었다 깸) 접속은 살아 있어도 알람이 없을 수 있어서,
+   * 깨어난 뒤 첫 메시지 때 한 번 확인한다 (안 하면 새로 들어오는 사람이 없는 한 지표가 메모리에만 쌓인다)
+   */
+  private alarmChecked = false;
+
+  async alarm(): Promise<void> {
+    const now = Date.now();
+    const empty = this.readyCount() === 0;
+    // 아무도 없으면 지금 분까지 모두 쓴다 (곧 잠들어 메모리가 사라지므로)
+    await this.metrics.flush(this.env.DB, this.room(), now, empty);
+    if (!empty) await this.ctx.storage.setAlarm((Math.floor(now / 60_000) + 1) * 60_000 + 1000);
+    this.alarmChecked = !empty;
   }
 
   /** 접속마다 최근 1초 동안 받은 메시지 수 (메모리에만: 잠들었다 깨면 새로 센다) */
@@ -191,6 +277,7 @@ export class Plaza extends DurableObject<Env> {
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     if (this.flooding(ws, Date.now())) {
+      this.metrics.event('ws_flood', 1, Date.now());
       this.leave(ws); // 다른 사람들에게 나갔다고 먼저 알리고 닫는다
       ws.close(CLOSE_FLOOD, 'too many messages');
       return;
@@ -206,9 +293,26 @@ export class Plaza extends DurableObject<Env> {
     }
 
     const now = Date.now();
-    this.sweep(now, ws);
+    this.metrics.message(raw.length, () => this.headcount(), now);
+    if (!this.alarmChecked && a.ready) await this.ensureAlarm(now);
+    // 왕복 지연 재기: 다른 일보다 먼저 바로 돌려준다
+    if (msg.t === 'ping') {
+      if (a.ready && typeof msg.c === 'number') this.send(ws, { t: 'pong', c: msg.c });
+      return;
+    }
+    // 오래된 접속·사진관 시간 점검은 1초에 한 번이면 충분하다 (메시지마다 하면 인원 수만큼 일이 늘어난다)
+    if (now - this.lastSweep >= SWEEP_INTERVAL_MS) {
+      this.lastSweep = now;
+      this.sweep(now, ws);
+    }
 
     switch (msg.t) {
+      case 'metrics': {
+        if (!a.ready) return;
+        const extra = this.metrics.report(a.dev ?? 'd', this.readyCount(), msg.r, now);
+        if ((extra.load && !a.loadMs) || (extra.q && extra.q !== a.quality)) put(ws, { ...a, loadMs: a.loadMs ?? extra.load, quality: extra.q ?? a.quality });
+        return;
+      }
       case 'hello': {
         if (a.ready) return;
         // 비밀번호를 보냈으면 IP당 시도 횟수 안에서만 확인한다 (대입 공격 막기)
@@ -216,6 +320,7 @@ export class Plaza extends DurableObject<Env> {
         const nickname = cleanNickname(msg.nickname, owner);
         if (!isUuid(msg.playerId) || !nickname || !isAppearance(msg.appearance)) {
           this.send(ws, { t: 'error', message: '닉네임이나 외형이 올바르지 않아요' });
+          this.metrics.event('ws_bad_hello', 1, now);
           ws.close(CLOSE_BAD_HELLO, 'bad hello');
           return;
         }
@@ -223,6 +328,7 @@ export class Plaza extends DurableObject<Env> {
         for (const o of this.readyList()) {
           if (o.ws === ws || o.a.playerId !== msg.playerId) continue;
           this.leave(o.ws);
+          this.metrics.event('ws_replaced', 1, now);
           try {
             o.ws.close(CLOSE_REPLACED, 'replaced');
           } catch {
@@ -231,28 +337,33 @@ export class Plaza extends DurableObject<Env> {
         }
         // 같이 찍을 사람을 닉네임으로 고르므로, 한 광장 안에서는 닉네임이 겹치지 않게
         if (this.nicknameTaken(nickname, ws)) {
+          this.metrics.event('ws_nick_taken', 1, now);
           ws.close(CLOSE_NICK_TAKEN, 'nickname taken');
           return;
         }
         // 정원 확인 (동시에 들어온 경우 포함)
         if (this.readyCount(ws) >= PLAZA_CAPACITY) {
+          this.metrics.event('ws_full', 1, now);
           ws.close(CLOSE_FULL, 'full');
           return;
         }
-        const next: Attachment = { ...a, ready: true, seen: now, owner, playerId: msg.playerId, nickname, appearance: { tiers: msg.appearance.tiers, accessory: msg.appearance.accessory }, state: null };
-        ws.serializeAttachment(next);
+        const dev: DeviceKind = msg.dev === 'm' || msg.dev === 'bot' ? msg.dev : 'd';
+        const next: Attachment = { ...a, ready: true, seen: now, owner, playerId: msg.playerId, nickname, appearance: { tiers: msg.appearance.tiers, accessory: msg.appearance.accessory }, state: null, dev, joinedAt: now };
+        put(ws, next);
         const others = this.readyList()
           .filter((o) => o.ws !== ws)
           .map((o) => info(o.a));
         this.send(ws, { t: 'welcome', id: next.id, room: next.room, players: others, studio: this.studioState() });
         this.broadcast(ws, { t: 'join', player: info(next) });
+        this.metrics.joined(this.headcount(), now);
+        await this.ensureAlarm(now);
         return;
       }
       case 'state': {
         if (!a.ready) return;
         const s = cleanState(msg.s);
         if (!s) return;
-        ws.serializeAttachment({ ...a, state: s, seen: now });
+        put(ws, { ...a, state: s, seen: now }, true, now);
         this.broadcast(ws, { t: 'state', id: a.id, s });
         return;
       }
@@ -265,21 +376,21 @@ export class Plaza extends DurableObject<Env> {
           return;
         }
         const appearance = { tiers: msg.appearance.tiers, accessory: msg.appearance.accessory };
-        ws.serializeAttachment({ ...a, nickname, appearance, seen: now });
+        put(ws, { ...a, nickname, appearance, seen: now });
         this.broadcast(ws, { t: 'look', id: a.id, nickname, appearance });
         return;
       }
       case 'wave': {
         if (!a.ready || typeof msg.to !== 'string' || msg.to === a.id) return;
         if (a.lastWave && now - a.lastWave < WAVE_INTERVAL_MS) return;
-        ws.serializeAttachment({ ...a, lastWave: now, seen: now });
+        put(ws, { ...a, lastWave: now, seen: now });
         const target = this.readyList().find((o) => o.a.id === msg.to);
         if (target) this.send(target.ws, { t: 'wave', from: a.id, nickname: a.nickname ?? '' });
         return;
       }
       case 'studio': {
         if (!a.ready) return;
-        ws.serializeAttachment({ ...a, seen: now });
+        put(ws, { ...a, seen: now }, true, now);
         this.studio(ws, msg, now);
         return;
       }
@@ -304,7 +415,7 @@ export class Plaza extends DurableObject<Env> {
   private setRole(ws: WebSocket, role: StudioRole | undefined, now: number): void {
     const a = att(ws);
     if (!a) return;
-    ws.serializeAttachment({ ...a, studio: role, studioAt: role ? now : undefined, studioText: role === 'host' ? '' : undefined });
+    put(ws, { ...a, studio: role, studioAt: role ? now : undefined, studioText: role === 'host' ? '' : undefined });
   }
 
   /** 찍는 사람이 나가면 같이 선 사람·초대받은 사람도 정리한다 (초대 카드는 상태를 보고 닫힌다) */
@@ -372,7 +483,7 @@ export class Plaza extends DurableObject<Env> {
           this.send(ws, { t: 'error', message: '배경 글씨에 쓸 수 없는 말이 있어요' });
           return;
         }
-        ws.serializeAttachment({ ...me, studioText: text });
+        put(ws, { ...me, studioText: text });
         break;
       }
       case 'shoot': {
@@ -433,8 +544,18 @@ export class Plaza extends DurableObject<Env> {
     const a = att(ws);
     if (!a?.ready) return;
     // 같은 소켓으로 두 번 알리지 않게
-    ws.serializeAttachment({ ...a, ready: false, studio: undefined });
+    put(ws, { ...a, ready: false, studio: undefined });
     this.broadcast(ws, { t: 'leave', id: a.id });
+    const now = Date.now();
+    const left = this.headcount();
+    this.metrics.left(
+      a.playerId && a.joinedAt ? { playerId: a.playerId, startedAt: a.joinedAt, endedAt: now, device: a.dev ?? 'd', loadMs: a.loadMs, quality: a.quality } : null,
+      left,
+      now,
+    );
+    // 마지막 사람이 나가면 1초 뒤 알람으로 남은 지표를 쓴다. 광장은 곧 잠드는데, 그 전에 걸어 둔 비동기 작업은
+    // 끝나기 전에 사라질 수 있다. 알람은 저장소에 남아 잠든 광장도 깨운다
+    if (left.all === 0) void this.ctx.storage.setAlarm(now + 1000);
     if (a.studio) {
       if (a.studio === 'host') this.endSession(Date.now());
       else if (a.studio === 'invited') this.sendReply(this.readyList().find((o) => o.a.studio === 'host')?.ws, a, false);

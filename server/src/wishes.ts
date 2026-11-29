@@ -18,6 +18,7 @@ import {
   type WishColor,
   type WishHeight,
 } from '../../shared/wish';
+import { recordEvent } from './metrics';
 import { hasProfanity } from './filter/profanity';
 import { errorJson, json, readJson, safeEqual } from './http';
 import type { Env } from './index';
@@ -171,5 +172,6 @@ export async function reportWish(req: Request, env: Env, id: number): Promise<Re
     ).bind(id, REPORT_HIDE_THRESHOLD),
   ]);
   if (!ins.meta.changes) return errorJson(409, 'ALREADY_REPORTED', '이미 신고한 소원이에요');
+  if (hide.meta.changes > 0) recordEvent('auto_hide');
   return json({ hidden: hide.meta.changes > 0 } satisfies ReportWishResponse);
 }

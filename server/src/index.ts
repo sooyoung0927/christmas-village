@@ -1,6 +1,8 @@
 import { errorJson, json } from './http';
 import { PLAZA_COUNT } from '../../shared/plaza';
+import { cleanupMetrics, getMetrics, plazaInfo, postLoadtest, uptimeCheck } from './admin';
 import { createLetter, listLetters } from './letters';
+import { logError, maybeFlush, recordApi, recordEvent, routeKey } from './metrics';
 import { finishSession, getRankings, startSession } from './snowball';
 import { checkNicknameRoute } from './nickname';
 import { OWNER_KEY_HEADER } from '../../shared/wish';
@@ -19,79 +21,99 @@ export interface Env {
   OWNER_KEY?: string;
   /** 주인장 비밀번호 시도 횟수 제한 (IP당). 테스트에는 없다 */
   OWNER_LIMITER?: RateLimit;
+  /** 지금 돌고 있는 배포 버전 (운영 대시보드에 표시) */
+  CF_VERSION?: WorkerVersionMetadata;
 }
 
 const ADMIN_HIDE_RE = /^\/api\/admin\/wishes\/(\d+)\/hidden$/;
 const WISH_REPORT_RE = /^\/api\/wishes\/(\d+)\/report$/;
 const SNOWBALL_FINISH_RE = /^\/api\/snowball\/sessions\/([^/]+)\/finish$/;
 const PLAZA_RE = /^\/api\/plaza\/(\d+)$/;
+/** 크론: 5분마다 업타임 점검, 매일 한국 시간 새벽 4시 17분에 오래된 지표 정리 */
+const CRON_CLEANUP = '17 19 * * *';
+
+const forbidden = () => errorJson(403, 'FORBIDDEN', '주인장만 볼 수 있어요');
+
+async function route(req: Request, env: Env, pathname: string): Promise<Response> {
+  if (pathname === '/api/health') return json({ ok: true });
+
+  // 광장 접속 (WebSocket): /api/plaza/1 ~ /api/plaza/20
+  const plaza = PLAZA_RE.exec(pathname);
+  if (plaza) {
+    const n = Number(plaza[1]);
+    if (n < 1 || n > PLAZA_COUNT) return errorJson(404, 'NOT_FOUND', '없는 광장이에요');
+    const url = new URL(req.url);
+    url.searchParams.set('room', String(n));
+    const stub = env.PLAZA.get(env.PLAZA.idFromName(`plaza-${n}`));
+    return await stub.fetch(new Request(url, req));
+  }
+
+  // 주인장 전용 (비밀번호 헤더 필요): 광장 현황, 운영 지표, 부하 테스트 기록
+  if (pathname.startsWith('/api/admin/') && !ADMIN_HIDE_RE.test(pathname)) {
+    if (!isOwnerKey(env.OWNER_KEY, ownerKeyFrom(req))) return forbidden();
+    if (pathname === '/api/admin/plazas' && req.method === 'GET') return json({ plazas: await plazaInfo(env) });
+    if (pathname === '/api/admin/metrics' && req.method === 'GET') return await getMetrics(req, env);
+    if (pathname === '/api/admin/loadtests' && req.method === 'POST') return await postLoadtest(req, env);
+    return errorJson(404, 'NOT_FOUND', '없는 주소예요');
+  }
+
+  if (pathname === '/api/nickname/check' && req.method === 'POST') return await checkNicknameRoute(req, env);
+
+  if (pathname === '/api/wishes') {
+    if (req.method === 'GET') return await listWishes(req, env);
+    if (req.method === 'POST') return await createWish(req, env);
+    return errorJson(405, 'METHOD_NOT_ALLOWED', '허용되지 않은 요청이에요');
+  }
+
+  const report = WISH_REPORT_RE.exec(pathname);
+  if (report && req.method === 'POST') return await reportWish(req, env, Number(report[1]));
+
+  if (pathname === '/api/letters') {
+    if (req.method === 'GET') return await listLetters(req, env);
+    if (req.method === 'POST') return await createLetter(req, env);
+    return errorJson(405, 'METHOD_NOT_ALLOWED', '허용되지 않은 요청이에요');
+  }
+  if (pathname === '/api/snowball/rankings' && req.method === 'GET') return await getRankings(req, env);
+  if (pathname === '/api/snowball/sessions' && req.method === 'POST') return await startSession(req, env);
+  const finish = SNOWBALL_FINISH_RE.exec(pathname);
+  if (finish && req.method === 'POST') return await finishSession(req, env, finish[1]);
+
+  const hide = ADMIN_HIDE_RE.exec(pathname);
+  if (hide && req.method === 'POST') return await setWishHidden(req, env, Number(hide[1]));
+
+  return errorJson(404, 'NOT_FOUND', '없는 주소예요');
+}
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(req.url);
+    const started = Date.now();
+    const key = routeKey(req.method, pathname);
+    let res: Response;
     try {
       // 주인장 비밀번호를 붙인 요청은 IP당 횟수 제한. 넘으면 비밀번호를 떼고 일반 요청으로 처리한다
       if (ownerKeyFrom(req) && !(await ownerAttemptAllowed(env.OWNER_LIMITER, clientIp(req)))) {
+        recordEvent('owner_blocked');
         const headers = new Headers(req.headers);
         headers.delete(OWNER_KEY_HEADER);
         req = new Request(req, { headers });
       }
-
-      if (pathname === '/api/health') return json({ ok: true });
-
-      // 광장 접속 (WebSocket): /api/plaza/1 ~ /api/plaza/20
-      const plaza = PLAZA_RE.exec(pathname);
-      if (plaza) {
-        const n = Number(plaza[1]);
-        if (n < 1 || n > PLAZA_COUNT) return errorJson(404, 'NOT_FOUND', '없는 광장이에요');
-        const url = new URL(req.url);
-        url.searchParams.set('room', String(n));
-        const stub = env.PLAZA.get(env.PLAZA.idFromName(`plaza-${n}`));
-        return await stub.fetch(new Request(url, req));
-      }
-
-      // 주인장 전용: 광장마다 몇 명·누가 있는지 (주인장 비밀번호 헤더 필요)
-      if (pathname === '/api/admin/plazas' && req.method === 'GET') {
-        if (!isOwnerKey(env.OWNER_KEY, ownerKeyFrom(req))) return errorJson(403, 'FORBIDDEN', '주인장만 볼 수 있어요');
-        const plazas = await Promise.all(
-          Array.from({ length: PLAZA_COUNT }, async (_, i) => {
-            const stub = env.PLAZA.get(env.PLAZA.idFromName(`plaza-${i + 1}`));
-            const r = await stub.fetch('https://plaza/info');
-            const info = (await r.json()) as { count: number; nicknames: string[] };
-            return { room: i + 1, ...info };
-          }),
-        );
-        return json({ plazas });
-      }
-
-      if (pathname === '/api/nickname/check' && req.method === 'POST') return await checkNicknameRoute(req, env);
-
-      if (pathname === '/api/wishes') {
-        if (req.method === 'GET') return await listWishes(req, env);
-        if (req.method === 'POST') return await createWish(req, env);
-        return errorJson(405, 'METHOD_NOT_ALLOWED', '허용되지 않은 요청이에요');
-      }
-
-      const report = WISH_REPORT_RE.exec(pathname);
-      if (report && req.method === 'POST') return await reportWish(req, env, Number(report[1]));
-
-      if (pathname === '/api/letters') {
-        if (req.method === 'GET') return await listLetters(req, env);
-        if (req.method === 'POST') return await createLetter(req, env);
-        return errorJson(405, 'METHOD_NOT_ALLOWED', '허용되지 않은 요청이에요');
-      }
-      if (pathname === '/api/snowball/rankings' && req.method === 'GET') return await getRankings(req, env);
-      if (pathname === '/api/snowball/sessions' && req.method === 'POST') return await startSession(req, env);
-      const finish = SNOWBALL_FINISH_RE.exec(pathname);
-      if (finish && req.method === 'POST') return await finishSession(req, env, finish[1]);
-
-      const hide = ADMIN_HIDE_RE.exec(pathname);
-      if (hide && req.method === 'POST') return await setWishHidden(req, env, Number(hide[1]));
-
-      return errorJson(404, 'NOT_FOUND', '없는 주소예요');
+      res = await route(req, env, pathname);
     } catch (err) {
       console.error(err);
-      return errorJson(500, 'INTERNAL', '서버에 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요');
+      recordEvent('server_error');
+      ctx.waitUntil(logError(env, 'server', key, err instanceof Error ? `${err.name}: ${err.message}` : String(err)));
+      res = errorJson(500, 'INTERNAL', '서버에 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요');
     }
+    // 운영 지표: 경로·응답 코드별 개수와 걸린 시간 (응답을 보낸 뒤에 쓴다)
+    recordApi(key, res.status, Date.now() - started);
+    ctx.waitUntil(maybeFlush(env));
+    return res;
+  },
+
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (event.cron === CRON_CLEANUP) ctx.waitUntil(cleanupMetrics(env));
+    else ctx.waitUntil(uptimeCheck(env));
+    ctx.waitUntil(maybeFlush(env, true));
   },
 } satisfies ExportedHandler<Env>;

@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import * as THREE from 'three';
 import { EMPTY_STUDIO, STUDIO_MAX, type ServerMessage, type StudioAction, type StudioState } from '../../../shared/plaza';
 import type { ThirdPersonCamera, CameraView } from '../camera/thirdPersonCamera';
@@ -512,6 +513,7 @@ export class PhotoFeature {
   afterRender(): void {
     if (this.state !== 'capture') return;
     const shot = grabSquare(this.d.renderer.domElement);
+    track('photo');
     flash();
     this.frame.show(false);
     this.state = 'result';

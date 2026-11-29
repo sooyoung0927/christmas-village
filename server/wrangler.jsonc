@@ -19,6 +19,10 @@
       "migrations_dir": "migrations"
     }
   ],
+  // 운영 지표: 5분마다 업타임 점검, 매일 오래된 지표 정리 (server/src/admin.ts)
+  "triggers": { "crons": ["*/5 * * * *", "17 19 * * *"] },
+  // 지금 돌고 있는 배포 버전을 대시보드에 보여 준다
+  "version_metadata": { "binding": "CF_VERSION" },
   // 주인장 비밀번호 대입 막기: IP마다 1분에 10번까지만 비밀번호를 확인한다 (server/src/owner.ts)
   "ratelimits": [
     { "name": "OWNER_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }

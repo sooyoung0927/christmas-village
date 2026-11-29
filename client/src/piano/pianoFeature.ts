@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import type * as THREE from 'three';
 import { sfxOutput } from '../audio/sfx';
 import { playChime } from '../audio/synth';
@@ -58,6 +59,7 @@ export class PianoFeature {
   }
 
   private press(key: number, loudness: number): void {
+    track('piano');
     this.d.piano.light(key);
     const a = sfxOutput();
     if (!a || loudness <= 0) return;

@@ -1,0 +1,172 @@
+{
+  "startedAt": 1795939414451,
+  "finishedAt": 1795939749071,
+  "target": "http://localhost:8787",
+  "room": 20,
+  "maxBots": 30,
+  "stepSeconds": 30,
+  "notes": "개선 후: 접속 정보 메모리 캐시 + 위치 저장 5초 간격 + 정리 1초 간격 (로컬 wrangler dev, 같은 PC에서 봇 실행)",
+  "summary": {
+    "steps": [
+      {
+        "bots": 1,
+        "online": 1,
+        "seconds": 30,
+        "rttMs": {
+          "n": 29,
+          "avg": 6.4,
+          "p50": 3.7,
+          "p95": 20.2,
+          "p99": 63,
+          "max": 63
+        },
+        "sentPerSec": 10,
+        "receivedPerSec": 1,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 16.4,
+          "p99": 31.5
+        },
+        "rttChangePct": 0
+      },
+      {
+        "bots": 5,
+        "online": 5,
+        "seconds": 30,
+        "rttMs": {
+          "n": 148,
+          "avg": 4.8,
+          "p50": 3.1,
+          "p95": 12.9,
+          "p99": 23.8,
+          "max": 75.2
+        },
+        "sentPerSec": 48,
+        "receivedPerSec": 177,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 15.9,
+          "p99": 26.8
+        },
+        "rttChangePct": -25
+      },
+      {
+        "bots": 10,
+        "online": 10,
+        "seconds": 30,
+        "rttMs": {
+          "n": 299,
+          "avg": 7.8,
+          "p50": 3.6,
+          "p95": 25.5,
+          "p99": 32.3,
+          "max": 35
+        },
+        "sentPerSec": 97,
+        "receivedPerSec": 786,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 15.4,
+          "p99": 26.7
+        },
+        "rttChangePct": 21.9
+      },
+      {
+        "bots": 15,
+        "online": 15,
+        "seconds": 30,
+        "rttMs": {
+          "n": 447,
+          "avg": 25.2,
+          "p50": 8.7,
+          "p95": 99.5,
+          "p99": 200.7,
+          "max": 300.7
+        },
+        "sentPerSec": 145,
+        "receivedPerSec": 1833,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 11.8,
+          "p99": 25.7
+        },
+        "rttChangePct": 293.7
+      },
+      {
+        "bots": 20,
+        "online": 20,
+        "seconds": 30,
+        "rttMs": {
+          "n": 211,
+          "avg": 5955.1,
+          "p50": 3909.4,
+          "p95": 17009.5,
+          "p99": 17531.4,
+          "max": 17671.7
+        },
+        "sentPerSec": 197,
+        "receivedPerSec": 1198,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 12.8,
+          "p99": 23.7
+        },
+        "rttChangePct": 92948.4
+      },
+      {
+        "bots": 25,
+        "online": 20,
+        "seconds": 30,
+        "rttMs": {
+          "n": 76,
+          "avg": 72626.7,
+          "p50": 73418.2,
+          "p95": 85174.5,
+          "p99": 85845.3,
+          "max": 85845.3
+        },
+        "sentPerSec": 165,
+        "receivedPerSec": 357,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 15.6,
+          "p99": 25.6
+        },
+        "rttChangePct": 1134692.2
+      },
+      {
+        "bots": 30,
+        "online": 20,
+        "seconds": 30,
+        "rttMs": {
+          "n": 55,
+          "avg": 144744.6,
+          "p50": 142895.6,
+          "p95": 158541.1,
+          "p99": 159285.6,
+          "max": 159285.6
+        },
+        "sentPerSec": 164,
+        "receivedPerSec": 251,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 15.8,
+          "p99": 25.6
+        },
+        "rttChangePct": 2261534.4
+      }
+    ],
+    "connectMs": {
+      "n": 20,
+      "avg": 45.7,
+      "p50": 37.5,
+      "p95": 225.8,
+      "p99": 225.8,
+      "max": 225.8
+    },
+    "connectFailures": 10,
+    "totalDisconnects": 10,
+    "node": "v24.14.1",
+    "platform": "win32 x64"
+  }
+}

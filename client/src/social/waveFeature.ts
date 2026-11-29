@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import type * as THREE from 'three';
 import type { PlayerController } from '../character/playerController';
 import type { Snowman } from '../character/snowman';
@@ -61,6 +62,7 @@ export class WaveFeature {
     const me = this.d.player.position;
     this.d.player.faceTo(Math.atan2(p.x - me.x, p.z - me.z));
     this.d.sendWave(id);
+    track('wave');
     this.d.snowman.setPose('wave');
     this.waving = true;
     this.timer = 0;

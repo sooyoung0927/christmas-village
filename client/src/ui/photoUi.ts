@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import './photo.css';
 import type { SnowmanPose } from '../character/snowman';
 import { PHOTO, SNOW_TEXT } from '../constants';
@@ -225,6 +226,7 @@ export function openPhotoResult(o: PhotoResultOptions): void {
 
   // 공유 창이 있으면 사진 + 초대 링크를 함께, 없으면 링크를 복사
   invite.addEventListener('click', async () => {
+    track('invite');
     const text = o.inviteText;
     if (navigator.share) {
       try {

@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
 import type { NameTag } from '../character/nameTag';
@@ -55,6 +56,7 @@ export class RestFeature {
   private sit(): void {
     const spot = this.nearest();
     if (!spot || !this.d.ui.lock()) return;
+    track('rest');
     this.spot = spot;
     this.sitting = true;
     this.t = 0;

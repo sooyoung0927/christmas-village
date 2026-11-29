@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import * as THREE from 'three';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
 import type { PlayerController } from '../character/playerController';
@@ -197,6 +198,7 @@ export class FerrisFeature {
           showToast('한 바퀴 도는 동안 마을을 구경해요 · 드래그로 둘러보기');
           this.boardedAt = Date.now();
           this.go('ride');
+          track('ferris');
           this.applyView();
         }
         break;

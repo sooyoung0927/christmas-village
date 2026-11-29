@@ -23,6 +23,7 @@ import { takeInvite } from './invite';
 import { GiftHunt } from './hunt/giftHunt';
 import { LetterFeature } from './letter/letterFeature';
 import { MapFeature } from './map/mapFeature';
+import { metrics } from './net/metrics';
 import { PlazaClient } from './net/plazaClient';
 import { RemotePlayers } from './net/remotePlayers';
 import { NpcFeature } from './npc/npcFeature';
@@ -181,6 +182,8 @@ const plaza = new PlazaClient(() => (profile ? { playerId: profile.playerId, nic
   },
 });
 refreshPill();
+// 운영 지표: 왕복 지연·FPS·첫 화면 시간·기능 사용을 광장으로 보낸다 (주인장 대시보드 /admin)
+metrics.attach(plaza, () => quality.current);
 /** 초대받은 장소 앞으로. NPC 등 기능이 다 만들어진 뒤에 부른다 */
 function arriveByInvite(): void {
   if (!invite) return;
@@ -434,6 +437,7 @@ const timer = new THREE.Timer();
 timer.connect(document); // 탭이 숨겨지면 시간 정지
 renderer.setAnimationLoop((now) => {
   timer.update(now);
+  metrics.frame(now);
   const dt = Math.min(timer.getDelta(), 0.05);
   const t = timer.getElapsed();
   globalUniforms.uTime.value = t;
@@ -466,6 +470,7 @@ renderer.setAnimationLoop((now) => {
   if (!firstFrameDrawn) {
     // 셰이더 준비로 첫 프레임이 오래 걸리므로, 그려진 다음 프레임에 로딩 화면을 걷는다
     firstFrameDrawn = true;
+    metrics.firstFrame();
     requestAnimationFrame(hideLoading);
     // 아직 화면에 안 잡힌 물체(뒤쪽 집 등)의 셰이더를 쉬는 동안 미리 컴파일해 둔다.
     // 안 하면 지도(항공샷)를 처음 열 때나 처음 보는 쪽으로 돌 때 잠깐 멈춘다

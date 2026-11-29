@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import type { ThirdPersonCamera } from '../camera/thirdPersonCamera';
 import type { PlayerController } from '../character/playerController';
 import { COOKIE, COOKIE_STALL } from '../constants';
@@ -51,7 +52,10 @@ export class CookieFeature {
 
   private decorate(): void {
     openCookieDecorator({
-      onDone: (cookie) => this.showResult(cookie),
+      onDone: (cookie) => {
+        track('cookie');
+        this.showResult(cookie);
+      },
       onCancel: () => this.close(),
     });
   }

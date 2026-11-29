@@ -1,3 +1,4 @@
+import { track } from '../net/metrics';
 import * as THREE from 'three';
 import { NameTag } from '../character/nameTag';
 import type { PlayerController } from '../character/playerController';
@@ -126,6 +127,7 @@ export class NpcFeature {
   }
 
   private talk(): void {
+    track('npc');
     openNpcTalk({
       nextLine: () => {
         let i = Math.floor(Math.random() * NPC.lines.length);
