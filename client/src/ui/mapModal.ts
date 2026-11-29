@@ -11,8 +11,8 @@ export interface MapZone {
 }
 
 export interface MapModalOptions {
-  /** 항공샷 (가운데 = 월드 원점, 한 변 = 2·radius) */
-  image: string;
+  /** 항공샷 캔버스 (가운데 = 월드 원점, 한 변 = 2·radius). 이미지로 인코딩하지 않고 그대로 붙인다 */
+  image: HTMLCanvasElement;
   zones: MapZone[];
   me: { x: number; z: number };
   radius: number;
@@ -38,9 +38,10 @@ export function openMapModal(o: MapModalOptions): void {
 
   const view = document.createElement('div');
   view.className = 'map-view';
-  const img = document.createElement('img');
-  img.src = o.image;
-  img.alt = '위에서 본 마을';
+  const img = o.image;
+  img.className = 'map-shot';
+  img.setAttribute('role', 'img');
+  img.setAttribute('aria-label', '위에서 본 마을');
   view.append(img);
 
   // 월드 (x, z) → 지도 위 % (위쪽 = -Z)

@@ -187,7 +187,9 @@ export class SnowballFeature {
     aim.y = Math.max(aim.y, SNOWBALL_GAME.ballRadius);
 
     const G = SNOWBALL_GAME;
-    const from = this.tmp.set(SNOWBALL_BOOTH.throwSpot.x + G.handRight, this.d.snowman.height * G.handHeightRatio, SNOWBALL_BOOTH.throwSpot.z);
+    // 손 위치는 플레이어(월드) 크기 → 부스 배율로 나눠 부스 로컬 단위로
+    const k = SNOWBALL_BOOTH.scale;
+    const from = this.tmp.set(SNOWBALL_BOOTH.throwSpot.x + G.handRight / k, (this.d.snowman.height * G.handHeightRatio) / k, SNOWBALL_BOOTH.throwSpot.z);
     this.balls.throw(from, aim);
     this.throws++;
     this.cooldown = COOLDOWN;

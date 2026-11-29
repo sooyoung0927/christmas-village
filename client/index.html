@@ -16,7 +16,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Jua&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Jua&display=swap" rel="stylesheet" />
     <!-- 첫 화면이 그려지기 전 로딩 화면: JS·CSS를 받기 전에도 보이도록 여기에 직접 넣는다 (main.ts가 첫 프레임 뒤 걷어 냄) -->
     <style>
       #loading {
@@ -54,7 +54,7 @@
       #loading .ld-hat { position: absolute; left: 50%; bottom: 108px; width: 44px; height: 24px; background: #c8202f; border-radius: 22px 22px 3px 3px; transform: translateX(-50%) rotate(-8deg); }
       #loading .ld-hat::after { content: ''; position: absolute; left: -4px; right: -4px; bottom: -4px; height: 8px; border-radius: 4px; background: #fbefd9; }
       @keyframes ld-bob { 50% { transform: translateY(-8px); } }
-      #loading .ld-title { margin: 0; font-family: 'Gowun Batang', 'Batang', serif; font-size: 30px; font-weight: 700; color: #f0c77e; text-shadow: 0 0 18px rgba(255, 190, 90, 0.45); }
+      #loading .ld-title { margin: 0; font-family: 'Do Hyeon', 'Jua', sans-serif; font-size: 32px; font-weight: 400; color: #f0c77e; text-shadow: 0 0 18px rgba(255, 190, 90, 0.45); }
       #loading .ld-text { font-size: 15px; color: rgba(251, 239, 217, 0.75); }
       #loading .ld-text::after { content: ''; animation: ld-dots 1.5s steps(4) infinite; }
       @keyframes ld-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
@@ -65,8 +65,8 @@
       <div class="ld-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="ld-snow"></div>
       <div class="ld-snowman"><span class="ld-body"></span><span class="ld-head"></span><div class="ld-scarf"></div><div class="ld-nose"></div><div class="ld-hat"></div></div>
-      <h1 class="ld-title">크리스마스 마을</h1>
-      <div class="ld-text">마을에 불을 켜는 중</div>
+      <h1 class="ld-title">Christmas Village</h1>
+      <div class="ld-text">불러오는 중</div>
     </div>
     <script>
       // 로딩 화면 눈송이 (본 스크립트를 받기 전에도 내리도록 여기서 바로)
@@ -82,9 +82,9 @@
     </script>
     <div id="app"></div>
     <div class="hud-top">
-      <button id="btn-music" class="hud-btn" type="button" aria-label="배경음악 설정">🎵</button>
-      <button id="btn-map" class="hud-btn hidden" type="button">🗺️ 지도</button>
-      <button id="btn-customize" class="hud-btn hidden" type="button">🎨 꾸미기</button>
+      <button id="btn-music" class="hud-btn hud-icon" type="button" aria-label="배경음악" data-tip="배경음악">🎵</button>
+      <button id="btn-map" class="hud-btn hud-icon hidden" type="button" aria-label="지도" data-tip="지도">🗺️</button>
+      <button id="btn-customize" class="hud-btn hud-icon hidden" type="button" aria-label="꾸미기" data-tip="꾸미기">🎨</button>
     </div>
     <div id="hud" class="hint">WASD·방향키 이동 · Space 점프 · 드래그 회전 · 휠 줌</div>
     <script type="module" src="/src/main.ts"></script>

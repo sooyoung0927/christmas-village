@@ -27,7 +27,9 @@ import { PlazaClient } from './net/plazaClient';
 import { RemotePlayers } from './net/remotePlayers';
 import { NpcFeature } from './npc/npcFeature';
 import { PhotoFeature } from './photo/photoFeature';
-import { checkNickname } from './profile/owner';
+import { checkNickname, getOwnerKey } from './profile/owner';
+import { PLAZA_CAPACITY } from '../../shared/plaza';
+import { createPlazaAdmin } from './ui/plazaAdmin';
 import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
 import { BurnFeature } from './rest/burnFeature';
 import { RestFeature } from './rest/restFeature';
@@ -132,12 +134,37 @@ plazaPill.type = 'button';
 plazaPill.className = 'hud-btn plaza-pill';
 plazaPill.setAttribute('aria-label', '지금 있는 광장');
 document.querySelector('.hud-top')?.prepend(plazaPill);
+/**
+ * 주인장 기기(비밀번호를 맞혀 cv.ownerKey가 있는 기기)만 광장 번호를 보고 광장을 옮겨 다닌다.
+ * 다른 사람은 광장 번호 없이 지금 함께 있는 사람 수만. 서버도 비밀번호를 다시 확인한다
+ */
+const isOwnerDevice = () => !!getOwnerKey();
 const refreshPill = () => {
-  plazaPill.textContent = plaza.isOnline ? `👥 광장 ${plaza.currentRoom} · ${remotes.count + 1}명` : plaza.currentRoom ? '👥 연결 중…' : '👥 혼자';
+  const n = remotes.count + 1;
+  if (!plaza.isOnline) plazaPill.textContent = plaza.currentRoom ? '👥 연결 중…' : '👥 혼자';
+  else plazaPill.textContent = isOwnerDevice() ? `🔑 광장 ${plaza.currentRoom} · ${n}명` : `👥 ${n}명`;
 };
-plazaPill.addEventListener('click', () =>
-  showToast(plaza.isOnline ? `광장 ${plaza.currentRoom}에 ${remotes.count + 1}명이 함께 있어요. 친구를 초대하면 같은 광장으로 와요` : '광장에 연결하는 중이에요'),
-);
+const plazaAdmin = createPlazaAdmin(plazaPill, {
+  currentRoom: () => plaza.currentRoom,
+  isBusy: () => ui.isBusy,
+  switchTo: (room) => plaza.switchTo(room),
+});
+plazaPill.addEventListener('click', () => {
+  if (isOwnerDevice()) {
+    plazaAdmin.toggle();
+    return;
+  }
+  showToast(
+    plaza.isOnline
+      ? [
+          `지금 이 광장에 ${remotes.count + 1}명이 함께 있어요`,
+          `광장 하나에 ${PLAZA_CAPACITY}명까지 들어오고, 꽉 차면 새 광장이 열려요`,
+          '친구를 초대하면 같은 광장으로 와요',
+        ].join(String.fromCharCode(10))
+      : '광장에 연결하는 중이에요',
+    TOAST.longDuration,
+  );
+});
 const plaza = new PlazaClient(() => (profile ? { playerId: profile.playerId, nickname: profile.nickname, appearance: profile.appearance } : null), {
   onMessage: (msg) => {
     remotes.handle(msg);
@@ -149,7 +176,7 @@ const plaza = new PlazaClient(() => (profile ? { playerId: profile.playerId, nic
   onDisconnect: () => remotes.clear(),
   onStatus: () => refreshPill(),
   onNicknameTaken: () => {
-    showToast(`광장 ${plaza.currentRoom}에 '${profile?.nickname ?? ''}'님이 이미 있어요. 다른 닉네임으로 바꿔 주세요`, TOAST.longDuration);
+    showToast(`이 광장에 '${profile?.nickname ?? ''}'님이 이미 있어요. 다른 닉네임으로 바꿔 주세요`, TOAST.longDuration);
     if (!ui.isBusy) openCustomizer('edit');
   },
 });
@@ -440,5 +467,8 @@ renderer.setAnimationLoop((now) => {
     // 셰이더 준비로 첫 프레임이 오래 걸리므로, 그려진 다음 프레임에 로딩 화면을 걷는다
     firstFrameDrawn = true;
     requestAnimationFrame(hideLoading);
+    // 아직 화면에 안 잡힌 물체(뒤쪽 집 등)의 셰이더를 쉬는 동안 미리 컴파일해 둔다.
+    // 안 하면 지도(항공샷)를 처음 열 때나 처음 보는 쪽으로 돌 때 잠깐 멈춘다
+    setTimeout(() => void renderer.compileAsync(scene, cam.camera).catch(() => {}), 1500);
   }
 });

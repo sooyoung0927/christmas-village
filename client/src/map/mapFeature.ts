@@ -60,7 +60,7 @@ export class MapFeature {
   }
 
   /** 항공샷을 정사각형 이미지로 (가운데 = 월드 원점, 한 변 = 2·radius) */
-  private capture(): string {
+  private capture(): HTMLCanvasElement {
     const { renderer, scene } = this.d;
     const canvas = renderer.domElement;
     const w = canvas.width;
@@ -76,16 +76,30 @@ export class MapFeature {
     this.ortho.bottom = -halfH;
     this.ortho.updateProjectionMatrix();
 
-    const fog = scene.fog;
-    scene.fog = null; // 높이 올라가면 안개가 온통 덮는다
+    // 높이 올라가면 안개가 온통 덮으므로 잠깐 아주 멀리 민다.
+    // (scene.fog = null 로 끄면 모든 재질 셰이더를 다시 컴파일해서 지도를 열 때 몇 초씩 멈췄다)
+    const fog = scene.fog instanceof THREE.Fog ? scene.fog : null;
+    const near = fog?.near ?? 0;
+    const far = fog?.far ?? 0;
+    if (fog) {
+      fog.near = MAP.noFogDistance;
+      fog.far = MAP.noFogDistance * 2;
+    }
+    // 그림자 지도는 방금 메인 화면에서 그린 걸 그대로 쓴다
+    const shadowAuto = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
     renderer.render(scene, this.ortho);
+    renderer.shadowMap.autoUpdate = shadowAuto;
     const side = Math.min(w, h);
     const out = document.createElement('canvas');
     out.width = out.height = Math.min(side, 1024);
     out.getContext('2d')!.drawImage(canvas, (w - side) / 2, (h - side) / 2, side, side, 0, 0, out.width, out.height);
-    scene.fog = fog;
+    if (fog) {
+      fog.near = near;
+      fog.far = far;
+    }
     // 화면에는 다시 원래 시점
     this.d.renderMain();
-    return out.toDataURL('image/jpeg', 0.85);
+    return out;
   }
 }

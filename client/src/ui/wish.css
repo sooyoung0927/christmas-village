@@ -177,6 +177,7 @@
   border-radius: 22px;
   text-align: center;
   line-height: 1.4;
+  white-space: pre-line; /* 문구 안 줄바꿈 문자는 그대로 줄을 바꾼다 */
   background: var(--glass-bg);
   border: 1.5px solid var(--line);
   color: var(--text);

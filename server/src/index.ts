@@ -3,6 +3,7 @@ import { PLAZA_COUNT } from '../../shared/plaza';
 import { createLetter, listLetters } from './letters';
 import { finishSession, getRankings, startSession } from './snowball';
 import { checkNicknameRoute } from './nickname';
+import { isOwnerKey, ownerKeyFrom } from './owner';
 import { createWish, listWishes, reportWish, setWishHidden } from './wishes';
 
 export { Plaza } from './plaza';
@@ -37,6 +38,20 @@ export default {
         url.searchParams.set('room', String(n));
         const stub = env.PLAZA.get(env.PLAZA.idFromName(`plaza-${n}`));
         return await stub.fetch(new Request(url, req));
+      }
+
+      // 주인장 전용: 광장마다 몇 명·누가 있는지 (주인장 비밀번호 헤더 필요)
+      if (pathname === '/api/admin/plazas' && req.method === 'GET') {
+        if (!isOwnerKey(env.OWNER_KEY, ownerKeyFrom(req))) return errorJson(403, 'FORBIDDEN', '주인장만 볼 수 있어요');
+        const plazas = await Promise.all(
+          Array.from({ length: PLAZA_COUNT }, async (_, i) => {
+            const stub = env.PLAZA.get(env.PLAZA.idFromName(`plaza-${i + 1}`));
+            const r = await stub.fetch('https://plaza/info');
+            const info = (await r.json()) as { count: number; nicknames: string[] };
+            return { room: i + 1, ...info };
+          }),
+        );
+        return json({ plazas });
       }
 
       if (pathname === '/api/nickname/check' && req.method === 'POST') return await checkNicknameRoute(req, env);

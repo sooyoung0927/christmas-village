@@ -23,7 +23,8 @@
   --paper-ink: #5a3a22;
   --radius: 18px;
   --font: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --font-title: 'Gowun Batang', 'Batang', serif;
+  /* 제목: 본문(Jua)과 같은 배민 계열 도현체. 굵기는 하나뿐이라 font-weight 400 */
+  --font-title: 'Do Hyeon', 'Jua', 'Malgun Gothic', sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -94,7 +95,7 @@ html, body {
 .ob-title,
 .card h2 {
   font-family: var(--font-title);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--gold);
   letter-spacing: 0.02em;
   text-shadow: 0 0 12px rgba(255, 190, 90, 0.35);
@@ -148,6 +149,28 @@ html, body {
   backdrop-filter: blur(6px);
 }
 .hud-btn:hover { border-color: var(--gold); }
+/* 이모지만 있는 버튼(🎵 🗺️ 🎨): 이름은 마우스를 올리면 아래에 뜬다 */
+.hud-icon { position: relative; justify-content: center; min-width: 42px; }
+.hud-icon::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translate(-50%, -3px);
+  padding: 4px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--glass-bg);
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s;
+}
+@media (hover: hover) {
+  .hud-icon:hover::after { opacity: 1; transform: translate(-50%, 0); }
+}
 .hud-btn { white-space: nowrap; }
 /* 좁은 화면: 줄바꿈 대신 버튼을 줄이고, 그래도 넘치면 다음 줄로 */
 @media (max-width: 520px) {

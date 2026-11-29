@@ -152,6 +152,24 @@ export class PlazaClient {
     this.send({ t: 'state', s: msg });
   }
 
+  /** (주인장) 다른 광장으로 옮긴다. 지금 접속은 닫고, 그 광장이 꽉 찼으면 평소처럼 다음 광장으로 */
+  switchTo(room: number): void {
+    if (!this.started || room === this.room) return;
+    const all = Array.from({ length: PLAZA_COUNT }, (_, i) => i + 1);
+    this.order = [room, ...all.filter((n) => n !== room)];
+    this.tryIndex = 0;
+    window.clearTimeout(this.retryTimer);
+    this.retryMs = RECONNECT_MIN_MS;
+    this.rejected = false;
+    const old = this.ws;
+    this.ws = null; // onclose가 같은 광장으로 다시 붙지 않게 먼저 떼어 둔다
+    if (old) {
+      old.close(1000);
+      if (this.status === 'online') this.handlers.onDisconnect();
+    }
+    this.open(room);
+  }
+
   /** 꾸미기에서 닉네임·외형을 바꿨을 때 */
   sendLook(): void {
     const me = this.identity();

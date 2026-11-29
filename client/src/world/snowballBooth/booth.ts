@@ -34,6 +34,7 @@ export function createSnowballBooth() {
   const group = new THREE.Group();
   group.position.set(B.position.x, 0, B.position.z);
   group.rotation.y = Math.atan2(-B.position.x, -B.position.z);
+  group.scale.setScalar(B.scale);
 
   const wood = stdMat(COLORS.boothWood);
   const woodDark = stdMat(COLORS.boothWoodDark);

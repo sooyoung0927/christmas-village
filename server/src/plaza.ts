@@ -156,6 +156,11 @@ export class Plaza extends DurableObject<Env> {
   }
 
   async fetch(req: Request): Promise<Response> {
+    // 주인장 광장 현황 (Worker가 비밀번호를 확인한 뒤 내부에서만 부른다)
+    if (new URL(req.url).pathname === '/info') {
+      const list = this.readyList();
+      return Response.json({ count: list.length, nicknames: list.map((o) => o.a.nickname ?? '') });
+    }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket이 필요해요', { status: 426 });
     const room = Number(new URL(req.url).searchParams.get('room') ?? '0');
     const { 0: client, 1: server } = new WebSocketPair();
