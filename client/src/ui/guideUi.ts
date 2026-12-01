@@ -15,31 +15,26 @@ export interface ExploreItem {
   desc: string;
 }
 
-/** 아래쪽 안내 띠: [화살표] 문구 [✕]. 화살표 각도는 라디안(0 = 화면 위쪽, 시계 방향), null이면 화살표 없음 */
-export function createGuideBanner(onClose: () => void): { show(text: string, angle: number | null): void; hide(): void } {
+/** 아래쪽 안내 띠: 문구 [✕] (길은 바닥에 그린다) */
+export function createGuideBanner(onClose: () => void): { show(text: string): void; hide(): void } {
   const root = el('div', 'guide-banner hidden');
   root.setAttribute('role', 'status');
-  const arrow = el('span', 'guide-arrow', '➤');
-  arrow.setAttribute('aria-hidden', 'true');
   const text = el('span', 'guide-text');
   const x = el('button', 'guide-close', '✕');
   x.type = 'button';
   x.setAttribute('aria-label', t('guide.close'));
   x.addEventListener('click', onClose);
-  root.append(arrow, text, x);
+  root.append(text, x);
   document.body.append(root);
 
   let lastText = '';
   return {
-    show(msg, angle) {
+    show(msg) {
       root.classList.remove('hidden');
       if (msg !== lastText) {
         lastText = msg;
         text.textContent = msg;
       }
-      arrow.classList.toggle('hidden', angle === null);
-      // ➤ 글자는 오른쪽을 가리키므로 -90도 돌려 위쪽을 0으로
-      if (angle !== null) arrow.style.transform = `rotate(${(angle - Math.PI / 2).toFixed(3)}rad)`;
     },
     hide() {
       root.classList.add('hidden');
@@ -75,7 +70,9 @@ export function openExploreCard(items: ExploreItem[], onDone: (zone: MapZone | n
     b.addEventListener('click', () => close(zone));
     grid.append(b);
   }
-  card.append(grid, el('p', 'guide-tip', t('guide.exploreTip')));
+  const tips = el('div', 'guide-tips');
+  tips.append(el('p', 'guide-tip', t('guide.tipMap')), el('p', 'guide-tip', t('guide.tipWave')));
+  card.append(grid, tips);
 
   const later = el('button', 'btn btn-primary guide-later', t('guide.exploreLater'));
   later.type = 'button';

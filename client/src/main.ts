@@ -409,7 +409,6 @@ mapBtn.addEventListener('click', () => map.open());
 const guide = new GuideFeature({
   scene,
   player,
-  cam,
   ui,
   teleport: (zone) => map.teleport(zone),
   explore: [

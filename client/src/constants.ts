@@ -1429,17 +1429,27 @@ export const GUIDE = {
   storageKey: 'cv.guide',
   /** 소원을 다 건 뒤 이만큼(초) 뒤에 둘러보기 카드 (걸었다는 안내를 먼저 보게) */
   exploreDelay: 2.2,
-  /** 트리 둘레 바닥에 빛나는 고리 (반지름은 WISH_TREE.interactRadius) */
-  ring: {
-    width: 0.35,
-    y: 0.06,
-    color: 0xffc46a,
-    /** 1보다 크면 불빛 번짐 */
-    glow: 2.2,
-    opacityMin: 0.25,
-    opacityMax: 0.75,
-    pulseSpeed: 2.4,
-    segments: 96,
+  /** 내 발밑에서 트리까지 바닥에 그리는 빛나는 꺾쇠 길 (트리 쪽으로 흘러간다) */
+  path: {
+    /** 꺾쇠 간격(m) */
+    spacing: 1.5,
+    /** 꺾쇠 폭(m) */
+    size: 1.05,
+    /** 흘러가는 속도(m/초) */
+    speed: 1.4,
+    /** 내 발밑에서 이만큼 떨어져서 시작 */
+    startOffset: 1.0,
+    /** 트리 둘레(WISH_TREE.interactRadius)보다 이만큼 안쪽에서 끝 */
+    endInset: 0.8,
+    /** 양 끝에서 이 거리 동안 서서히 나타나고 사라진다 */
+    fade: 1.6,
+    y: 0.05,
+    color: 0xffb04a,
+    /** 1보다 크면 불빛 번짐 (너무 크면 하얗게 날아가서 금색이 안 보인다) */
+    glow: 1.5,
+    maxCount: 80,
+    /** 꺾쇠 밑에 깔리는 은은한 빛 띠 */
+    band: { width: 1.7, color: 0xffa040, opacity: 0.45 },
   },
 };
 

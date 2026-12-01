@@ -61,6 +61,7 @@ export class WishPlacer {
     this.findFreeSpot();
     this.viewYaw = this.angle;
     this.cam.setFocusTarget(new THREE.Vector3(TREE.position.x, 0, TREE.position.z));
+    this.cam.setOcclusionEnabled(false);
     this.apply();
 
     canvas.addEventListener('pointerdown', this.onPointerDown);
@@ -163,5 +164,6 @@ export class WishPlacer {
     this.paper.material.dispose();
     this.texture.dispose();
     this.cam.setFocusTarget(null);
+    this.cam.setOcclusionEnabled(true);
   }
 }

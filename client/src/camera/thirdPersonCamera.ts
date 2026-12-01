@@ -41,6 +41,7 @@ export class ThirdPersonCamera {
   /** 건물에 가릴 때 쓰는 실제 거리 (가리지 않으면 distance와 같다) */
   private visibleDistance = 0;
   private readonly occluders: THREE.Object3D[] = [];
+  private occlusionEnabled = true;
   private readonly ray = new THREE.Raycaster();
   private readonly desired = new THREE.Vector3();
   private readonly dir = new THREE.Vector3();
@@ -83,6 +84,14 @@ export class ThirdPersonCamera {
     this.targetDistance = v.distance;
     this.targetFocusHeight = v.focusHeight;
     this.targetScreenOffsetY = v.screenOffsetY ?? 0;
+  }
+
+  /**
+   * 건물에 가리면 앞으로 당기기를 켜고 끈다. 소원 걸 곳 고르기처럼 트리 한가운데를 바라볼 때는
+   * 초점이 트리 안이라 가지에 걸렸다 풀렸다 하며 확 당겨졌다 멀어져서 끈다
+   */
+  setOcclusionEnabled(on: boolean): void {
+    this.occlusionEnabled = on;
   }
 
   /** 카메라를 가리는 물체들 (이름표 가림 검사에도 쓴다) */
@@ -221,7 +230,10 @@ export class ThirdPersonCamera {
   private applyOcclusion(dt: number): THREE.Vector3 {
     this.dir.subVectors(this.desired, this.focus);
     const full = this.dir.length();
-    if (!this.occluders.length || full < 1e-3) return this.desired;
+    if (!this.occlusionEnabled || !this.occluders.length || full < 1e-3) {
+      this.visibleDistance = full;
+      return this.desired;
+    }
     this.dir.divideScalar(full);
     this.ray.set(this.focus, this.dir);
     this.ray.far = full;
