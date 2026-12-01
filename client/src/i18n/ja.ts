@@ -145,7 +145,8 @@ export const ja: Dict = {
   'sb.myRank': "🏅 わたしの順位 · {daily} · {all}",
   'sb.title': "☃️ 雪玉なげ",
   'sb.aria': "雪玉ゲーム",
-  'sb.rules': "{sec}秒間、動く的に雪玉を投げよう。画面をタップした場所に飛んでいきます！",
+  'sb.rules': `{sec}秒間、動く的に雪玉を投げよう。
+画面をタップした場所に飛んでいきます！`,
   'sb.rulesPoints': "中心{s3}点 · 内側{s2}点 · 外側{s1}点 · だんだん速くなるよ",
   'sb.rankFail': "ランキングを読み込めませんでした",
   'sb.preparing': "準備中…",

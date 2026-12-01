@@ -150,7 +150,8 @@ export const ko = {
   'sb.myRank': "🏅 내 순위 · {daily} · {all}",
   'sb.title': "☃️ 눈덩이 던지기",
   'sb.aria': "눈덩이 게임",
-  'sb.rules': "{sec}초 동안 움직이는 과녁에 눈덩이를 던져요. 화면을 누른 곳으로 날아가요!",
+  'sb.rules': `{sec}초 동안 움직이는 과녁에 눈덩이를 던져요.
+화면을 누른 곳으로 날아가요!`,
   'sb.rulesPoints': "가운데 {s3}점 · 안쪽 {s2}점 · 바깥 {s1}점 · 갈수록 빨라져요",
   'sb.rankFail': "랭킹을 불러오지 못했어요",
   'sb.preparing': "준비 중…",

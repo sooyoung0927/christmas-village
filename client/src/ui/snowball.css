@@ -2,6 +2,7 @@
 .sb-card { max-width: 420px; }
 
 .sb-rules {
+  white-space: pre-line; /* 문구 안 줄바꿈에서 줄을 바꾼다 */
   margin: 0 0 4px;
   font-size: 15px;
   line-height: 1.45;

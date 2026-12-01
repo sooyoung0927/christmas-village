@@ -147,7 +147,8 @@ export const en: Dict = {
   'sb.myRank': "🏅 My rank · {daily} · {all}",
   'sb.title': "☃️ Snowball toss",
   'sb.aria': "Snowball game",
-  'sb.rules': "Throw snowballs at the moving target for {sec} seconds. They fly to where you tap!",
+  'sb.rules': `Throw snowballs at the moving target for {sec} seconds.
+They fly to where you tap!`,
   'sb.rulesPoints': "Center {s3} · Inner {s2} · Outer {s1} · It gets faster",
   'sb.rankFail': "Could not load the rankings",
   'sb.preparing': "Getting ready…",
