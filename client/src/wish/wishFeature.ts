@@ -178,6 +178,9 @@ export class WishFeature {
   private startHang(wish: Wish): void {
     this.sequence = new HangSequence(this.d.scene, this.d.player, this.d.snowman.height, wish, () => this.memos.add(wish, true));
     this.d.cam.setView({ yaw: this.sequence.cameraYaw, ...HANG.camera });
+    // 사다리를 오르는 동안 카메라→눈사람 광선이 위쪽 가지에 걸렸다 풀렸다 하며 훅 확대됐다:
+    // 거는 장면 내내 가림 당기기를 끈다 (걸 곳 고를 때와 같은 이유)
+    this.d.cam.setOcclusionEnabled(false);
   }
 
   update(time: number, dt: number): void {
@@ -186,6 +189,7 @@ export class WishFeature {
 
     if (this.sequence && this.sequence.update(dt)) {
       this.sequence = null;
+      this.d.cam.setOcclusionEnabled(true);
       this.d.cam.resetView(this.d.player.facingAngle + Math.PI);
       this.d.ui.unlock();
       showToast(t('wish.hung'), TOAST.longDuration);
