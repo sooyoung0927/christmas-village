@@ -26,7 +26,9 @@
   display: flex;
   justify-content: space-between;
   font-size: 13px;
-  opacity: 0.75;
+  /* 카드 글씨색(크림)을 물려받으면 밝은 메모지 위에서 안 보인다: 종이 잉크색으로 */
+  color: var(--paper-ink);
+  opacity: 0.8;
 }
 .wish-counter.over { color: #c8402f; opacity: 1; }
 
