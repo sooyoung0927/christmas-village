@@ -57,7 +57,7 @@
 }
 .guide-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
 .guide-item {
@@ -98,3 +98,8 @@
   line-height: 1.4;
 }
 .guide-later { width: 100%; }
+
+/* 일본어는 띄어쓰기가 없어 keep-all이면 한 줄로 길게 늘어나 카드가 옆으로 넘친다: 글자 단위로 줄바꿈 */
+.guide-card, .guide-card * { overflow-wrap: anywhere; }
+:lang(ja) .guide-text,
+:lang(ja) .guide-item-desc { word-break: normal; line-break: strict; }
