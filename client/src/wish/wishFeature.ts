@@ -27,6 +27,8 @@ export interface WishFeatureDeps {
   /** 걸 곳 고르기에서 포인터 입력을 받을 캔버스 */
   canvas: HTMLElement;
   getProfile(): Profile | null;
+  /** 소원을 걸고 사다리 연출까지 끝났을 때 (처음 온 사람 안내) */
+  onHung?(): void;
 }
 
 /** 소원 트리: 메모 불러오기/표시, 근처에서 "소원 걸기", 사다리 연출, 메모 탭해서 읽기 */
@@ -187,6 +189,7 @@ export class WishFeature {
       this.d.cam.resetView(this.d.player.facingAngle + Math.PI);
       this.d.ui.unlock();
       showToast(t('wish.hung'), TOAST.longDuration);
+      this.d.onHung?.();
     }
 
     const show = !this.d.ui.isBusy && !!this.d.getProfile() && this.nearTree();

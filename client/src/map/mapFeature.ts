@@ -52,14 +52,19 @@ export class MapFeature {
       me: { x: p.x, z: p.z },
       radius: MAP.radius,
       onPick: (zone) => {
-        track('teleport');
-        this.d.player.teleport(zone.x, zone.z, zone.facing);
-        this.d.cam.snap();
-        this.d.cam.resetView(zone.facing + Math.PI);
+        this.teleport(zone);
         this.d.ui.unlock();
       },
       onClose: () => this.d.ui.unlock(),
     });
+  }
+
+  /** 구역으로 순간이동 (지도·처음 온 사람 안내 카드) */
+  teleport(zone: MapZone): void {
+    track('teleport');
+    this.d.player.teleport(zone.x, zone.z, zone.facing);
+    this.d.cam.snap();
+    this.d.cam.resetView(zone.facing + Math.PI);
   }
 
   /** 항공샷을 정사각형 이미지로 (가운데 = 월드 원점, 한 변 = 2·radius) */

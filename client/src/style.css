@@ -6,6 +6,8 @@
   /* 카드 / 패널 */
   --card-bg: linear-gradient(180deg, rgba(46, 36, 70, 0.96) 0%, rgba(24, 24, 52, 0.96) 100%);
   --glass-bg: rgba(28, 26, 56, 0.82);
+  /* 머리 위 닉네임 말풍선 */
+  --tag-bg: rgba(30, 26, 58, 0.88);
   --line: rgba(240, 199, 126, 0.5);
   --line-soft: rgba(240, 199, 126, 0.22);
   --gold: #f0c77e;
@@ -71,6 +73,36 @@ html, body {
 }
 
 .hidden { display: none !important; }
+
+/* ── 머리 위 닉네임 (character/nameTag.ts가 매 프레임 transform으로 자리를 잡는다).
+   높이를 바꾸면 NAME_TAG.basePx도 같이 */
+.name-tags {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.name-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 11px;
+  background: var(--tag-bg);
+  border: 1.5px solid var(--gold);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.name-tag span { padding-top: 2px; }
+.name-tag .nt-icon { width: 15px; height: 18px; flex: none; }
 
 /* ── 공용 카드: 밤하늘 남색 + 금색 테두리 + 위쪽 꼬마전구 줄 */
 .card {

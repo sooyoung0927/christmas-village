@@ -49,14 +49,31 @@ export const langChosen = storedLang() !== null;
 
 document.documentElement.lang = lang;
 
-/** 고른 언어 저장 후 다시 불러오기 */
+/** 로딩 화면(index.html)의 문구 — index.html 안 스크립트와 같은 값 */
+const LOADING_TEXT: Record<Lang, string> = { ko: '불러오는 중', ja: '読み込み中', en: 'Loading' };
+
+/**
+ * 고른 언어 저장 후 다시 불러오기.
+ * 3D가 그려지는 채로 reload하면 새 페이지가 뜰 때까지 화면이 멈춘 것처럼 보여서(폰에서 특히),
+ * 로딩 화면을 바로 다시 띄우고 그리기를 멈춘(cv:reloading) 다음 화면이 한 번 그려지면 다시 불러온다
+ */
 export function setLang(next: Lang): void {
   try {
     localStorage.setItem(I18N.storageKey, next);
   } catch {
     /* 저장 불가: 이번만 */
   }
-  location.reload();
+  const el = document.getElementById('loading');
+  if (el) {
+    el.style.transition = 'none';
+    el.style.display = '';
+    el.classList.remove('done');
+    el.setAttribute('aria-label', LOADING_TEXT[next]);
+    const text = el.querySelector('.ld-text');
+    if (text) text.textContent = LOADING_TEXT[next];
+  }
+  window.dispatchEvent(new Event('cv:reloading'));
+  requestAnimationFrame(() => requestAnimationFrame(() => location.reload()));
 }
 
 /** 캔버스 글씨 글꼴: 일본어면 가나·한자가 있는 M PLUS Rounded 1c 먼저, 한글은 Jua로 이어서 */

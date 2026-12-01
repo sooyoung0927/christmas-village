@@ -52,7 +52,7 @@ export class NpcFeature {
     this.nameTag.setText(t('npc.name'), 'snowman');
     this.nameTag.setAlwaysOnTop(true);
     this.nameTag.setHeight(this.snowman.height);
-    root.add(this.nameTag.sprite, this.hearts.object);
+    root.add(this.nameTag.anchor, this.hearts.object);
     d.scene.add(root);
     this.collider = { x: this.home.x, z: this.home.z, radius: NPC.colliderRadius };
 
@@ -75,7 +75,7 @@ export class NpcFeature {
       releaseFacing: f + Math.PI,
       onStart: () => {
         this.posing = true;
-        this.nameTag.sprite.visible = false;
+        this.nameTag.anchor.visible = false;
         this.d.setOthersHidden(true);
         this.targetFacing = f;
         this.snowman.setPose('wave');
@@ -91,7 +91,7 @@ export class NpcFeature {
       },
       onEnd: () => {
         this.posing = false;
-        this.nameTag.sprite.visible = true;
+        this.nameTag.anchor.visible = true;
         this.d.setOthersHidden(false);
         this.snowman.setPose(null);
         this.hearts.show(false);

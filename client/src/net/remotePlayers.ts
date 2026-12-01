@@ -36,7 +36,7 @@ class RemotePlayer {
     info: PlayerInfo,
   ) {
     this.snowman = new Snowman(info.appearance);
-    this.snowman.root.add(this.nameTag.sprite, this.hearts.object);
+    this.snowman.root.add(this.nameTag.anchor, this.hearts.object);
     this.setLook(info.nickname, info.appearance);
     this.snowman.root.visible = false; // 첫 위치를 받기 전엔 숨김
     scene.add(this.snowman.root);
@@ -98,10 +98,11 @@ class RemotePlayer {
   setTagHidden(hidden: boolean): void {
     if (this.tagHidden === hidden) return;
     this.tagHidden = hidden;
-    this.nameTag.sprite.visible = !hidden;
+    this.nameTag.anchor.visible = !hidden;
   }
 
   dispose(): void {
+    this.nameTag.dispose();
     this.scene.remove(this.snowman.root);
   }
 }

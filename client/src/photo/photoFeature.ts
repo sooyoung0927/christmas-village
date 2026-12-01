@@ -377,7 +377,7 @@ export class PhotoFeature {
     this.d.player.setScripted(true);
     this.mySpot.copy(set.spot);
     this.d.player.setPose(set.spot, set.facing, 0);
-    this.d.nameTag.sprite.visible = false;
+    this.d.nameTag.anchor.visible = false;
     this.d.cam.setPhotoFov(PHOTO.fov);
     if (set.focus) this.d.cam.setFocusTarget(set.focus);
     if (set.snowTextAnchor) {
@@ -467,7 +467,7 @@ export class PhotoFeature {
     this.snowText.object.removeFromParent();
     this.hearts.show(false);
     this.d.snowman.setPose(null);
-    this.d.nameTag.sprite.visible = true;
+    this.d.nameTag.anchor.visible = true;
     this.d.cam.setFocusTarget(null);
     this.d.cam.setPhotoFov(null);
     this.d.player.setScripted(false);

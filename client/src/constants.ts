@@ -90,14 +90,17 @@ export const QUALITY = {
     // 눈송이가 반짝임의 큰 몫이라 폰도 0.7까지 내린다 (0.45는 노트북보다 휑해 보였다)
     low: { maxPixelRatio: 1.5, shadows: false, snowFraction: 0.7, bloom: true },
   } satisfies Record<QualityLevel, QualityPreset>,
-  /** 느린 기기에서 픽셀 비율 자동 낮추기 (한 번만 내리고 다시 올리지 않는다) */
+  /**
+   * 느린 기기에서 픽셀 비율 자동 낮추기. 한 번에 1배로 떨어뜨리면 (줌아웃해 물체가 많이 보일 때 자주 걸렸다)
+   * 화면이 확 흐려져서, 단계별로 조금씩 내린다. 내린 뒤에는 다시 올리지 않는다
+   */
   adaptive: {
     /** 이 시간(초) 동안의 평균 FPS로 판단 */
-    sampleSeconds: 4,
-    /** 평균 FPS가 이보다 낮으면 내린다 */
-    lowFps: 32,
-    /** 내릴 때의 픽셀 비율 */
-    fallbackPixelRatio: 1,
+    sampleSeconds: 5,
+    /** 평균 FPS가 이보다 낮으면 한 단계 내린다 */
+    lowFps: 28,
+    /** 차례로 내려갈 픽셀 비율 (지금 값보다 낮은 것만 쓴다) */
+    fallbackSteps: [1.25, 1],
     /** 처음 몇 초는 셰이더 준비로 느리니 건너뛴다 */
     warmupSeconds: 6,
   },
@@ -525,18 +528,21 @@ export const ONBOARDING_CAMERA = {
 };
 
 export const NAME_TAG = {
-  fontSize: 56,
-  canvasHeight: 88,
-  paddingX: 28,
-  /** 이름 앞 그림(눈꽃이 눈사람)이 차지하는 폭 (글자 크기 배수) */
-  iconWidth: 0.8,
-  /** 월드 단위 높이 */
+  /** 3D로 따졌을 때의 높이 (월드 단위). 이 크기로 멀어지면 작아진다 */
   worldHeight: 0.34,
+  /** 이름표 HTML의 기본 높이(px, style.css .name-tag). scale = 화면 높이 / basePx */
+  basePx: 26,
+  /** 멀리서도 읽을 수 있게 이보다 작아지지 않는다 (폰에서 줌아웃해도 글자 10px) */
+  minScale: 0.66,
+  maxScale: 1.15,
+  /** 이보다 멀면 숨김 */
+  maxDistance: 70,
   /** 머리 꼭대기 위 간격 */
   offset: 0.4,
-  background: 'rgba(30, 26, 58, 0.88)',
-  border: '#f0c77e',
-  text: '#fbefd9',
+  /** 건물에 가렸는지 확인하는 간격(초) */
+  occlusionInterval: 0.2,
+  /** 이름표 바로 앞 이만큼은 가림 검사에서 뺀다 (자기 몸·바로 옆 벽에 걸리지 않게) */
+  occlusionMargin: 0.5,
 };
 
 // ─────────────────────────────────────────── 소원 트리
@@ -1415,6 +1421,26 @@ export const WISH_REPORT = {
   /** 이 기기에서 신고한 소원 id */
   storageKey: 'cv.reportedWishes',
   rememberMax: 200,
+};
+
+/** 처음 온 사람 안내: 트리에서 소원 걸기 → 마을 둘러보기 카드 */
+export const GUIDE = {
+  /** localStorage: 'wish'(트리로 가는 중) / 'done'. 없으면 안내 안 함 (예전부터 온 사람) */
+  storageKey: 'cv.guide',
+  /** 소원을 다 건 뒤 이만큼(초) 뒤에 둘러보기 카드 (걸었다는 안내를 먼저 보게) */
+  exploreDelay: 2.2,
+  /** 트리 둘레 바닥에 빛나는 고리 (반지름은 WISH_TREE.interactRadius) */
+  ring: {
+    width: 0.35,
+    y: 0.06,
+    color: 0xffc46a,
+    /** 1보다 크면 불빛 번짐 */
+    glow: 2.2,
+    opacityMin: 0.25,
+    opacityMax: 0.75,
+    pulseSpeed: 2.4,
+    segments: 96,
+  },
 };
 
 export const TOAST = {

@@ -85,6 +85,11 @@ export class ThirdPersonCamera {
     this.targetScreenOffsetY = v.screenOffsetY ?? 0;
   }
 
+  /** 카메라를 가리는 물체들 (이름표 가림 검사에도 쓴다) */
+  get occluderObjects(): readonly THREE.Object3D[] {
+    return this.occluders;
+  }
+
   /** 카메라를 가리면 앞으로 당겨 올 물체들 (그 안의 메시는 occluderLayer에 올려 둘 것) */
   addOccluders(...objects: THREE.Object3D[]): void {
     this.occluders.push(...objects);

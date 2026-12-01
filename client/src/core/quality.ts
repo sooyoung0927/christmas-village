@@ -69,16 +69,18 @@ export class QualityManager {
   }
 
   /**
-   * 매 프레임 호출 (dt는 자르기 전 실제 프레임 시간, 초). 평균 FPS가 낮으면 픽셀 비율을 한 번 낮춘다.
+   * 매 프레임 호출 (dt는 자르기 전 실제 프레임 시간, 초). 평균 FPS가 낮으면 픽셀 비율을 한 단계 낮춘다.
    * 숨긴 탭은 timer가 시간을 멈춰 주고, 그 밖의 한 번짜리 긴 멈춤(2초 넘는 프레임)은 세지 않는다.
    * (아주 느린 기기는 프레임마다 0.5초 넘게 걸리기도 해서, 그런 프레임은 세야 1배로 내려간다)
    */
   tick(dt: number): void {
     const A = QUALITY.adaptive;
-    if (this.ratioCap !== null || dt <= 0 || dt > 2) return;
+    if (dt <= 0 || dt > 2) return;
     this.elapsed += dt;
     if (this.elapsed < A.warmupSeconds) return;
-    if (this.renderer.getPixelRatio() <= A.fallbackPixelRatio) return; // 이미 가장 낮음
+    const current = this.renderer.getPixelRatio();
+    const next = A.fallbackSteps.find((r) => r < current - 0.01);
+    if (next === undefined) return; // 이미 가장 낮음
     this.sampleTime += dt;
     this.sampleFrames++;
     if (this.sampleTime < A.sampleSeconds) return;
@@ -86,8 +88,10 @@ export class QualityManager {
     this.sampleTime = 0;
     this.sampleFrames = 0;
     if (fps < A.lowFps) {
-      this.ratioCap = A.fallbackPixelRatio;
+      this.ratioCap = next;
       this.apply();
+      // 바꾼 직후는 텍스처를 다시 만드느라 느리니 잠깐 쉬었다가 다시 잰다
+      this.elapsed = A.warmupSeconds - 2;
     }
   }
 

@@ -3,7 +3,7 @@ import './style.css';
 import * as THREE from 'three';
 import { MusicPlayer } from './audio/music';
 import { ThirdPersonCamera } from './camera/thirdPersonCamera';
-import { NameTag } from './character/nameTag';
+import { NameTag, updateNameTags } from './character/nameTag';
 import { PlayerController } from './character/playerController';
 import { Snowman } from './character/snowman';
 import { FERRIS_RIDE, ONBOARDING_CAMERA, TOAST, WISH_TREE, WORLD } from './constants';
@@ -22,8 +22,9 @@ import { CarouselFeature } from './carousel/carouselFeature';
 import { FerrisFeature } from './ferris/ferrisFeature';
 import { takeInvite } from './invite';
 import { GiftHunt } from './hunt/giftHunt';
+import { GuideFeature } from './guide/guideFeature';
 import { LetterFeature } from './letter/letterFeature';
-import { MapFeature } from './map/mapFeature';
+import { MapFeature, type MapZone } from './map/mapFeature';
 import { metrics } from './net/metrics';
 import { PlazaClient } from './net/plazaClient';
 import { RemotePlayers } from './net/remotePlayers';
@@ -36,6 +37,7 @@ import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type
 import { BurnFeature } from './rest/burnFeature';
 import { RestFeature } from './rest/restFeature';
 import { SnowballFeature } from './snowball/snowballFeature';
+import { SNOWBALL_DURATION_MS } from '../../shared/snowball';
 import { WaveFeature } from './social/waveFeature';
 import { attachTouchControls, isTouchDevice } from './ui/joystick';
 import { attachMusicPanel } from './ui/musicPanel';
@@ -66,7 +68,10 @@ function hideLoading(): void {
   const el = document.getElementById('loading');
   if (!el) return;
   el.classList.add('done');
-  setTimeout(() => el.remove(), 800);
+  // 지우지 않고 숨겨 둔다: 언어를 바꿔 다시 불러올 때 바로 다시 띄운다 (i18n setLang)
+  setTimeout(() => {
+    if (el.classList.contains('done')) el.style.display = 'none';
+  }, 800);
 }
 
 if (!isWebGLAvailable()) {
@@ -100,7 +105,7 @@ let profile: Profile | null = loadProfile(playerId);
 
 const snowman = new Snowman(profile?.appearance ?? DEFAULT_APPEARANCE);
 const nameTag = new NameTag();
-snowman.root.add(nameTag.sprite);
+snowman.root.add(nameTag.anchor);
 scene.add(snowman.root);
 
 // 화면을 차지하는 UI는 한 번에 하나. 열려 있는 동안 이동 입력과 HUD를 끈다.
@@ -243,6 +248,7 @@ function openCustomizer(mode: 'create' | 'edit'): void {
       closeUi();
       if (mode === 'create') {
         arriveByInvite();
+        guide.start();
         plaza.start(invite?.room);
       } else {
         plaza.start(invite?.room); // 닉네임 확인 때문에 아직 접속 전이었으면
@@ -264,7 +270,7 @@ if (profile) {
 } else openCustomizer('create');
 
 // ── 소원 트리
-const wishes = new WishFeature({ scene, player, snowman, cam, ui, canvas: renderer.domElement, getProfile: () => profile });
+const wishes = new WishFeature({ scene, player, snowman, cam, ui, canvas: renderer.domElement, getProfile: () => profile, onHung: () => guide.wishHung() });
 
 // ── 눈덩이 게임
 const snowball = new SnowballFeature({ booth: world.snowballBooth, player, snowman, nameTag, cam, ui, getProfile: () => profile });
@@ -376,6 +382,18 @@ const studio = world.photoStudio;
 const wheelSpot = world.ferrisWheel.waitSpot;
 // 캠프파이어: 바깥쪽(두 벤치 사이)에서 불을 보며 도착 → 불 너머로 트리가 보인다
 const fireSpot = world.campfire.center.clone().addScaledVector(world.campfire.center.clone().setY(0).normalize(), 5);
+const zones = {
+  plaza: { icon: '⛄', label: t('zone.plaza'), x: spawn.x, z: spawn.z, facing: zoneFacing(spawn.x, spawn.z, 0, 0) },
+  tree: { icon: '🎄', label: t('zone.tree'), x: 0, z: WISH_TREE.interactRadius - 1.5, facing: Math.PI },
+  studio: { icon: '📸', label: t('zone.studio'), x: studio.entrance.x, z: studio.entrance.z, facing: studio.entranceFacing },
+  snowball: { icon: '☃️', label: t('zone.snowball'), x: booth.throwSpot.x, z: booth.throwSpot.z, facing: booth.facing },
+  campfire: { icon: '🔥', label: t('zone.campfire'), x: fireSpot.x, z: fireSpot.z, facing: zoneFacing(fireSpot.x, fireSpot.z, world.campfire.center.x, world.campfire.center.z) },
+  postbox: { icon: '📮', label: t('zone.postbox'), ...world.postbox.arrival },
+  cookie: { icon: '🍪', label: t('zone.cookie'), x: world.cookieStall.front.x, z: world.cookieStall.front.z, facing: world.cookieStall.facingStall },
+  piano: { icon: '🎹', label: t('zone.piano'), x: world.floorPiano.front.x, z: world.floorPiano.front.z, facing: world.floorPiano.facingKeys },
+  carousel: { icon: '🎠', label: t('zone.carousel'), x: world.carousel.entrance.x, z: world.carousel.entrance.z, facing: world.carousel.facingCarousel },
+  ferris: { icon: '🎡', label: t('zone.ferris'), x: wheelSpot.x, z: wheelSpot.z, facing: world.ferrisWheel.facingWheel },
+} satisfies Record<string, MapZone>;
 const map = new MapFeature({
   renderer,
   renderMain: () => postfx.render(cam.camera),
@@ -383,20 +401,29 @@ const map = new MapFeature({
   player,
   cam,
   ui,
-  zones: [
-    { icon: '⛄', label: t('zone.plaza'), x: spawn.x, z: spawn.z, facing: zoneFacing(spawn.x, spawn.z, 0, 0) },
-    { icon: '🎄', label: t('zone.tree'), x: 0, z: WISH_TREE.interactRadius - 1.5, facing: Math.PI },
-    { icon: '📸', label: t('zone.studio'), x: studio.entrance.x, z: studio.entrance.z, facing: studio.entranceFacing },
-    { icon: '☃️', label: t('zone.snowball'), x: booth.throwSpot.x, z: booth.throwSpot.z, facing: booth.facing },
-    { icon: '🔥', label: t('zone.campfire'), x: fireSpot.x, z: fireSpot.z, facing: zoneFacing(fireSpot.x, fireSpot.z, world.campfire.center.x, world.campfire.center.z) },
-    { icon: '📮', label: t('zone.postbox'), ...world.postbox.arrival },
-    { icon: '🍪', label: t('zone.cookie'), x: world.cookieStall.front.x, z: world.cookieStall.front.z, facing: world.cookieStall.facingStall },
-    { icon: '🎹', label: t('zone.piano'), x: world.floorPiano.front.x, z: world.floorPiano.front.z, facing: world.floorPiano.facingKeys },
-    { icon: '🎠', label: t('zone.carousel'), x: world.carousel.entrance.x, z: world.carousel.entrance.z, facing: world.carousel.facingCarousel },
-    { icon: '🎡', label: t('zone.ferris'), x: wheelSpot.x, z: wheelSpot.z, facing: world.ferrisWheel.facingWheel },
-  ],
+  zones: Object.values(zones),
 });
 mapBtn.addEventListener('click', () => map.open());
+
+// ── 처음 온 사람 안내: 트리에서 소원 걸기 → 소원을 걸면 마을에서 해 볼 것들 (누르면 순간이동)
+const guide = new GuideFeature({
+  scene,
+  player,
+  cam,
+  ui,
+  teleport: (zone) => map.teleport(zone),
+  explore: [
+    { zone: zones.snowball, desc: t('guide.do.snowball', { sec: SNOWBALL_DURATION_MS / 1000 }) },
+    { zone: zones.studio, desc: t('guide.do.studio') },
+    { zone: zones.ferris, desc: t('guide.do.ferris') },
+    { zone: zones.carousel, desc: t('guide.do.carousel') },
+    { zone: zones.campfire, desc: t('guide.do.campfire') },
+    { zone: zones.postbox, desc: t('guide.do.postbox') },
+    { zone: zones.cookie, desc: t('guide.do.cookie') },
+    { zone: zones.piano, desc: t('guide.do.piano') },
+    { desc: t('guide.do.gifts') },
+  ],
+});
 
 // ── 배경음악 (첫 입력 때 시작)
 const music = new MusicPlayer();
@@ -445,6 +472,9 @@ if (import.meta.env.DEV) {
   Object.assign(window, { setQuality: (l: QualityLevel) => quality.set(l), quality });
 }
 
+// 언어를 바꿔 다시 불러오기 직전: 3D 그리기를 멈춰서 로딩 화면이 바로 뜨고 페이지가 빨리 넘어가게
+window.addEventListener('cv:reloading', () => renderer.setAnimationLoop(null));
+
 let firstFrameDrawn = false;
 const timer = new THREE.Timer();
 timer.connect(document); // 탭이 숨겨지면 시간 정지
@@ -478,8 +508,10 @@ renderer.setAnimationLoop((now) => {
   hunt.update(t, dt);
   burn.update(dt);
   rest.update(dt);
+  guide.update(dt);
 
   postfx.render(cam.camera);
+  updateNameTags(cam.camera, cam.occluderObjects, rawDt);
   photo.afterRender();
   map.afterRender();
   if (!firstFrameDrawn) {

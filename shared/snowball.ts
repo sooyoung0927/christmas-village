@@ -1,7 +1,7 @@
 // 클라이언트와 서버가 함께 쓰는 눈덩이 게임 규칙. 서버 검증이 최종 기준이다.
 
 /** 게임 시간 (카운트다운 제외) */
-export const SNOWBALL_DURATION_MS = 60_000;
+export const SNOWBALL_DURATION_MS = 40_000;
 /** 시작 전 3-2-1 */
 export const SNOWBALL_COUNTDOWN_MS = 3_000;
 /** 한 번 던진 뒤 다음 눈덩이까지 최소 간격 */

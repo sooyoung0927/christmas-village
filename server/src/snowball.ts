@@ -17,7 +17,7 @@ import { checkNickname, isUuid } from './validate';
 const MAX_BODY_BYTES = 1024;
 /** 같은 플레이어가 세션을 너무 자주 만들지 못하게 */
 export const START_INTERVAL_MS = 3_000;
-/** 시작 응답 → 카운트다운 → 1분 게임. 네트워크/프레임 오차를 감안해 조금 일찍 끝나도 받아준다 */
+/** 시작 응답 → 카운트다운 → 게임(SNOWBALL_DURATION_MS). 네트워크/프레임 오차를 감안해 조금 일찍 끝나도 받아준다 */
 export const MIN_ELAPSED_MS = SNOWBALL_COUNTDOWN_MS + SNOWBALL_DURATION_MS - 2_000;
 /** 탭을 숨기면 게임이 멈추므로 넉넉히. 이보다 오래된 세션은 무효 */
 export const SESSION_MAX_AGE_MS = 10 * 60_000;

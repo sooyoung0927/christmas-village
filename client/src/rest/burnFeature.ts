@@ -152,7 +152,7 @@ totalEmissiveRadiance += vec3(1.0, 0.38, 0.06) * (1.0 - smoothstep(0.0, ${BURN.g
     // 불을 바라보는 시점 (플레이어 등 뒤에서)
     this.d.cam.setFocusTarget(fire);
     this.d.cam.setView({ yaw: facing + Math.PI + BURN.cameraSide, ...BURN.camera, focusHeight: 0 });
-    this.d.nameTag.sprite.visible = false;
+    this.d.nameTag.anchor.visible = false;
 
     const mat = new THREE.MeshStandardMaterial({ map: noteTexture(text), side: THREE.DoubleSide, roughness: 0.9 });
     this.burnUniforms.uBurn.value = 0;
@@ -175,7 +175,7 @@ totalEmissiveRadiance += vec3(1.0, 0.38, 0.06) * (1.0 - smoothstep(0.0, ${BURN.g
       this.paper = null;
     }
     this.phase = 'idle';
-    this.d.nameTag.sprite.visible = true;
+    this.d.nameTag.anchor.visible = true;
     this.d.cam.setFocusTarget(null);
     this.d.player.setScripted(false);
     this.d.cam.resetView(this.d.player.facingAngle + Math.PI);

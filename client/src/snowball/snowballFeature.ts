@@ -38,7 +38,7 @@ function errorMessage(e: unknown, fallback: string): string {
 }
 
 /**
- * 눈덩이 게임: 부스 근처 버튼 → 안내/랭킹 → 서버 세션 발급 → 던지는 자리로 이동 → 3·2·1 → 1분 → 서버에 기록 → 결과.
+ * 눈덩이 게임: 부스 근처 버튼 → 안내/랭킹 → 서버 세션 발급 → 던지는 자리로 이동 → 3·2·1 → 40초 → 서버에 기록 → 결과.
  * 진행 중에는 UiLock을 잡고, 화면 탭은 이동 대신 던지기가 된다.
  */
 export class SnowballFeature {
@@ -125,7 +125,7 @@ export class SnowballFeature {
 
     this.walkFrom.copy(this.d.player.position);
     this.d.player.setScripted(true);
-    this.d.nameTag.sprite.visible = false;
+    this.d.nameTag.anchor.visible = false;
     this.d.cam.setView({ yaw: this.d.booth.cameraYaw, ...SNOWBALL_GAME.camera });
     this.state = 'walking';
   }
@@ -163,7 +163,7 @@ export class SnowballFeature {
     this.balls.clear();
     this.hud.hide();
     this.d.player.setScripted(false);
-    this.d.nameTag.sprite.visible = true;
+    this.d.nameTag.anchor.visible = true;
     this.d.cam.resetView(this.d.player.facingAngle + Math.PI);
     this.d.ui.unlock();
   }

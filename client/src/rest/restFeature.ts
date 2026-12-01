@@ -66,7 +66,7 @@ export class RestFeature {
     // 좌판 위 (눈사람 몸이 좌판에 살짝 파묻히도록)
     this.seat.copy(spot.seat).setY(BENCHES.seatHeight - 0.2);
     this.d.player.setScripted(true);
-    this.d.nameTag.sprite.visible = false;
+    this.d.nameTag.anchor.visible = false;
 
     // 대상을 바라보며, 카메라는 앉은 사람 등 뒤에서 대상 쪽으로
     this.focus.copy(spot.target).setY(REST.focusHeight[spot.kind]);
@@ -93,7 +93,7 @@ export class RestFeature {
     // 벤치 앞으로 한 걸음 나와 선다
     const s = this.spot!;
     this.d.player.teleport(s.seat.x + Math.sin(s.facing) * 0.9, s.seat.z + Math.cos(s.facing) * 0.9, s.facing);
-    this.d.nameTag.sprite.visible = true;
+    this.d.nameTag.anchor.visible = true;
     this.d.cam.resetView(s.facing + Math.PI);
     this.spot = null;
     this.d.ui.unlock();
