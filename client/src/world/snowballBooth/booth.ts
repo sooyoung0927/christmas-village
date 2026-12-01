@@ -1,4 +1,4 @@
-import { fitFont, t } from '../../i18n';
+import { CANVAS_FONT, fitFont, t } from '../../i18n';
 import * as THREE from 'three';
 import { COLORS, LIGHTS, SNOWBALL_BOOTH } from '../../constants';
 import type { CircleCollider } from '../../core/collision';
@@ -11,19 +11,29 @@ function makeSignTexture(): THREE.CanvasTexture {
   canvas.width = S.canvasWidth;
   canvas.height = S.canvasHeight;
   const g = canvas.getContext('2d')!;
-  g.fillStyle = '#8c1020';
-  g.fillRect(0, 0, S.canvasWidth, S.canvasHeight);
-  g.strokeStyle = '#e8b84a';
-  g.lineWidth = 8;
-  g.strokeRect(6, 6, S.canvasWidth - 12, S.canvasHeight - 12);
-  g.fillStyle = '#fff6e0';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  const text = t('sign.snowball');
-  fitFont(g, text, S.canvasWidth - 40, Math.round(S.canvasHeight * 0.5));
-  g.fillText(text, S.canvasWidth / 2, S.canvasHeight / 2 + 4);
+  const draw = () => {
+    g.fillStyle = '#8c1020';
+    g.fillRect(0, 0, S.canvasWidth, S.canvasHeight);
+    g.strokeStyle = '#e8b84a';
+    g.lineWidth = 8;
+    g.strokeRect(6, 6, S.canvasWidth - 12, S.canvasHeight - 12);
+    g.fillStyle = '#fff6e0';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const text = t('sign.snowball');
+    const maxWidth = S.canvasWidth - 60;
+    fitFont(g, text, maxWidth, Math.round(S.canvasHeight * 0.5));
+    // 폰에서 오른쪽이 잘렸다: 재어 본 폭과 실제 그린 폭(이모지·대체 글꼴)이 달라도 넘치지 않게 maxWidth로 한 번 더 눌러 담는다
+    g.fillText(text, S.canvasWidth / 2, S.canvasHeight / 2 + 4, maxWidth);
+  };
+  draw();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  // 글꼴(Jua)이 늦게 오면 그 글꼴로 다시 그린다 (다른 간판들과 같게)
+  document.fonts?.load(`40px ${CANVAS_FONT}`).then(() => {
+    draw();
+    tex.needsUpdate = true;
+  });
   return tex;
 }
 
