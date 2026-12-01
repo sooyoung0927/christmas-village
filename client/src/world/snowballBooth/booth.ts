@@ -1,8 +1,9 @@
-import { CANVAS_FONT, fitFont, t } from '../../i18n';
+import { CANVAS_FONT, t } from '../../i18n';
 import * as THREE from 'three';
 import { COLORS, LIGHTS, SNOWBALL_BOOTH } from '../../constants';
 import type { CircleCollider } from '../../core/collision';
 import { addMesh, stdMat } from '../../utils/materials';
+import { drawTextCentered } from '../../utils/canvasText';
 import { Target } from './target';
 
 function makeSignTexture(): THREE.CanvasTexture {
@@ -17,20 +18,16 @@ function makeSignTexture(): THREE.CanvasTexture {
     g.strokeStyle = '#e8b84a';
     g.lineWidth = 8;
     g.strokeRect(6, 6, S.canvasWidth - 12, S.canvasHeight - 12);
-    g.fillStyle = '#fff6e0';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const text = t('sign.snowball');
-    const maxWidth = S.canvasWidth - 60;
-    fitFont(g, text, maxWidth, Math.round(S.canvasHeight * 0.5));
-    // 폰에서 오른쪽이 잘렸다: 재어 본 폭과 실제 그린 폭(이모지·대체 글꼴)이 달라도 넘치지 않게 maxWidth로 한 번 더 눌러 담는다
-    g.fillText(text, S.canvasWidth / 2, S.canvasHeight / 2 + 4, maxWidth);
+    // 아이폰 Safari는 글자 폭을 좁게 재서 오른쪽이 잘렸다: 실제로 그려진 범위로 맞춘다 (utils/canvasText.ts)
+    const size = Math.round(S.canvasHeight * 0.5);
+    drawTextCentered(g, text, `${size}px ${CANVAS_FONT}`, '#fff6e0', S.canvasWidth / 2, S.canvasHeight / 2 + 2, S.canvasWidth - 70, size);
   };
+  const text = t('sign.snowball');
   draw();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  // 글꼴(Jua)이 늦게 오면 그 글꼴로 다시 그린다 (다른 간판들과 같게)
-  document.fonts?.load(`40px ${CANVAS_FONT}`).then(() => {
+  // 글꼴(Jua)이 늦게 오면 그 글꼴로 다시 그린다. 웹 글꼴은 글자 범위별로 나뉘어 있어 이 문구의 글자로 불러야 한글 조각까지 온다
+  document.fonts?.load(`40px ${CANVAS_FONT}`, text).then(() => {
     draw();
     tex.needsUpdate = true;
   });
