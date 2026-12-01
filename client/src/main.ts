@@ -3,7 +3,7 @@ import './style.css';
 import * as THREE from 'three';
 import { MusicPlayer } from './audio/music';
 import { ThirdPersonCamera } from './camera/thirdPersonCamera';
-import { NameTag, updateNameTags } from './character/nameTag';
+import { NameTag, setOthersHidden, updateNameTags } from './character/nameTag';
 import { PlayerController } from './character/playerController';
 import { Snowman } from './character/snowman';
 import { FERRIS_RIDE, ONBOARDING_CAMERA, TOAST, WISH_TREE, WORLD } from './constants';
@@ -105,6 +105,7 @@ let profile: Profile | null = loadProfile(playerId);
 
 const snowman = new Snowman(profile?.appearance ?? DEFAULT_APPEARANCE);
 const nameTag = new NameTag();
+nameTag.markMine();
 snowman.root.add(nameTag.anchor);
 scene.add(snowman.root);
 
@@ -495,6 +496,8 @@ renderer.setAnimationLoop((now) => {
   plaza.sendState({ p: [player.position.x, player.position.y, player.position.z], f: player.facingAngle, m: player.moveAmount, g: player.isGrounded, pose: snowman.currentPose, ride: ferris.rideState, merry: carousel.merryState });
   snowball.update(dt);
   ferris.update(dt);
+  // 대관람차 타는 동안은 다른 사람 이름표를 숨긴다
+  setOthersHidden(ferris.rideState?.on === true);
   carousel.update(dt);
   carouselMusic.update(carousel.closeness);
   cookie.update();

@@ -4,6 +4,7 @@ import type { CircleCollider } from '../../core/collision';
 import { addMesh, stdMat } from '../../utils/materials';
 import { createStringLights, type StringSpan } from '../lightFx';
 import { getPineGeometry, getPineMaterial, pineLightSpans } from '../pines';
+import { createStudioDecor } from './decor';
 import { awningTexture, floorTexture, kioskHeaderTexture, kioskScreenTexture, neonSignTexture } from './textures';
 
 /** BoxGeometry 면 순서: +X, -X, +Y, -Y, +Z, -Z */
@@ -54,7 +55,7 @@ function createKiosk(): { group: THREE.Group; pick: THREE.Mesh[] } {
 
 /**
  * 사진관: 네온 간판 + 줄무늬 차양 + 반목조 외벽 + 눈 덮인 박공지붕.
- * 안은 분홍 벽, 체크 바닥, 촬영 배경판, 사진 기기.
+ * 안은 크리스마스 장식(decor.ts: 초록 벽지, 솔가지, 선물, 트리, 지팡이 사탕, 리스), 체크 바닥, 촬영 배경판, 사진 기기.
  * 로컬 +Z가 광장 중앙, 앞벽 z=0, 뒷벽 z=-depth.
  */
 export function createPhotoStudio() {
@@ -71,10 +72,12 @@ export function createPhotoStudio() {
   group.rotation.y = Math.atan2(-S.position.x, -S.position.z);
 
   const plaster = stdMat(C.plaster);
-  const inner = stdMat(C.interior, { roughness: 0.9 });
+  const decor = createStudioDecor();
+  group.add(decor.object);
+  const inner = decor.wallMaterial;
   const timber = stdMat(C.timber);
 
-  // ── 벽 (안쪽 면만 분홍)
+  // ── 벽 (안쪽 면만 벽지)
   addMesh(group, new THREE.BoxGeometry(W, H, t), faceMaterials(plaster, { [FACE.pz]: inner }), [0, H / 2, -D + t / 2], { receive: true });
   addMesh(group, new THREE.BoxGeometry(t, H, D), faceMaterials(plaster, { [FACE.px]: inner }), [-W / 2 + t / 2, H / 2, -D / 2], { receive: true });
   addMesh(group, new THREE.BoxGeometry(t, H, D), faceMaterials(plaster, { [FACE.nx]: inner }), [W / 2 - t / 2, H / 2, -D / 2], { receive: true });
@@ -227,6 +230,10 @@ export function createPhotoStudio() {
   blockLine(hw, -t / 2, W / 2, -t / 2);
   const kw = toWorld(K.x, K.z);
   colliders.push({ x: kw.x, z: kw.z, radius: Math.max(K.width, K.depth) * 0.65 });
+  for (const c of decor.colliders) {
+    const w = toWorld(c.x, c.z);
+    colliders.push({ x: w.x, z: w.z, radius: c.radius });
+  }
   for (const fp of S.flankPines) {
     const w = toWorld(fp.x, fp.z);
     colliders.push({ x: w.x, z: w.z, radius: PINES.colliderRadius * fp.scale });

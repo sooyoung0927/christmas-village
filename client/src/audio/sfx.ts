@@ -1,4 +1,5 @@
 import { SFX } from '../constants';
+import { onUserGesture, resumeIfNeeded } from './unlock';
 
 // 효과음용 오디오 (배경음악과 따로). 배경음악을 꺼 둬도 내가 직접 낸 소리는 들린다.
 // 브라우저는 사용자 입력 안에서만 소리를 켜 주므로, 첫 입력 때 미리 만들어 깨워 둔다.
@@ -29,10 +30,8 @@ function ensure(): AudioContext {
   return ctx;
 }
 
-const unlock = () => {
-  void ensure().resume();
-};
-for (const type of ['pointerdown', 'keydown', 'touchstart'] as const) window.addEventListener(type, unlock, { passive: true });
+// 입력 때마다 확인해서 멈춰 있으면 깨운다 (폰은 손가락을 뗄 때만 허락됨, unlock.ts)
+onUserGesture(() => resumeIfNeeded(ensure()));
 
 document.addEventListener('visibilitychange', () => {
   if (!ctx) return;

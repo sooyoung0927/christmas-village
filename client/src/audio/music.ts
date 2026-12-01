@@ -2,6 +2,7 @@ import { t, type Key } from '../i18n';
 import { MUSIC } from '../constants';
 import { parseTrack, SONGS, type NoteEvent } from './songs';
 import { playBass, playNote } from './synth';
+import { onUserGesture, resumeIfNeeded } from './unlock';
 
 /** 곡 이름은 songs.ts의 한국어 제목이 기준(회전목마 곡 고르기에도 씀). 보여 줄 때만 번역 */
 const SONG_KEYS: Record<string, Key> = {
@@ -73,13 +74,12 @@ export class MusicPlayer {
   private duck = 1;
 
   constructor() {
-    const unlock = () => {
-      window.removeEventListener('pointerdown', unlock, true);
-      window.removeEventListener('keydown', unlock, true);
-      if (this.settings.enabled) this.start();
-    };
-    window.addEventListener('pointerdown', unlock, true);
-    window.addEventListener('keydown', unlock, true);
+    // 첫 입력 때 시작, 그 뒤에도 소리가 멈춰 있으면(폰에서 다른 앱 갔다 옴 등) 입력 때마다 다시 깨운다
+    onUserGesture(() => {
+      if (!this.settings.enabled) return;
+      if (!this.timer) this.start();
+      else if (this.ctx) resumeIfNeeded(this.ctx);
+    });
     // 탭을 숨기면 쉬었다가 돌아오면 이어서
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
@@ -159,7 +159,7 @@ export class MusicPlayer {
 
   start(): void {
     const ctx = this.ensureContext();
-    void ctx.resume();
+    resumeIfNeeded(ctx);
     if (this.timer) return;
     this.beginSong(this.songIndex, ctx.currentTime + 0.1, this.pausedBeat);
     this.timer = window.setInterval(() => this.tick(), MUSIC.tickMs);

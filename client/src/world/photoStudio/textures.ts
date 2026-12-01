@@ -85,7 +85,7 @@ export function awningTexture(): THREE.CanvasTexture {
   });
 }
 
-/** 분홍 체크 바닥 */
+/** 크림·빨강 체크 바닥 */
 export function floorTexture(tiles: number): THREE.CanvasTexture {
   const C = PHOTO_STUDIO.colors;
   const cell = 32;
@@ -106,8 +106,8 @@ export function floorTexture(tiles: number): THREE.CanvasTexture {
 export function kioskScreenTexture(): THREE.CanvasTexture {
   return canvasTexture(256, 320, (g) => {
     const grad = g.createLinearGradient(0, 0, 0, 320);
-    grad.addColorStop(0, '#8fdcff');
-    grad.addColorStop(1, '#ffb3d9');
+    grad.addColorStop(0, PHOTO_STUDIO.colors.kioskScreenTop);
+    grad.addColorStop(1, PHOTO_STUDIO.colors.kioskScreenBottom);
     g.fillStyle = grad;
     g.fillRect(0, 0, 256, 320);
     g.textAlign = 'center';
@@ -127,7 +127,7 @@ export function kioskScreenTexture(): THREE.CanvasTexture {
 /** 기기 위 머리 간판 */
 export function kioskHeaderTexture(): THREE.CanvasTexture {
   return canvasTexture(256, 64, (g) => {
-    g.fillStyle = '#f06a8a';
+    g.fillStyle = '#' + PHOTO_STUDIO.colors.kioskTrim.toString(16).padStart(6, '0');
     g.fillRect(0, 0, 256, 64);
     g.fillStyle = '#fff';
     g.textAlign = 'center';

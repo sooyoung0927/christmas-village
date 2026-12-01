@@ -38,6 +38,8 @@ export class NameTag {
   private text = '';
   private icon: NameTagIcon | null = null;
   private alwaysOnTop = false;
+  /** 내 눈사람 이름표 (setOthersHidden에도 숨기지 않음) */
+  private mine = false;
   /** 건물 뒤에 가렸는지 (몇 프레임마다 확인) */
   private occluded = false;
   private occlusionTimer = Math.random() * NAME_TAG.occlusionInterval;
@@ -50,6 +52,11 @@ export class NameTag {
     this.el.style.display = 'none';
     getLayer().append(this.el);
     tags.add(this);
+  }
+
+  /** 내 이름표로 표시: 다른 사람 이름표를 숨길 때도 남는다 */
+  markMine(): void {
+    this.mine = true;
   }
 
   /** 건물·게시판 뒤에서도 가리지 않고 항상 보이게 (눈꽃이처럼 뒤에 게시판·트리가 붙어 있는 경우) */
@@ -88,7 +95,7 @@ export class NameTag {
 
   /** @internal updateNameTags에서 부른다 */
   place(ctx: PlaceContext): void {
-    if (!this.text || !isShownInScene(this.anchor)) return this.setShown(false);
+    if (!this.text || (othersHidden && !this.mine) || !isShownInScene(this.anchor)) return this.setShown(false);
     const { camera, width, height } = ctx;
     this.anchor.getWorldPosition(tmpWorld);
     tmpView.copy(tmpWorld).applyMatrix4(camera.matrixWorldInverse);
@@ -129,6 +136,13 @@ interface PlaceContext {
   width: number;
   height: number;
   dt: number;
+}
+
+/** 다른 사람(과 눈꽃이) 이름표를 모두 숨기는 중인지 (대관람차 타는 동안: 하늘에서 내려다보면 이름표가 풍경을 덮는다) */
+let othersHidden = false;
+
+export function setOthersHidden(on: boolean): void {
+  othersHidden = on;
 }
 
 const tmpWorld = new THREE.Vector3();

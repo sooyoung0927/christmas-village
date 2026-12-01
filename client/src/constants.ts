@@ -320,15 +320,48 @@ export const PHOTO_STUDIO = {
     plaster: 0xf3e3c8,
     timber: 0x4e3122,
     roof: 0x6e2f28,
-    interior: 0xf7bccb,
-    floorA: '#fbd6de',
-    floorB: '#f2b2c1',
-    backdrop: 0x1f4a47,
+    /** 실내 벽지: 짙은 초록 두 줄무늬 + 금색 별 (decor.ts wallpaperTexture) */
+    wallpaperA: '#1f4a35',
+    wallpaperB: '#25573f',
+    wallpaperStar: '#e8c46a',
+    floorA: '#f3e6cc',
+    floorB: '#a9323b',
+    backdrop: 0x173f2d,
     kioskBody: 0xfdf6ee,
-    kioskTrim: 0xf06a8a,
+    kioskTrim: 0xc8303c,
+    kioskScreenTop: '#a8dcc0',
+    kioskScreenBottom: '#ffbcbc',
     windowGlow: 0xffc875,
     signLight: 0xff9ad8,
-    roomLight: 0xffd2dc,
+    roomLight: 0xffe2b8,
+  },
+  /** 실내 크리스마스 장식 (world/photoStudio/decor.ts). 좌표는 사진관 로컬 (앞벽 z=0, 뒷벽 z=-depth) */
+  decor: {
+    wallpaperRepeat: [5, 2.4] as [number, number],
+    /** 벽 아래 판자 (붉은 징두리) + 금색 띠 */
+    wainscot: { height: 1.1, depth: 0.05, color: 0x8a2230, rail: 0.07 },
+    /** 배경판 둘레 솔가지 장식 */
+    garland: { spacing: 0.11, tuft: 0.12, sideDown: 2.6, color: 0x2e6b3a, colorB: 0x3d8048 },
+    ornaments: { every: 5, radius: 0.065, colors: [0xd8303a, 0xe8b84a, 0xf3efe4] },
+    bow: { color: 0xd02a36, scale: 0.32 },
+    /** 왼쪽 뒤 구석 선물 더미 */
+    gifts: {
+      x: -3.7,
+      z: -6.6,
+      colliderRadius: 0.75,
+      boxes: [
+        { x: 0, z: 0, w: 0.75, h: 0.6, d: 0.7, color: 0xc8303c, ribbon: 0xe8c46a, rot: 0.2 },
+        { x: 0.05, z: 0.02, w: 0.5, h: 0.42, d: 0.48, color: 0x2e7a4a, ribbon: 0xf3efe4, rot: -0.35, stackOn: 0 },
+        { x: 0.1, z: 0.6, w: 0.42, h: 0.36, d: 0.42, color: 0xf3efe4, ribbon: 0xc8303c, rot: 0.5 },
+        { x: 0.55, z: -0.2, w: 0.36, h: 0.3, d: 0.36, color: 0xe8b84a, ribbon: 0x2e7a4a, rot: -0.1 },
+      ],
+    },
+    /** 오른쪽 뒤 구석 작은 트리 (전나무 모양 재사용) */
+    tree: { x: 3.55, z: -6.45, scale: 0.38, colliderRadius: 0.75, ornaments: 14, star: 0xffd65a },
+    /** 배경판 양옆 커다란 지팡이 사탕 */
+    candyCane: { x: 2.75, z: -6.95, height: 1.55, hook: 0.26, radius: 0.07, stripes: 9 },
+    /** 옆벽 리스 */
+    wreath: { y: 2.55, z: -3.9, radius: 0.42, tube: 0.13 },
   },
 };
 
