@@ -24,6 +24,8 @@ export interface OnboardingOptions {
   isTaken?(nickname: string): boolean;
   onConfirm(draft: OnboardingDraft): void;
   onCancel?(): void;
+  /** 기기 옮기기: create면 '코드로 이어하기', edit면 '다른 기기로 옮기기' 링크 */
+  onTransfer?(): void;
 }
 
 /** 장식 줄 맨 앞의 "없음" (누르면 다 벗기) */
@@ -239,6 +241,13 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void; card: 
   confirm.type = 'button';
   actions.append(confirm);
   card.append(actions);
+  if (opts.onTransfer) {
+    // 처음 온 사람도 볼 수 있게 첫 화면 맨 아래에 (카톡에서 열었다가 Safari로 다시 온 사람 등)
+    const link = el('button', 'ob-transfer', opts.mode === 'create' ? t('tr.redeemLink') : t('tr.issueBtn'));
+    link.type = 'button';
+    link.addEventListener('click', () => opts.onTransfer!());
+    card.append(link);
+  }
 
   let checking = false;
   const confirmLabel = confirm.textContent;

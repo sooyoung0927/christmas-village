@@ -36,6 +36,8 @@ export function openLetterWrite(o: LetterWriteOptions): void {
   card.append(el('h2', 'ob-title', t('letter.writeTitle')));
   const d = dDay(o.openAt);
   card.append(el('p', 'letter-hint', d > 0 ? t('letter.opensOn', { date: formatDate(o.openAt), d }) : t('letter.openToday')));
+  // 편지함은 이 기기·브라우저의 캐릭터에 묶여 있다: 다른 기기로 열려면 옮기기
+  card.append(el('p', 'letter-hint letter-device', t('letter.deviceNote')));
 
   const paper = el('div', 'letter-paper');
   const text = el('textarea', 'letter-text');

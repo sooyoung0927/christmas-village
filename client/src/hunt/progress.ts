@@ -30,6 +30,22 @@ class HuntProgress {
     return this.found.has(id);
   }
 
+  /** 찾은 선물 id (기기 옮기기로 보낼 때) */
+  get ids(): string[] {
+    return [...this.found];
+  }
+
+  /** 다른 기기에서 옮겨 온 선물을 합친다 (모르는 id는 버림). 다시 불러오기 전에 저장만 한다 */
+  merge(ids: readonly string[]): void {
+    const valid = new Set<string>(HUNT.spots.map((s) => s.id));
+    for (const id of ids) if (valid.has(id)) this.found.add(id);
+    try {
+      localStorage.setItem(HUNT.storageKey, JSON.stringify([...this.found]));
+    } catch {
+      /* 저장 불가 환경 */
+    }
+  }
+
   /** 새로 찾았으면 true */
   add(id: string): boolean {
     if (this.found.has(id)) return false;

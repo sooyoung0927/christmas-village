@@ -71,7 +71,7 @@ export function openExploreCard(items: ExploreItem[], onDone: (zone: MapZone | n
     grid.append(b);
   }
   const tips = el('div', 'guide-tips');
-  tips.append(el('p', 'guide-tip', t('guide.tipMap')), el('p', 'guide-tip', t('guide.tipWave')));
+  tips.append(el('p', 'guide-tip', t('guide.tipMap')), el('p', 'guide-tip', t('guide.tipWave')), el('p', 'guide-tip', t('guide.tipTransfer')));
   card.append(grid, tips);
 
   const later = el('button', 'btn btn-primary guide-later', t('guide.exploreLater'));

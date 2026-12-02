@@ -1,4 +1,4 @@
-import { t } from './i18n';
+import { reloadWithLoading, t } from './i18n';
 import './style.css';
 import * as THREE from 'three';
 import { MusicPlayer } from './audio/music';
@@ -6,7 +6,7 @@ import { ThirdPersonCamera } from './camera/thirdPersonCamera';
 import { NameTag, setOthersHidden, updateNameTags } from './character/nameTag';
 import { PlayerController } from './character/playerController';
 import { Snowman } from './character/snowman';
-import { FERRIS_RIDE, ONBOARDING_CAMERA, TOAST, WISH_TREE, WORLD } from './constants';
+import { FERRIS_RIDE, GUIDE, ONBOARDING_CAMERA, TOAST, WISH_TREE, WORLD } from './constants';
 import type { QualityLevel } from './constants';
 import { attachGestures } from './core/gestures';
 import { KeyboardInput } from './core/keyboard';
@@ -33,7 +33,12 @@ import { PhotoFeature } from './photo/photoFeature';
 import { checkNickname, getOwnerKey } from './profile/owner';
 import { PLAZA_CAPACITY } from '../../shared/plaza';
 import { createPlazaAdmin } from './ui/plazaAdmin';
-import { DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
+import { adoptPlayer, DEFAULT_APPEARANCE, getOrCreatePlayerId, loadProfile, saveProfile, type Profile } from './profile/profile';
+import { huntProgress } from './hunt/progress';
+import { issueTransfer, redeemTransfer } from './transfer/api';
+import { openTransferIssue, openTransferRedeem } from './ui/transferUi';
+import { parseAppearance } from '../../shared/appearance';
+import { ApiError } from './core/http';
 import { BurnFeature } from './rest/burnFeature';
 import { RestFeature } from './rest/restFeature';
 import { SnowballFeature } from './snowball/snowballFeature';
@@ -278,12 +283,50 @@ function openCustomizer(mode: 'create' | 'edit'): void {
       if (profile) showOnCharacter(profile);
       closeUi();
     },
+    // 기기 옮기기: 처음 화면은 '코드로 이어하기', 꾸미기는 '다른 기기로 옮기기' (저장된 캐릭터를 보낸다)
+    onTransfer: mode === 'create' ? openRedeem : profile ? () => openIssue(profile!) : undefined,
   });
   customizerCard = ob.card;
   resizeObs.observe(ob.card);
   // 올라오는 애니메이션(ob-up)이 끝난 자리로 맞춘다
   ob.card.addEventListener('animationend', refit, { once: true });
   frontView();
+}
+
+/** 원래 기기: 지금 캐릭터 + 찾은 숨은 선물로 옮기기 코드 받기 */
+function openIssue(p: Profile): void {
+  openTransferIssue({
+    issue: async () => {
+      try {
+        return await issueTransfer({ playerId: p.playerId, nickname: p.nickname, appearance: p.appearance, gifts: huntProgress.ids });
+      } catch (e) {
+        throw new Error(e instanceof ApiError ? e.message : t('tr.issueFail'));
+      }
+    },
+  });
+}
+
+/** 새 기기: 코드를 넣으면 그 캐릭터로 바꿔 저장하고 다시 불러온다 (안내는 이미 본 사람이라 끈다) */
+function openRedeem(): void {
+  openTransferRedeem({
+    redeem: async (code) => {
+      let d;
+      try {
+        d = await redeemTransfer(code);
+      } catch (e) {
+        throw new Error(e instanceof ApiError ? e.message : t('tr.redeemFail'));
+      }
+      adoptPlayer(d.playerId, d.nickname, parseAppearance(d.appearance) ?? DEFAULT_APPEARANCE);
+      huntProgress.merge(d.gifts);
+      try {
+        localStorage.setItem(GUIDE.storageKey, 'done');
+      } catch {
+        /* 저장 불가 */
+      }
+      showToast(t('tr.done', { name: d.nickname }), TOAST.longDuration);
+      setTimeout(() => reloadWithLoading(), 1200);
+    },
+  });
 }
 
 customizeBtn.addEventListener('click', () => openCustomizer('edit'));

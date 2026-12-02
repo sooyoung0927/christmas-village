@@ -63,6 +63,11 @@ export function setLang(next: Lang): void {
   } catch {
     /* 저장 불가: 이번만 */
   }
+  reloadWithLoading(next);
+}
+
+/** 로딩 화면을 바로 다시 띄우고 3D 그리기를 멈춘 뒤(cv:reloading) 다시 불러온다 */
+export function reloadWithLoading(next: Lang = lang): void {
   const el = document.getElementById('loading');
   if (el) {
     el.style.transition = 'none';

@@ -37,6 +37,7 @@
 20. 머리 위 닉네임: 3D 스프라이트가 아니라 HTML(character/nameTag.ts, .name-tags 층)로 화면 해상도 그대로 그림(폰에서 1.5배 렌더+후처리로 뭉개졌음). 3D에는 anchor만, anchor·부모 visible로 숨김. 멀면 작아지되 NAME_TAG.minScale~maxScale, 건물 뒤면 0.2초마다 광선으로 확인해 숨김
 21. 처음 온 사람 안내(guide/guideFeature.ts, ui/guideUi.ts): 온보딩을 처음 마치면 cv.guide='wish' → 아래 안내 문구(가까우면 "소원 걸기 버튼") + 내 발밑에서 트리까지 바닥에 빛나는 꺾쇠 길(guide/guidePath.ts, 트리 쪽으로 흘러감). 소원을 다 걸면 'done' + "마을 둘러보기" 카드(누르면 지도처럼 순간이동). 저장 값이 없는 예전 사람에겐 안 띄움. ✕로 끄면 'done'
 22. 소원 게시판: 트리 앞 오른쪽(눈꽃이와 좌우 대칭) 작은 판자(world/wishBoard.ts, WISH_BOARD). 누르거나 가까이서 버튼 → 목록(ui/wishBoardUi.ts, '모두의 소원'/'내 소원' 탭, 최신순 30개씩 더 보기). 내 소원은 목록이나 트리 메모 보기에서 눌러 고치기 — 내용·메모지 색·공개 여부만(자리·닉네임은 그대로), 서버 PATCH /api/wishes/:id(내 것·숨겨지지 않은 것만, 같은 소원 10초에 한 번, 금칙어 검사, 0009 updated_at → '고침' 표시)
+23. 기기 옮기기: 로그인이 없어 캐릭터(playerId)는 기기+브라우저 localStorage에만 있음. 원래 기기 🎨 꾸미기 맨 아래 '다른 기기로 옮기기' → 서버가 10분짜리 일회용 6자리 코드 발급(헷갈리는 0 O 1 I L 뺌, 같은 사람 10초에 한 번, 예전 코드는 지움) → 새 기기 첫 화면 맨 아래 '코드로 이어하기'에 넣으면 playerId·닉네임·외형·숨은 선물(합침)을 받아 저장하고 다시 불러옴(안내는 done). 원래 기기도 계속 씀(동시 접속이면 4004). D1 transfer_codes·transfer_failures(0010, 쓰면 바로 지움, 매일 정리), server/src/transfer.ts, shared/transfer.ts. 코드 대입 막기: IP 해시당 15분에 10번 틀리면 맞는 코드도 막음. 안내: 첫 화면 링크, 편지 쓰기 카드 한 줄(letter.deviceNote), 둘러보기 카드 팁(guide.tipTransfer). 주인장 비밀번호는 옮기지 않음
 
 ## 개발 단계
 

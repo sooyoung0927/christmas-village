@@ -72,6 +72,12 @@ export function loadProfile(playerId: string): Profile | null {
   return { playerId, nickname: normalizeNickname(p.nickname), appearance };
 }
 
+/** 기기 옮기기: 다른 기기의 캐릭터(playerId)로 바꿔 저장한다. 다시 불러오면 그 캐릭터로 시작 */
+export function adoptPlayer(playerId: string, nickname: string, appearance: SnowmanAppearance): void {
+  localStorage.setItem(PROFILE.playerIdKey, playerId);
+  saveProfile({ playerId, nickname, appearance });
+}
+
 export function saveProfile(p: Profile): void {
   try {
     localStorage.setItem(PROFILE.storageKey, JSON.stringify({ nickname: p.nickname, appearance: p.appearance }));

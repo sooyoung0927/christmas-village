@@ -1,3 +1,4 @@
+import { transferCleanup } from './transfer';
 import {
   API_BOUNDS,
   emptyHist,
@@ -417,6 +418,7 @@ export async function cleanupMetrics(env: Env): Promise<void> {
     env.DB.prepare('DELETE FROM sessions WHERE day < ?1').bind(cutDay),
     env.DB.prepare('DELETE FROM uptime_checks WHERE ts < ?1').bind(cutMs),
     env.DB.prepare('DELETE FROM owner_failures WHERE ts < ?1').bind(Date.now() - OWNER_FAIL_RETENTION_MS),
+    ...transferCleanup(env),
     // 오류는 최근 1000개만
     env.DB.prepare('DELETE FROM error_log WHERE id <= (SELECT id FROM error_log ORDER BY id DESC LIMIT 1 OFFSET 1000)'),
   ]);

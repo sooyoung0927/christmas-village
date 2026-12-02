@@ -8,6 +8,7 @@ import { checkNicknameRoute } from './nickname';
 import { OWNER_KEY_HEADER } from '../../shared/wish';
 import { clientIp, isOwnerKey, ownerGate, ownerKeyFrom } from './owner';
 import { createWish, editWish, listWishes, reportWish, setWishHidden } from './wishes';
+import { issueTransfer, redeemTransfer } from './transfer';
 
 export { Plaza } from './plaza';
 
@@ -74,6 +75,10 @@ async function route(req: Request, env: Env, pathname: string): Promise<Response
   if (report && req.method === 'POST') return await reportWish(req, env, Number(report[1]));
   const wishId = WISH_ID_RE.exec(pathname);
   if (wishId && req.method === 'PATCH') return await editWish(req, env, Number(wishId[1]));
+
+  // 기기 옮기기 코드 (원래 기기에서 받기 / 새 기기에서 넣기)
+  if (pathname === '/api/transfer' && req.method === 'POST') return await issueTransfer(req, env);
+  if (pathname === '/api/transfer/redeem' && req.method === 'POST') return await redeemTransfer(req, env);
 
   if (pathname === '/api/letters') {
     if (req.method === 'GET') return await listLetters(req, env);
