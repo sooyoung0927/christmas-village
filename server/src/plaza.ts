@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { isAppearance, type SnowmanAppearance } from '../../shared/appearance';
+import { parseAppearance, toWire, type SnowmanAppearance } from '../../shared/appearance';
 import {
   CLOSE_BAD_HELLO,
   CLOSE_FLOOD,
@@ -100,7 +100,9 @@ function put(ws: WebSocket, a: Attachment, frequent = false, now = Date.now()): 
 }
 
 function info(a: Attachment): PlayerInfo {
-  return { id: a.id, nickname: a.nickname ?? '', appearance: a.appearance!, state: a.state ?? null };
+  // 업데이트 전에 저장된 접속 정보는 예전 형식({ accessory })일 수 있어서 다시 정리한다
+  const appearance = parseAppearance(a.appearance) ?? { tiers: 2, accessories: [] };
+  return { id: a.id, nickname: a.nickname ?? '', appearance: toWire(appearance), state: a.state ?? null };
 }
 
 /** 닉네임 정리 + 길이 + 금칙어 + 주인장 전용. 문제가 있으면 null */
@@ -340,7 +342,8 @@ export class Plaza extends DurableObject<Env> {
         if (gate === 'locked') this.metrics.event('owner_blocked', 1, now);
         const owner = gate === 'ok';
         const nickname = cleanNickname(msg.nickname, owner);
-        if (!isUuid(msg.playerId) || !nickname || !isAppearance(msg.appearance)) {
+        const appearance = parseAppearance(msg.appearance);
+        if (!isUuid(msg.playerId) || !nickname || !appearance) {
           this.send(ws, { t: 'error', message: '닉네임이나 외형이 올바르지 않아요', key: 'badHello' });
           this.metrics.event('ws_bad_hello', 1, now);
           ws.close(CLOSE_BAD_HELLO, 'bad hello');
@@ -370,7 +373,7 @@ export class Plaza extends DurableObject<Env> {
           return;
         }
         const dev: DeviceKind = msg.dev === 'm' || msg.dev === 'bot' ? msg.dev : 'd';
-        const next: Attachment = { ...a, ready: true, seen: now, owner, playerId: msg.playerId, nickname, appearance: { tiers: msg.appearance.tiers, accessory: msg.appearance.accessory }, state: null, dev, joinedAt: now };
+        const next: Attachment = { ...a, ready: true, seen: now, owner, playerId: msg.playerId, nickname, appearance, state: null, dev, joinedAt: now };
         put(ws, next);
         const others = this.readyList()
           .filter((o) => o.ws !== ws)
@@ -392,14 +395,14 @@ export class Plaza extends DurableObject<Env> {
       case 'look': {
         if (!a.ready) return;
         const nickname = cleanNickname(msg.nickname, !!a.owner);
-        if (!nickname || !isAppearance(msg.appearance)) return;
+        const appearance = parseAppearance(msg.appearance);
+        if (!nickname || !appearance) return;
         if (this.nicknameTaken(nickname, ws)) {
           this.send(ws, { t: 'error', message: `이 광장에 '${nickname}'님이 이미 있어서 닉네임을 바꾸지 못했어요`, key: 'nickTakenChange', vars: { name: nickname } });
           return;
         }
-        const appearance = { tiers: msg.appearance.tiers, accessory: msg.appearance.accessory };
         put(ws, { ...a, nickname, appearance, seen: now });
-        this.broadcast(ws, { t: 'look', id: a.id, nickname, appearance });
+        this.broadcast(ws, { t: 'look', id: a.id, nickname, appearance: toWire(appearance) });
         return;
       }
       case 'wave': {

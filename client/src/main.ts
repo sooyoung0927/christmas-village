@@ -119,6 +119,8 @@ const ui = new UiLock((busy) => {
   mapBtn.classList.toggle('hidden', busy || !profile);
 });
 let customizing = false;
+/** 꾸미기 카드 (열려 있을 때만). 미리보기 눈사람을 이 카드 위 빈자리에 맞춘다 */
+let customizerCard: HTMLElement | null = null;
 
 function showOnCharacter(draft: OnboardingDraft): void {
   snowman.setAppearance(draft.appearance);
@@ -127,16 +129,25 @@ function showOnCharacter(draft: OnboardingDraft): void {
   if (customizing) frontView();
 }
 
-/** 눈사람 정면 미리보기 시점 (키에 맞춰 거리/높이 조절) */
+/** 눈사람 정면 미리보기 시점 (키에 맞춰 거리/높이, 카드에 가리지 않게 카드 위 빈자리에) */
 function frontView(): void {
   const C = ONBOARDING_CAMERA;
   const h = snowman.height;
+  let offset: number = C.screenOffsetY;
+  let scale = 1;
+  const top = customizerCard?.getBoundingClientRect().top;
+  if (top !== undefined && innerHeight > 0) {
+    // 폰은 카드가 화면 대부분을 차지해서, 고정 비율로 올리면 눈사람이 카드 뒤에 숨었다
+    const free = Math.min(Math.max(top / innerHeight, 0.15), 1);
+    offset = 0.5 - free * C.centerInFree;
+    scale = Math.min(Math.max(C.fitFreeRatio / free, 1), C.maxDistanceScale);
+  }
   cam.setView({
     yaw: player.facingAngle,
     pitch: C.pitch,
-    distance: C.distanceBase + h * C.distancePerHeight,
+    distance: (C.distanceBase + h * C.distancePerHeight) * scale,
     focusHeight: h * C.focusRatio,
-    screenOffsetY: C.screenOffsetY,
+    screenOffsetY: offset,
   });
 }
 if (profile) showOnCharacter(profile);
@@ -230,13 +241,20 @@ function openCustomizer(mode: 'create' | 'edit'): void {
   customizing = true;
   frontView();
 
+  // 카드 크기가 바뀌거나(안내 문구·비밀번호 칸) 화면이 돌아가면 다시 맞춘다
+  const refit = () => customizing && frontView();
+  const resizeObs = new ResizeObserver(refit);
+  addEventListener('resize', refit);
   const closeUi = () => {
     customizing = false;
+    customizerCard = null;
+    resizeObs.disconnect();
+    removeEventListener('resize', refit);
     cam.resetView(player.facingAngle + Math.PI);
     ui.unlock();
   };
 
-  openOnboarding({
+  const ob = openOnboarding({
     mode,
     initial: profile ?? { nickname: '', appearance: snowman.getAppearance() },
     onPreview: showOnCharacter,
@@ -261,6 +279,11 @@ function openCustomizer(mode: 'create' | 'edit'): void {
       closeUi();
     },
   });
+  customizerCard = ob.card;
+  resizeObs.observe(ob.card);
+  // 올라오는 애니메이션(ob-up)이 끝난 자리로 맞춘다
+  ob.card.addEventListener('animationend', refit, { once: true });
+  frontView();
 }
 
 customizeBtn.addEventListener('click', () => openCustomizer('edit'));

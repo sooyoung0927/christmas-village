@@ -29,7 +29,7 @@ export interface NpcFeatureDeps {
  */
 export class NpcFeature {
   readonly collider: CircleCollider;
-  private readonly snowman = new Snowman({ ...NPC.appearance });
+  private readonly snowman = new Snowman({ tiers: NPC.appearance.tiers, accessories: [...NPC.appearance.accessories] });
   private readonly nameTag = new NameTag();
   private readonly hearts = new Hearts();
   private readonly button: HTMLButtonElement;

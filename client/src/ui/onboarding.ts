@@ -1,5 +1,6 @@
 import './onboarding.css';
 import { ACCESSORIES, type Accessory } from '../character/accessories';
+import { ACCESSORY_SLOT, parseAppearance, toggleAccessory } from '../../../shared/appearance';
 import { huntProgress, isUnlocked, requiredGifts } from '../hunt/progress';
 import { type Key, lang, LANG_NAMES, LANGS, setLang, t } from '../i18n';
 import { I18N } from '../constants';
@@ -25,7 +26,9 @@ export interface OnboardingOptions {
   onCancel?(): void;
 }
 
-const ACCESSORY_ICONS: Record<Accessory, string> = {
+/** 장식 줄 맨 앞의 "없음" (누르면 다 벗기) */
+type AccessoryChoice = Accessory | 'none';
+const ACCESSORY_ICONS: Record<AccessoryChoice, string> = {
   none: '⛄',
   scarf: '🧣',
   santaHat: '🎅',
@@ -34,7 +37,7 @@ const ACCESSORY_ICONS: Record<Accessory, string> = {
   antlers: '🦌',
   crown: '👑',
 };
-const accessoryLabel = (a: Accessory) => t(`acc.${a}` as Key);
+const accessoryLabel = (a: AccessoryChoice) => t(`acc.${a}` as Key);
 
 /** 꾸미기 중에 언어를 바꿔 다시 불러왔는지 (그러면 꾸미기를 다시 연다) */
 export function hasSavedDraft(): boolean {
@@ -76,11 +79,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return e;
 }
 
-/** 몸통/장식/닉네임을 고르는 하단 카드. 닫히면 DOM에서 제거된다. */
-export function openOnboarding(opts: OnboardingOptions): { close(): void } {
+/** 몸통/장식/닉네임을 고르는 하단 카드. 닫히면 DOM에서 제거된다. card는 미리보기 시점을 카드 위 빈자리에 맞추는 데 쓴다 */
+export function openOnboarding(opts: OnboardingOptions): { close(): void; card: HTMLElement } {
   const saved = takeSavedDraft();
-  const start = saved && BODY_TIERS.includes(saved.appearance?.tiers) && ACCESSORIES.includes(saved.appearance?.accessory) ? saved : opts.initial;
-  const draft: OnboardingDraft = { nickname: String(start.nickname ?? ''), appearance: { ...start.appearance } };
+  const savedApp = saved ? parseAppearance(saved.appearance) : null;
+  const start = saved && savedApp ? { ...saved, appearance: savedApp } : opts.initial;
+  const draft: OnboardingDraft = { nickname: String(start.nickname ?? ''), appearance: { tiers: start.appearance.tiers, accessories: [...start.appearance.accessories] } };
   if (saved) queueMicrotask(() => opts.onPreview(draft));
 
   const root = el('div', 'ob-layer');
@@ -114,14 +118,14 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   }
   card.append(langRow);
 
-  // ── 선택지 그룹 공통
-  const makeGroup = <T>(title: string, values: readonly T[], render: (v: T, btn: HTMLButtonElement) => void, get: () => T, set: (v: T) => void, cols = values.length) => {
+  // ── 선택지 그룹 공통 (isOn: 눌린 것으로 보일지. 장식은 여러 개가 눌릴 수 있다)
+  const makeGroup = <T>(title: string, values: readonly T[], render: (v: T, btn: HTMLButtonElement) => void, isOn: (v: T) => boolean, set: (v: T) => void, cls = '') => {
     const section = el('section', 'ob-section');
     section.append(el('h3', 'ob-label', title));
-    const row = el('div', 'ob-options');
-    row.style.setProperty('--cols', String(cols));
+    const row = el('div', `ob-options ${cls}`.trim());
+    row.style.setProperty('--cols', String(values.length));
     const buttons: HTMLButtonElement[] = [];
-    const refresh = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(values[i] === get())));
+    const refresh = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(isOn(values[i]))));
     values.forEach((v) => {
       const b = el('button', 'ob-option');
       b.type = 'button';
@@ -146,33 +150,42 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
       b.innerHTML = tierIcon(n);
       b.append(el('span', 'ob-option-text', t('ob.tier', { n })));
     },
-    () => draft.appearance.tiers,
+    (n) => draft.appearance.tiers === n,
     (n) => (draft.appearance.tiers = n),
   );
 
-  // 장식: 숨은 선물을 찾아야 열리는 것은 🔒와 필요한 개수를 보여 주고, 누르면 힌트만
+  // 장식: 여러 개를 함께 (자리마다 하나 — 머리 위 산타모자·뿔·왕관은 바꿔 낀다). "없음"은 다 벗기.
+  // 숨은 선물을 찾아야 열리는 것은 🔒와 필요한 개수를 보여 주고, 누르면 힌트만
   const found = huntProgress.count;
   const lockHint = el('p', 'ob-lock-hint');
   lockHint.setAttribute('aria-live', 'polite');
+  const choices: readonly AccessoryChoice[] = ['none', ...ACCESSORIES];
   makeGroup(
     t('ob.accessory', { found, total: huntProgress.total }),
-    ACCESSORIES,
+    choices,
     (a, b) => {
-      const locked = !isUnlocked(a, found);
+      const locked = a !== 'none' && !isUnlocked(a, found);
       b.classList.toggle('locked', locked);
       b.append(el('span', 'ob-option-icon', locked ? '🔒' : ACCESSORY_ICONS[a]), el('span', 'ob-option-text', locked ? t('ob.locked', { n: requiredGifts(a) }) : accessoryLabel(a)));
       if (locked) b.title = t('ob.lockedTitle', { n: requiredGifts(a), item: accessoryLabel(a) });
     },
-    () => draft.appearance.accessory,
+    (a) => (a === 'none' ? draft.appearance.accessories.length === 0 : draft.appearance.accessories.includes(a)),
     (a) => {
+      lockHint.textContent = '';
+      if (a === 'none') {
+        draft.appearance.accessories = [];
+        return;
+      }
       if (!isUnlocked(a, found)) {
         lockHint.textContent = t('ob.lockHint', { n: requiredGifts(a), item: accessoryLabel(a), found });
         return;
       }
-      lockHint.textContent = '';
-      draft.appearance.accessory = a;
+      const before = draft.appearance.accessories;
+      const replaced = !before.includes(a) && before.some((x) => ACCESSORY_SLOT[x] === ACCESSORY_SLOT[a]);
+      draft.appearance.accessories = toggleAccessory(before, a);
+      if (replaced && ACCESSORY_SLOT[a] === 'head') lockHint.textContent = t('ob.headOne');
     },
-    4,
+    'ob-acc',
   );
   card.append(lockHint);
 
@@ -282,5 +295,5 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void } {
   function close() {
     root.remove();
   }
-  return { close };
+  return { close, card };
 }

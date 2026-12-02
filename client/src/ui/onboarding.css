@@ -145,3 +145,31 @@
 /* 버튼 이름은 각 언어 글꼴로 */
 .ob-lang-btn:lang(ko), .ob-lang-btn:lang(en) { font-family: 'Jua', sans-serif; }
 .ob-lang-btn:lang(ja) { font-family: 'M PLUS Rounded 1c', sans-serif; font-weight: 500; }
+
+/* 장식 7칸(없음 + 6)은 4칸씩 두 줄 */
+.ob-options.ob-acc { grid-template-columns: repeat(4, 1fr); }
+
+/*
+ * 폰: 카드가 화면 대부분을 덮어 고른 장식이 바로 안 보였다.
+ * 카드를 납작하게 줄이고(아이콘·글자를 한 줄로), 남은 위쪽 빈자리에 눈사람을 맞춘다(main.ts frontView)
+ */
+@media (max-width: 600px), (max-height: 760px) {
+  .ob-layer { padding: 0 8px max(8px, env(safe-area-inset-bottom)); }
+  .ob-card { padding: 10px 12px 10px; }
+  .ob-title { margin-bottom: 4px; font-size: 17px; }
+  .ob-lang { margin: 0 0 2px; gap: 4px; }
+  .ob-lang-btn { min-height: 26px; padding: 2px 10px; font-size: 12px; }
+  .ob-section { margin-top: 6px; }
+  .ob-label { margin-bottom: 4px; font-size: 12.5px; }
+  .ob-options { gap: 6px; }
+  .ob-option { flex-direction: row; gap: 4px; min-height: 40px; padding: 4px 3px; border-radius: 12px; }
+  .ob-option-icon { font-size: 18px; }
+  .ob-option-text { font-size: 12.5px; line-height: 1.15; }
+  .ob-option.locked .ob-option-text { font-size: 11px; }
+  .ob-tier-svg { width: 22px; height: 24px; }
+  .ob-input { padding: 8px 12px; }
+  .ob-error { min-height: 14px; margin-top: 2px; font-size: 12px; }
+  .ob-lock-hint { margin-top: 4px; font-size: 12px; }
+  .ob-actions { margin-top: 2px; }
+  .ob-actions .btn { padding: 10px 14px; font-size: 16px; }
+}

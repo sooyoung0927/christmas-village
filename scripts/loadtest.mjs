@@ -86,7 +86,7 @@ class Bot {
       this.ws = ws;
       const timeout = setTimeout(() => resolve(false), 10_000);
       ws.onopen = () => {
-        ws.send(JSON.stringify({ t: 'hello', playerId: randomUUID(), nickname: this.nickname, appearance: { tiers: 1 + (this.n % 3), accessory: 'none' }, dev: 'bot' }));
+        ws.send(JSON.stringify({ t: 'hello', playerId: randomUUID(), nickname: this.nickname, appearance: { tiers: 1 + (this.n % 3), accessories: [] }, dev: 'bot' }));
       };
       ws.onmessage = (e) => {
         this.received++;

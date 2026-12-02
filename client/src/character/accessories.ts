@@ -82,18 +82,17 @@ function addTie(parent: THREE.Object3D, L: SnowmanLayout): number {
   return 0;
 }
 
-/** 귀마개: 머리 위를 넘는 머리띠 + 양옆 털공 */
-function addEarmuffs(parent: THREE.Object3D, L: SnowmanLayout): number {
+/** 귀마개: 머리 위를 넘는 머리띠 + 양옆 털공. 모자·왕관을 같이 쓰면 머리띠는 그 속에 숨은 셈이라 털공만 */
+function addEarmuffs(parent: THREE.Object3D, L: SnowmanLayout, band = true): number {
   const E = ACCESSORY.earmuffs;
   const last = L.radii.length - 1;
   const hc = L.centers[last];
   const hr = L.radii[last];
   // 반원 머리띠 (좌우 귀를 잇는 아치)
-  const band = new THREE.TorusGeometry(hr * 1.02, hr * E.band, 8, 24, Math.PI);
-  addMesh(parent, band, stdMat(E.bandColor), [0, hc, 0], { cast: false });
+  if (band) addMesh(parent, new THREE.TorusGeometry(hr * 1.02, hr * E.band, 8, 24, Math.PI), stdMat(E.bandColor), [0, hc, 0], { cast: false });
   const puff = new THREE.SphereGeometry(hr * E.puff, 14, 10);
   for (const s of [-1, 1]) addMesh(parent, puff, stdMat(E.color, { roughness: 1 }), [s * hr * 1.0, hc, 0], { scale: [0.7, 1, 1] });
-  return hr * (0.02 + E.band);
+  return band ? hr * (0.02 + E.band) : 0;
 }
 
 /** 루돌프 뿔: 머리 위 좌우로 갈라진 가지 + 빨간 코 */
@@ -143,8 +142,15 @@ function addCrown(parent: THREE.Object3D, L: SnowmanLayout): number {
   return y + h - (hc + hr);
 }
 
-/** 장식을 parent에 추가하고, 머리 꼭대기 위로 추가된 높이를 반환한다. */
-export function addAccessory(kind: Accessory, parent: THREE.Object3D, layout: SnowmanLayout): number {
+/** 장식들을 parent에 추가하고, 머리 꼭대기 위로 가장 높이 솟은 높이를 반환한다. */
+export function addAccessories(list: readonly Accessory[], parent: THREE.Object3D, layout: SnowmanLayout): number {
+  const covered = list.includes('santaHat') || list.includes('crown');
+  let top = 0;
+  for (const a of list) top = Math.max(top, a === 'earmuffs' ? addEarmuffs(parent, layout, !covered) : addAccessory(a, parent, layout));
+  return top;
+}
+
+function addAccessory(kind: Accessory, parent: THREE.Object3D, layout: SnowmanLayout): number {
   switch (kind) {
     case 'scarf':
       return addScarf(parent, layout);
@@ -158,7 +164,5 @@ export function addAccessory(kind: Accessory, parent: THREE.Object3D, layout: Sn
       return addAntlers(parent, layout);
     case 'crown':
       return addCrown(parent, layout);
-    case 'none':
-      return 0;
   }
 }

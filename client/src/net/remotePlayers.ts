@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import type { SnowmanAppearance } from '../../../shared/appearance';
+import { parseAppearance, type WireAppearance } from '../../../shared/appearance';
 import { nicknameKey, type MerryState, type PlayerInfo, type PlayerState, type RideState, type ServerMessage } from '../../../shared/plaza';
 import { NameTag } from '../character/nameTag';
 import { Snowman } from '../character/snowman';
 import { REMOTE } from '../constants';
+import { DEFAULT_APPEARANCE } from '../profile/profile';
 import { Hearts } from '../photo/hearts';
 
 /** 곤돌라 g 의 서는 자리를 out 에 쓴다 */
@@ -35,7 +36,7 @@ class RemotePlayer {
     private readonly scene: THREE.Scene,
     info: PlayerInfo,
   ) {
-    this.snowman = new Snowman(info.appearance);
+    this.snowman = new Snowman(parseAppearance(info.appearance) ?? DEFAULT_APPEARANCE);
     this.snowman.root.add(this.nameTag.anchor, this.hearts.object);
     this.setLook(info.nickname, info.appearance);
     this.snowman.root.visible = false; // 첫 위치를 받기 전엔 숨김
@@ -43,9 +44,10 @@ class RemotePlayer {
     if (info.state) this.setState(info.state, true);
   }
 
-  setLook(nickname: string, appearance: SnowmanAppearance): void {
+  setLook(nickname: string, appearance: WireAppearance): void {
     this.nickname = nickname;
-    this.snowman.setAppearance(appearance);
+    const app = parseAppearance(appearance);
+    if (app) this.snowman.setAppearance(app);
     this.nameTag.setText(nickname);
     this.nameTag.setHeight(this.snowman.height);
   }

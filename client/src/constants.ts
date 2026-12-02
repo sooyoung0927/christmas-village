@@ -545,7 +545,7 @@ export const PROFILE = {
   playerIdKey: 'cv.playerId',
   /** 주인장 비밀번호 (맞힌 기기에만 저장) */
   ownerKeyKey: 'cv.ownerKey',
-  defaultAppearance: { tiers: 2, accessory: 'none' } as const,
+  defaultAppearance: { tiers: 2, accessories: [] } as const,
 };
 
 export const ONBOARDING_CAMERA = {
@@ -556,8 +556,15 @@ export const ONBOARDING_CAMERA = {
   distancePerHeight: 1.3,
   /** 바라보는 높이 = 키 × focusRatio */
   focusRatio: 0.5,
-  /** 화면 높이 대비 위로 올리는 비율 */
+  /** 화면 높이 대비 위로 올리는 비율 (카드 크기를 아직 모를 때) */
   screenOffsetY: 0.24,
+  /**
+   * 카드 위 빈자리에 눈사람을 맞춘다: 빈자리(화면 높이 대비 비율)의 이 지점에 눈사람 가운데를 두고,
+   * 빈자리가 fitFreeRatio보다 좁으면(폰) 그만큼 멀리서 찍어 다 보이게 (최대 maxDistanceScale배)
+   */
+  centerInFree: 0.5,
+  fitFreeRatio: 0.6,
+  maxDistanceScale: 2.4,
 };
 
 export const NAME_TAG = {
@@ -1331,7 +1338,7 @@ export const NPC = {
   /** 트리 앞 왼쪽 (사다리·광장 입구 길을 피해서), 광장 입구 쪽을 본다 */
   position: { x: -3.6, z: 7.4 },
   facing: 0.2,
-  appearance: { tiers: 3, accessory: 'scarf' } as const,
+  appearance: { tiers: 3, accessories: ['scarf'] } as const,
   scale: 1.15,
   /** 이 거리 안에서 탭하면 말 걸기, 이 거리 안이면 버튼 */
   tapRadius: 14,

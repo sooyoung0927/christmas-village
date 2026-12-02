@@ -14,7 +14,7 @@
 ## 핵심 기능
 
 0. 로딩 화면: index.html에 직접 넣은 눈사람·꼬마전구·눈 내림 화면(제목 "Christmas Village", 문구는 "불러오는 중"/"読み込み中"/"Loading"으로 담백하게), 첫 프레임이 그려지면 main.ts가 걷어 냄
-1. 온보딩: 몸통 1/2/3단, 장식(없음/목도리/산타모자/넥타이), 닉네임. localStorage 저장, 로그인 없음(playerId = UUID)
+1. 온보딩: 몸통 1/2/3단, 장식 여러 개 함께(목도리/산타모자/넥타이 + 숨은 선물 장식, 자리마다 하나 — 산타모자·뿔·왕관은 머리 위라 바꿔 낌, "없음"은 다 벗기. shared/appearance.ts accessories[], 예전 {accessory}도 읽고 보낼 땐 첫 장식을 accessory로 같이), 닉네임. localStorage 저장, 로그인 없음(playerId = UUID). 폰에서는 꾸미기 카드를 납작하게, 미리보기 눈사람은 카드 위 빈자리에 맞춤(main.ts frontView, ONBOARDING_CAMERA)
 2. 조작: WASD/방향키 이동(클릭 이동은 없음), Space 점프, 휠/핀치 줌, 드래그 카메라 회전, 모바일 가상 조이스틱(폰은 조이스틱·버튼 작게, 카메라 기본 거리 12·세로 화면은 화각을 넓혀 더 멀리 보이게 — CAMERA.touchInitialDistance, RENDER.portraitFov). 화질: 폰 1.5배(평균 28fps 아래면 1.25배 → 1배로 한 단계씩, QUALITY.adaptive.fallbackSteps), 2배 미만으로 그릴 땐 후처리에 MSAA 4x
 3. 소원 트리: 트리 근처에서 메모 작성(60자, 닉네임, 메모지 4색). 사다리로 높은 곳에 걸기. 걸 곳 고르는 동안과 사다리로 거는 장면 내내 카메라 가림 당기기를 끔(트리 가지에 걸렸다 풀렸다 하며 확대·축소가 반복됐음). 서버 저장, 최신 N개만 3D 렌더
 4. 눈덩이 게임: 움직이는 판에 눈덩이 던지기 40초(shared/snowball.ts SNOWBALL_DURATION_MS). 서버가 세션 발급·검증, 일간/전체 TOP3 랭킹

@@ -1,5 +1,4 @@
-import { ACCESSORIES, type Accessory } from '../character/accessories';
-import { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../character/snowman';
+import { parseAppearance, type SnowmanAppearance } from '../../../shared/appearance';
 import { charLength, cleanText, hasEmoji, NICKNAME_MAX, RESERVED_NICKNAMES, NICKNAME_MIN } from '../../../shared/wish';
 import { getOwnerKey } from './owner';
 import { t } from '../i18n';
@@ -11,7 +10,7 @@ export interface Profile {
   appearance: SnowmanAppearance;
 }
 
-export const DEFAULT_APPEARANCE: SnowmanAppearance = { ...PROFILE.defaultAppearance };
+export const DEFAULT_APPEARANCE: SnowmanAppearance = { tiers: PROFILE.defaultAppearance.tiers, accessories: [...PROFILE.defaultAppearance.accessories] };
 
 function uuid(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -62,19 +61,15 @@ export function validateNickname(raw: string, isOwner = !!getOwnerKey()): string
   return null;
 }
 
-function isAppearance(v: unknown): v is SnowmanAppearance {
-  if (!v || typeof v !== 'object') return false;
-  const a = v as Record<string, unknown>;
-  return BODY_TIERS.includes(a.tiers as BodyTiers) && ACCESSORIES.includes(a.accessory as Accessory);
-}
-
 /** 저장된 프로필. 없거나 깨졌으면 null → 온보딩 필요 */
 export function loadProfile(playerId: string): Profile | null {
   const v = readJson(PROFILE.storageKey);
   if (!v || typeof v !== 'object') return null;
   const p = v as Record<string, unknown>;
-  if (typeof p.nickname !== 'string' || validateNickname(p.nickname) || !isAppearance(p.appearance)) return null;
-  return { playerId, nickname: normalizeNickname(p.nickname), appearance: { tiers: p.appearance.tiers, accessory: p.appearance.accessory } };
+  // 예전에 저장한 장식 하나({ accessory })도 여러 장식 형식으로 바꿔 읽는다
+  const appearance = parseAppearance(p.appearance);
+  if (typeof p.nickname !== 'string' || validateNickname(p.nickname) || !appearance) return null;
+  return { playerId, nickname: normalizeNickname(p.nickname), appearance };
 }
 
 export function saveProfile(p: Profile): void {

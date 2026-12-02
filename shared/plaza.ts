@@ -1,6 +1,6 @@
 // 멀티플레이 광장(방) 프로토콜. WebSocket으로 JSON 메시지를 주고받는다.
 import type { DeviceKind, MetricsReport } from './metrics';
-import type { SnowmanAppearance } from './appearance';
+import type { WireAppearance } from './appearance';
 
 /** 한 광장 최대 인원 */
 export const PLAZA_CAPACITY = 30;
@@ -112,20 +112,20 @@ export interface PlayerInfo {
   /** 이번 접속의 id (playerId가 아니라 서버가 정한 짧은 id) */
   id: string;
   nickname: string;
-  appearance: SnowmanAppearance;
+  appearance: WireAppearance;
   state: PlayerState | null;
 }
 
 /** 클라이언트 → 서버 */
 export type ClientMessage =
   /** dev: 기기 종류(운영 지표용) — 'm' 폰, 'd' 컴퓨터, 'bot' 부하 테스트 봇 */
-  | { t: 'hello'; playerId: string; nickname: string; appearance: SnowmanAppearance; ownerKey?: string; dev?: DeviceKind }
+  | { t: 'hello'; playerId: string; nickname: string; appearance: WireAppearance; ownerKey?: string; dev?: DeviceKind }
   /** 왕복 지연 재기: 서버가 c를 그대로 pong으로 돌려준다 */
   | { t: 'ping'; c: number }
   /** 최근 구간 측정값 (운영 지표) */
   | { t: 'metrics'; r: MetricsReport }
   | { t: 'state'; s: PlayerState }
-  | { t: 'look'; nickname: string; appearance: SnowmanAppearance }
+  | { t: 'look'; nickname: string; appearance: WireAppearance }
   | ({ t: 'studio' } & StudioAction)
   | { t: 'wave'; to: string };
 
@@ -136,7 +136,7 @@ export type ServerMessage =
   | { t: 'leave'; id: string }
   /** 묶음 상태 (STATE_BATCH_MS마다, 그 사이 바뀐 사람만. 내 것도 들어 있으니 받는 쪽에서 건너뛴다) */
   | { t: 'states'; list: { id: string; s: PlayerState }[] }
-  | { t: 'look'; id: string; nickname: string; appearance: SnowmanAppearance }
+  | { t: 'look'; id: string; nickname: string; appearance: WireAppearance }
   /** key: 클라이언트 번역용 문구 id (srv.<key>), vars: 문구에 넣을 값. message는 한국어 (예전 클라이언트용) */
   | { t: 'error'; message: string; key?: string; vars?: Record<string, string | number> }
   /** 사진관 상태가 바뀌었을 때 (모두에게) */

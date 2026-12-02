@@ -1,15 +1,10 @@
 import * as THREE from 'three';
 import { COLORS, SNOWMAN, SNOWMAN_POSE, SNOWMAN_WARM } from '../constants';
 import { addMesh, stdMat } from '../utils/materials';
-import { addAccessory, onSphere, type Accessory, type SnowmanLayout } from './accessories';
+import { addAccessories, onSphere, type SnowmanLayout } from './accessories';
+import { sameAppearance, type SnowmanAppearance } from '../../../shared/appearance';
 
-export type BodyTiers = 1 | 2 | 3;
-export const BODY_TIERS: readonly BodyTiers[] = [1, 2, 3];
-
-export interface SnowmanAppearance {
-  tiers: BodyTiers;
-  accessory: Accessory;
-}
+export { BODY_TIERS, type BodyTiers, type SnowmanAppearance } from '../../../shared/appearance';
 
 /** 포토존 포즈 + 자판기 음료 마시기(drink) / 마신 뒤 볼 발그레·미소(warm) */
 export type SnowmanPose = 'wave' | 'cheer' | 'heart' | 'jump' | 'drink' | 'warm';
@@ -47,13 +42,14 @@ export class Snowman {
   }
 
   getAppearance(): SnowmanAppearance {
-    return { ...this.appearance! };
+    const a = this.appearance!;
+    return { tiers: a.tiers, accessories: [...a.accessories] };
   }
 
   setAppearance(app: SnowmanAppearance): void {
     const cur = this.appearance;
-    if (cur && cur.tiers === app.tiers && cur.accessory === app.accessory) return;
-    this.appearance = { ...app };
+    if (cur && sameAppearance(cur, app)) return;
+    this.appearance = { tiers: app.tiers, accessories: [...app.accessories] };
     this.clear();
     this.build(app);
   }
@@ -163,7 +159,7 @@ export class Snowman {
     // 단추 (머리가 아닌 구에만, 넥타이와 겹치지 않게 넥타이일 땐 맨 아래 구만)
     const btnGeo = new THREE.SphereGeometry(0.045, 8, 6);
     for (let i = 0; i < last; i++) {
-      if (app.accessory === 'tie' && i === last - 1) continue;
+      if (app.accessories.includes('tie') && i === last - 1) continue;
       const count = i === 0 ? 2 : 1;
       for (let k = 0; k < count; k++) {
         addMesh(this.body, btnGeo, coal, onSphere(centers[i], radii[i] * 0.99, 0, 0.35 - k * 0.35), { cast: false });
@@ -171,7 +167,7 @@ export class Snowman {
     }
 
     const layout: SnowmanLayout = { centers, radii };
-    const extra = addAccessory(app.accessory, this.body, layout);
+    const extra = addAccessories(app.accessories, this.body, layout);
     this.height = hc + hr + extra;
   }
 
