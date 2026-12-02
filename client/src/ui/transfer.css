@@ -69,7 +69,8 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.tr-input::placeholder { letter-spacing: 0.12em; }
+/* 안내 문구라 코드처럼 보이지 않게 작게, 자간 없이 */
+.tr-input::placeholder { font-size: 16px; letter-spacing: normal; text-transform: none; }
 
 /* 꾸미기 카드 맨 아래의 작은 링크 버튼 (코드로 이어하기 / 다른 기기로 옮기기) */
 .ob-transfer {
@@ -85,6 +86,29 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+/* 첫 화면: 링크 위 '기기·브라우저마다 따로 저장' 한 줄 */
+.ob-transfer-hint {
+  margin: 10px 0 0;
+  font-size: 13px;
+  text-align: center;
+  opacity: 0.75;
+}
+.ob-transfer-hint + .ob-transfer { margin-top: 2px; }
 @media (max-width: 600px), (max-height: 760px) {
   .ob-transfer { margin-top: 6px; font-size: 13px; }
+  .ob-transfer-hint { margin-top: 6px; font-size: 12px; }
+}
+
+/* 코드로 이어하기: 기기·브라우저마다 따로 저장된다는 안내 */
+.tr-where {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--field-bg);
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: left;
+  white-space: pre-line;
+  word-break: keep-all;
 }

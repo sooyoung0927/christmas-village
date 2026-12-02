@@ -243,6 +243,8 @@ export function openOnboarding(opts: OnboardingOptions): { close(): void; card: 
   card.append(actions);
   if (opts.onTransfer) {
     // 처음 온 사람도 볼 수 있게 첫 화면 맨 아래에 (카톡에서 열었다가 Safari로 다시 온 사람 등)
+    // 첫 화면엔 '기기·브라우저마다 따로 저장'을 한 줄 먼저 (카톡에서 열었던 사람이 Safari로 오면 처음부터라서)
+    if (opts.mode === 'create') card.append(el('p', 'ob-transfer-hint', t('tr.savedHint')));
     const link = el('button', 'ob-transfer', opts.mode === 'create' ? t('tr.redeemLink') : t('tr.issueBtn'));
     link.type = 'button';
     link.addEventListener('click', () => opts.onTransfer!());

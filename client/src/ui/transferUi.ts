@@ -115,9 +115,11 @@ export function openTransferIssue(o: { issue(): Promise<IssueTransferResponse> }
 export function openTransferRedeem(o: { redeem(code: string): Promise<void> }): void {
   const { card, close } = overlay(t('tr.redeemTitle'));
   card.append(el('p', 'tr-text', t('tr.redeemHow')));
+  // 원래 캐릭터가 어디 있는지 모르는 사람이 많다: 기기·브라우저마다 따로라 카톡 인앱 등에 그대로 있다
+  card.append(el('p', 'tr-where', t('tr.whereSaved')));
   const input = el('input', 'ob-input tr-input');
   input.type = 'text';
-  input.placeholder = 'K7P-2QX';
+  input.placeholder = t('tr.codePlaceholder');
   input.maxLength = TRANSFER_CODE_LENGTH + 3;
   input.autocomplete = 'off';
   input.autocapitalize = 'characters';
