@@ -206,3 +206,13 @@
 .wp-status.error { color: var(--danger); }
 .ob-actions .btn.wp-turn { flex: 0 0 52px; padding-left: 0; padding-right: 0; }
 .btn:disabled { opacity: 0.5; cursor: default; }
+
+/* 내 소원 보기: 닫기 + 고치기 나란히 */
+.wish-view-actions { display: flex; gap: 8px; }
+.wish-view-actions .btn { flex: 1; }
+.wish-view-edit,
+.wish-view-edit:hover {
+  background: var(--primary-grad);
+  border-color: transparent;
+  color: var(--primary-text);
+}

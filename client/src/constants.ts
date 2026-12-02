@@ -610,6 +610,27 @@ export const WISH_TREE = {
   refreshInterval: 90,
 };
 
+/** 트리 앞 오른쪽 작은 소원 게시판 (눈꽃이와 좌우 대칭). 누르면 소원 목록, 내 소원은 고치기 */
+export const WISH_BOARD = {
+  position: { x: 4.2, z: 7.6 },
+  /** 로컬 +Z가 앞. 광장 입구 쪽을 보되 트리 앞 가운데로 살짝 (눈꽃이 facing 0.2와 대칭) */
+  facing: -0.2,
+  /** 판자 크기·높이, 다리 높이 */
+  width: 1.5,
+  height: 0.95,
+  y: 1.2,
+  postHeight: 1.75,
+  wood: 0x7a4a2a,
+  plank: '#a8743f',
+  plankDark: '#7a4a2a',
+  /** 판자에 그려 둔 작은 메모 (장식) */
+  notes: 6,
+  colliderRadius: 0.3,
+  /** 이 거리 안이면 버튼, tapRadius 안에서 판자를 누르면 목록 */
+  interactRadius: 2.8,
+  tapRadius: 14,
+};
+
 /** 소원 위치 고르기 (트리 표면에 직접 거는 메모) */
 export const WISH_PLACE = {
   /**

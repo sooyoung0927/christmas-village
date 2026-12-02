@@ -61,6 +61,7 @@ export function percentile(hist: Hist, bounds: number[], p: number): number | nu
 /** 클라이언트에서만 일어나는 기능 사용 (서버 API를 거치지 않는 것). 이 목록에 있는 이름만 받는다 */
 export const CLIENT_EVENTS = [
   'photo', // 사진관에서 사진 찍기
+  'wishBoard', // 소원 게시판 열기
   'ferris', // 대관람차 탑승
   'carousel', // 회전목마 탑승
   'piano', // 바닥 피아노 음

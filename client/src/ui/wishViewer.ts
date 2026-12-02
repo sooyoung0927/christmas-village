@@ -14,6 +14,8 @@ export interface WishViewOptions {
   onReport?: () => Promise<boolean>;
   /** 이 기기에서 이미 신고한 소원 */
   reported?: boolean;
+  /** 있으면 '고치기' 버튼 (내 소원). 누르면 보기 창은 닫힌다 */
+  onEdit?: () => void;
 }
 
 /** 신고하기 → 한 번 더 확인 → 신고. 종이 아래쪽에 작게 */
@@ -71,7 +73,20 @@ export function showWish(wish: Wish, opts: WishViewOptions = {}): void {
 
   memo.append(text, by);
   if (wish.isPrivate) memo.append(Object.assign(document.createElement('p'), { className: 'wish-view-private', textContent: t('wish.privateNote') }));
-  memo.append(close);
+  if (opts.onEdit) {
+    const row = document.createElement('div');
+    row.className = 'wish-view-actions';
+    const edit = document.createElement('button');
+    edit.className = 'btn wish-view-close wish-view-edit';
+    edit.type = 'button';
+    edit.textContent = t('wish.edit');
+    edit.addEventListener('click', () => {
+      dismiss();
+      opts.onEdit!();
+    });
+    row.append(close, edit);
+    memo.append(row);
+  } else memo.append(close);
   if (opts.onReport) memo.append(reportRow(opts, () => dismiss()));
   layer.append(memo);
   document.body.append(layer);

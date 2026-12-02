@@ -36,6 +36,7 @@
 19. 언어: 한국어/日本語/English. 온보딩·꾸미기 카드 제목 아래에서 고름(cv.lang, 바꾸면 다시 불러오고 꾸미던 내용은 sessionStorage로 이어 감). 고른 적 없으면 브라우저 언어, 한·일·영이 아니면 영어. 바꾸면 로딩 화면을 바로 다시 띄우고 3D 그리기를 멈춘 뒤(cv:reloading) 다시 불러옴. 문구는 client/src/i18n/(ko.ts가 기준, ja·en은 빠지면 타입 오류), 서버 오류는 한국어 message + 겹치는 코드에만 msg·vars → 클라이언트 srv.* 번역. 일본어 글꼴 M PLUS Rounded 1c(캔버스는 CANVAS_FONT·fitFont). 사진관 네온 간판은 i18n sign.studioNeon(인생한컷 / プリクラ — 일본인 확인 / Photo Booth), 주인장 전용 화면(광장 관리·/admin)은 한국어만
 20. 머리 위 닉네임: 3D 스프라이트가 아니라 HTML(character/nameTag.ts, .name-tags 층)로 화면 해상도 그대로 그림(폰에서 1.5배 렌더+후처리로 뭉개졌음). 3D에는 anchor만, anchor·부모 visible로 숨김. 멀면 작아지되 NAME_TAG.minScale~maxScale, 건물 뒤면 0.2초마다 광선으로 확인해 숨김
 21. 처음 온 사람 안내(guide/guideFeature.ts, ui/guideUi.ts): 온보딩을 처음 마치면 cv.guide='wish' → 아래 안내 문구(가까우면 "소원 걸기 버튼") + 내 발밑에서 트리까지 바닥에 빛나는 꺾쇠 길(guide/guidePath.ts, 트리 쪽으로 흘러감). 소원을 다 걸면 'done' + "마을 둘러보기" 카드(누르면 지도처럼 순간이동). 저장 값이 없는 예전 사람에겐 안 띄움. ✕로 끄면 'done'
+22. 소원 게시판: 트리 앞 오른쪽(눈꽃이와 좌우 대칭) 작은 판자(world/wishBoard.ts, WISH_BOARD). 누르거나 가까이서 버튼 → 목록(ui/wishBoardUi.ts, '모두의 소원'/'내 소원' 탭, 최신순 30개씩 더 보기). 내 소원은 목록이나 트리 메모 보기에서 눌러 고치기 — 내용·메모지 색·공개 여부만(자리·닉네임은 그대로), 서버 PATCH /api/wishes/:id(내 것·숨겨지지 않은 것만, 같은 소원 10초에 한 번, 금칙어 검사, 0009 updated_at → '고침' 표시)
 
 ## 개발 단계
 

@@ -14,9 +14,11 @@ export interface WishCardOptions {
   nickname: string;
   /** "뒤로"로 돌아왔을 때 이어 쓰기 */
   initial?: WishDraft;
-  /** 내용 검사를 통과하면 카드를 닫고 걸 곳 고르기로 */
+  /** 내용 검사를 통과하면 카드를 닫고 걸 곳 고르기로 (edit면 저장이 끝난 뒤) */
   onNext(draft: WishDraft): void;
   onCancel(): void;
+  /** 내 소원 고치기: 제목·버튼이 바뀌고, 확인하면 save가 끝날 때까지 기다린다(실패하면 오류를 보여 주고 카드 유지) */
+  edit?: { save(draft: WishDraft): Promise<void> };
 }
 
 const VISIBILITY = ['public', 'private'] as const;
@@ -37,7 +39,7 @@ export function openWishCard(opts: WishCardOptions): void {
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-label', t('wish.writeAria'));
   layer.append(card);
-  card.append(el('h2', 'ob-title', t('wish.writeTitle')));
+  card.append(el('h2', 'ob-title', opts.edit ? t('wish.editTitle') : t('wish.writeTitle')));
 
   // ── 내용
   const memoWrap = el('div', 'wish-memo');
@@ -119,7 +121,7 @@ export function openWishCard(opts: WishCardOptions): void {
   const actions = el('div', 'ob-actions');
   const cancel = el('button', 'btn btn-secondary', t('common.cancel'));
   cancel.type = 'button';
-  const confirm = el('button', 'btn btn-primary', t('wish.pickSpot'));
+  const confirm = el('button', 'btn btn-primary', opts.edit ? t('wish.editSave') : t('wish.pickSpot'));
   confirm.type = 'button';
   actions.append(cancel, confirm);
   card.append(actions);
@@ -130,7 +132,9 @@ export function openWishCard(opts: WishCardOptions): void {
     opts.onCancel();
   });
 
-  confirm.addEventListener('click', () => {
+  let saving = false;
+  confirm.addEventListener('click', async () => {
+    if (saving) return;
     const content = cleanText(textarea.value);
     const n = charLength(content);
     if (n === 0) {
@@ -141,6 +145,19 @@ export function openWishCard(opts: WishCardOptions): void {
     if (n > WISH_MAX) {
       error.textContent = t('wish.tooLong', { max: WISH_MAX });
       return;
+    }
+    if (opts.edit) {
+      saving = true;
+      confirm.disabled = cancel.disabled = true;
+      try {
+        await opts.edit.save({ ...draft, content });
+      } catch (e) {
+        error.textContent = e instanceof Error ? e.message : String(e);
+        return;
+      } finally {
+        saving = false;
+        confirm.disabled = cancel.disabled = false;
+      }
     }
     close();
     opts.onNext({ ...draft, content });

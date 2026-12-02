@@ -254,6 +254,7 @@ export async function getMetrics(req: Request, env: Env): Promise<Response> {
   for (const e of eventRows) ev[e.name] = e.n;
   const features = {
     wish: st('POST /api/wishes', 201),
+    wishEdit: st('PATCH /api/wishes/:id', 200),
     snowball: st('POST /api/snowball/sessions', 201),
     snowballFinished: st('POST /api/snowball/sessions/:id/finish', 200),
     letter: st('POST /api/letters', 201),
@@ -261,7 +262,7 @@ export async function getMetrics(req: Request, env: Env): Promise<Response> {
     ...Object.fromEntries(Object.entries(ev).filter(([k]) => !k.startsWith('ws_') && !['owner_blocked', 'owner_wrong', 'auto_hide', 'server_error', 'client_error', 'reconnect', 'webgl_fail'].includes(k))),
   };
   const security = {
-    profanityBlocked: st('POST /api/wishes', 422) + st('POST /api/nickname/check', 422) + st('POST /api/letters', 422),
+    profanityBlocked: st('POST /api/wishes', 422) + st('PATCH /api/wishes/:id', 422) + st('POST /api/nickname/check', 422) + st('POST /api/letters', 422),
     rateLimited: [...routes.values()].reduce((s, a) => s + (a.statuses['429'] ?? 0), 0),
     reports: st('POST /api/wishes/:id/report', 200),
     autoHidden: ev.auto_hide ?? 0,

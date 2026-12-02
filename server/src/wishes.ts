@@ -6,12 +6,14 @@ import {
   REPORT_RATE_MAX,
   REPORT_WINDOW_MS,
   WISH_COLORS,
+  WISH_EDIT_INTERVAL_MS,
   WISH_MAX,
   WISH_MIN,
   WISH_RATE_LIMIT_MS,
   WISH_RENDER_LIMIT,
   WISH_Y_MAX,
   WISH_Y_MIN,
+  type EditWishRequest,
   type NewWishRequest,
   type ReportWishResponse,
   type Wish,
@@ -40,15 +42,31 @@ interface WishRow {
   /** 조회한 사람이 쓴 소원이면 1 */
   mine: number;
   created_at: number;
+  updated_at: number | null;
 }
 
+const WISH_COLUMNS = 'id, nickname, content, color, height, angle, y, is_private, created_at, updated_at';
+
 function toWish(r: WishRow): Wish {
-  return { id: r.id, nickname: r.nickname, content: r.content, color: r.color, height: r.height, angle: r.angle, y: r.y, isPrivate: r.is_private === 1, mine: r.mine === 1, createdAt: r.created_at };
+  return {
+    id: r.id,
+    nickname: r.nickname,
+    content: r.content,
+    color: r.color,
+    height: r.height,
+    angle: r.angle,
+    y: r.y,
+    isPrivate: r.is_private === 1,
+    mine: r.mine === 1,
+    createdAt: r.created_at,
+    edited: r.updated_at !== null,
+  };
 }
 
 /**
- * GET /api/wishes?limit=N&playerId=... — 숨기지 않은 최신 소원.
+ * GET /api/wishes?limit=N&playerId=...&before=ID&mine=1 — 숨기지 않은 최신 소원.
  * 비공개 소원은 쓴 사람(playerId가 같을 때)에게만 내려준다.
+ * 소원 게시판: before(이 id보다 오래된 것, 더 보기), mine=1(내 소원만)
  */
 export async function listWishes(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
@@ -56,12 +74,17 @@ export async function listWishes(req: Request, env: Env): Promise<Response> {
   const viewer = isUuid(pid) ? pid.toLowerCase() : '';
   const requested = Number(url.searchParams.get('limit') ?? WISH_RENDER_LIMIT);
   const limit = Number.isFinite(requested) ? Math.min(Math.max(Math.floor(requested), 1), WISH_RENDER_LIMIT) : WISH_RENDER_LIMIT;
+  const beforeRaw = Number(url.searchParams.get('before') ?? 0);
+  const before = Number.isSafeInteger(beforeRaw) && beforeRaw > 0 ? beforeRaw : 0;
+  const mineOnly = url.searchParams.get('mine') === '1' ? 1 : 0;
+  if (mineOnly && !viewer) return json({ wishes: [] });
   const { results } = await env.DB.prepare(
-    `SELECT id, nickname, content, color, height, angle, y, is_private, (player_id = ?2) AS mine, created_at FROM wishes
+    `SELECT ${WISH_COLUMNS}, (player_id = ?2) AS mine FROM wishes
      WHERE hidden = 0 AND (is_private = 0 OR player_id = ?2)
+       AND (?3 = 0 OR id < ?3) AND (?4 = 0 OR player_id = ?2)
      ORDER BY id DESC LIMIT ?1`,
   )
-    .bind(limit, viewer)
+    .bind(limit, viewer, before, mineOnly)
     .all<WishRow>();
   return json({ wishes: results.map(toWish) });
 }
@@ -109,7 +132,7 @@ export async function createWish(req: Request, env: Env): Promise<Response> {
     `INSERT INTO wishes (player_id, nickname, content, color, height, angle, y, is_private, created_at)
      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?9, ?10, ?7
      WHERE NOT EXISTS (SELECT 1 FROM wishes WHERE player_id = ?1 AND created_at > ?8)
-     RETURNING id, nickname, content, color, height, angle, y, is_private, 1 AS mine, created_at`,
+     RETURNING ${WISH_COLUMNS}, 1 AS mine`,
   )
     .bind(w.playerId, w.nickname, w.content, w.color, heightBand(w.y), w.angle, now, now - WISH_RATE_LIMIT_MS, w.y, w.isPrivate ? 1 : 0)
     .first<WishRow>();
@@ -120,6 +143,46 @@ export async function createWish(req: Request, env: Env): Promise<Response> {
     return errorJson(429, 'RATE_LIMITED', `소원은 1분에 하나만 걸 수 있어요. ${retryAfter}초 뒤에 다시 시도해 주세요`, { retryAfter, msg: 'wishRate', vars: { sec: retryAfter } }, { 'retry-after': String(retryAfter) });
   }
   return json({ wish: toWish(inserted) }, 201);
+}
+
+/** 고치기 내용 검사: 내용·색·공개 여부만 (자리와 닉네임은 그대로) */
+function validateEdit(body: unknown): { ok: true; value: EditWishRequest } | { ok: false; response: Response } {
+  const bad = (message: string) => ({ ok: false as const, response: errorJson(400, 'INVALID_REQUEST', message) });
+  if (!body || typeof body !== 'object') return bad('요청 형식이 올바르지 않아요');
+  const b = body as Record<string, unknown>;
+  if (!isUuid(b.playerId)) return bad('플레이어 정보가 올바르지 않아요');
+  if (typeof b.color !== 'string' || !WISH_COLORS.includes(b.color as WishColor)) return bad('메모지 색이 올바르지 않아요');
+  if (typeof b.isPrivate !== 'boolean') return bad('공개 여부가 올바르지 않아요');
+  const content = typeof b.content === 'string' ? cleanText(b.content) : '';
+  const len = charLength(content);
+  if (len < WISH_MIN || len > WISH_MAX) return { ok: false, response: errorJson(400, 'INVALID_CONTENT', `소원은 ${WISH_MIN}~${WISH_MAX}자로 써 주세요`, { msg: 'wishLength', vars: { min: WISH_MIN, max: WISH_MAX } }) };
+  if (hasProfanity(content)) return { ok: false, response: errorJson(422, 'PROFANITY_CONTENT', '고운 말로 소원을 적어 주세요') };
+  return { ok: true, value: { playerId: b.playerId.toLowerCase(), content, color: b.color as WishColor, isPrivate: b.isPrivate } };
+}
+
+/**
+ * PATCH /api/wishes/:id  {playerId, content, color, isPrivate}
+ * 내가 쓴, 숨겨지지 않은 소원만 (신고로 숨겨진 소원은 고쳐서 되살릴 수 없다).
+ * 같은 소원은 WISH_EDIT_INTERVAL_MS에 한 번 (검사와 저장이 한 쿼리)
+ */
+export async function editWish(req: Request, env: Env, id: number): Promise<Response> {
+  const v = validateEdit(await readJson(req, MAX_BODY_BYTES));
+  if (!v.ok) return v.response;
+  const w = v.value;
+  const now = Date.now();
+  const updated = await env.DB.prepare(
+    `UPDATE wishes SET content = ?3, color = ?4, is_private = ?5, updated_at = ?6
+     WHERE id = ?1 AND player_id = ?2 AND hidden = 0 AND (updated_at IS NULL OR updated_at <= ?7)
+     RETURNING ${WISH_COLUMNS}, 1 AS mine`,
+  )
+    .bind(id, w.playerId, w.content, w.color, w.isPrivate ? 1 : 0, now, now - WISH_EDIT_INTERVAL_MS)
+    .first<WishRow>();
+  // 고친 횟수는 API 경로별 기록(PATCH /api/wishes/:id)으로 대시보드에 잡힌다
+  if (updated) return json({ wish: toWish(updated) });
+  const row = await env.DB.prepare('SELECT updated_at FROM wishes WHERE id = ?1 AND player_id = ?2 AND hidden = 0').bind(id, w.playerId).first<{ updated_at: number | null }>();
+  if (!row) return errorJson(404, 'NOT_FOUND', '해당 소원이 없어요', { msg: 'wishNotFound' });
+  const retryAfter = Math.max(1, Math.ceil(((row.updated_at ?? now) + WISH_EDIT_INTERVAL_MS - now) / 1000));
+  return errorJson(429, 'RATE_LIMITED', `방금 고쳤어요. ${retryAfter}초 뒤에 다시 고칠 수 있어요`, { retryAfter, msg: 'wishEditRate', vars: { sec: retryAfter } }, { 'retry-after': String(retryAfter) });
 }
 
 /**

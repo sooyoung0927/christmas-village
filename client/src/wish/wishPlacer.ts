@@ -35,7 +35,7 @@ export class WishPlacer {
     startAngle: number,
     private readonly onChange: (blocked: boolean) => void,
   ) {
-    this.texture = createMemoTexture({ id: 0, angle: 0, height: 'mid', y: null, mine: true, createdAt: Date.now(), ...preview });
+    this.texture = createMemoTexture({ id: 0, angle: 0, height: 'mid', y: null, mine: true, createdAt: Date.now(), edited: false, ...preview });
     const mat = new THREE.MeshStandardMaterial({
       map: this.texture,
       emissiveMap: this.texture,

@@ -59,11 +59,23 @@ export class WishMemos {
   private readonly pinGeo = new THREE.SphereGeometry(0.045, 8, 6);
   private readonly pinMat = new THREE.MeshStandardMaterial({ color: MEMO.pinColor, roughness: 0.4 });
 
-  /** 서버 목록으로 교체: 새 것은 추가, 목록에 없는 것은 제거 */
+  /** 서버 목록으로 교체: 새 것은 추가, 목록에 없는 것은 제거, 고쳐진 것은 다시 그린다 */
   setWishes(wishes: Wish[]): void {
     const keep = new Set(wishes.map((w) => w.id));
     for (const [id, e] of this.entries) if (!keep.has(id)) this.remove(id, e);
-    for (const w of wishes) if (!this.entries.has(w.id)) this.add(w, false);
+    for (const w of wishes) {
+      const e = this.entries.get(w.id);
+      if (!e) this.add(w, false);
+      else if (e.wish.content !== w.content || e.wish.color !== w.color || e.wish.isPrivate !== w.isPrivate) this.replace(w);
+      else e.wish = w;
+    }
+  }
+
+  /** 고친 소원: 같은 자리에 새 메모로 (등장 애니메이션 없이) */
+  replace(wish: Wish): void {
+    const e = this.entries.get(wish.id);
+    if (e) this.remove(wish.id, e);
+    this.add(wish, false);
   }
 
   /** 하나 추가. animate면 톡 튀어나오며 등장 */

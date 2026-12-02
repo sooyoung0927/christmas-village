@@ -22,6 +22,10 @@ export const REPORT_WINDOW_MS = 10 * 60_000;
 
 /** 3D로 그리는 최신 소원 개수 (서버 조회 최대치이기도 함) */
 export const WISH_RENDER_LIMIT = 80;
+/** 소원 게시판 목록 한 번에 불러오는 개수 (더 보기) */
+export const WISH_PAGE_SIZE = 30;
+/** 같은 소원을 다시 고치기까지 기다리는 시간 */
+export const WISH_EDIT_INTERVAL_MS = 10_000;
 
 export const WISH_COLORS = ['yellow', 'pink', 'sky', 'mint'] as const;
 export type WishColor = (typeof WISH_COLORS)[number];
@@ -55,6 +59,16 @@ export interface Wish {
   /** 내가 쓴 소원 (playerId를 보내 조회했을 때만 true가 될 수 있다) */
   mine: boolean;
   createdAt: number;
+  /** 쓴 뒤에 고친 적이 있는지 */
+  edited: boolean;
+}
+
+/** PATCH /api/wishes/:id — 내 소원 고치기 (자리·닉네임은 그대로) */
+export interface EditWishRequest {
+  playerId: string;
+  content: string;
+  color: WishColor;
+  isPrivate: boolean;
 }
 
 export interface ReportWishResponse {
@@ -74,7 +88,7 @@ export interface NewWishRequest {
   isPrivate: boolean;
 }
 
-export type WishErrorCode = 'INVALID_REQUEST' | 'INVALID_NICKNAME' | 'EMOJI_NICKNAME' | 'INVALID_CONTENT' | 'PROFANITY_NICKNAME' | 'RESERVED_NICKNAME' | 'PROFANITY_CONTENT' | 'RATE_LIMITED';
+export type WishErrorCode = 'INVALID_REQUEST' | 'INVALID_NICKNAME' | 'EMOJI_NICKNAME' | 'INVALID_CONTENT' | 'PROFANITY_NICKNAME' | 'RESERVED_NICKNAME' | 'PROFANITY_CONTENT' | 'RATE_LIMITED' | 'NOT_FOUND';
 
 export interface WishErrorResponse {
   error: WishErrorCode;

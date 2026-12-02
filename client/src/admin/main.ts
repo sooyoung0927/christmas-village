@@ -20,6 +20,8 @@ const DEVICE_NAME: Record<string, string> = { d: '컴퓨터', m: '폰', bot: '�
 const DEVICE_COLOR: Record<string, string> = { d: '--s1', m: '--s2', bot: '--s3' };
 const FEATURE_NAME: Record<string, string> = {
   wish: '소원 걸기',
+  wishEdit: '소원 고치기',
+  wishBoard: '소원 게시판 열기',
   snowball: '눈덩이 게임 시작',
   snowballFinished: '눈덩이 게임 완료',
   letter: '미래의 나에게 편지',

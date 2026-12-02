@@ -7,7 +7,7 @@ import { finishSession, getRankings, startSession } from './snowball';
 import { checkNicknameRoute } from './nickname';
 import { OWNER_KEY_HEADER } from '../../shared/wish';
 import { clientIp, isOwnerKey, ownerGate, ownerKeyFrom } from './owner';
-import { createWish, listWishes, reportWish, setWishHidden } from './wishes';
+import { createWish, editWish, listWishes, reportWish, setWishHidden } from './wishes';
 
 export { Plaza } from './plaza';
 
@@ -31,6 +31,7 @@ function isAdminPath(pathname: string): boolean {
   return pathname.startsWith('/api/admin/') && !ADMIN_HIDE_RE.test(pathname);
 }
 const WISH_REPORT_RE = /^\/api\/wishes\/(\d+)\/report$/;
+const WISH_ID_RE = /^\/api\/wishes\/(\d+)$/;
 const SNOWBALL_FINISH_RE = /^\/api\/snowball\/sessions\/([^/]+)\/finish$/;
 const PLAZA_RE = /^\/api\/plaza\/(\d+)$/;
 /** 크론: 5분마다 업타임 점검, 매일 한국 시간 새벽 4시 17분에 오래된 지표 정리 */
@@ -71,6 +72,8 @@ async function route(req: Request, env: Env, pathname: string): Promise<Response
 
   const report = WISH_REPORT_RE.exec(pathname);
   if (report && req.method === 'POST') return await reportWish(req, env, Number(report[1]));
+  const wishId = WISH_ID_RE.exec(pathname);
+  if (wishId && req.method === 'PATCH') return await editWish(req, env, Number(wishId[1]));
 
   if (pathname === '/api/letters') {
     if (req.method === 'GET') return await listLetters(req, env);

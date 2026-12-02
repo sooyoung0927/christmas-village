@@ -294,7 +294,7 @@ if (profile) {
 } else openCustomizer('create');
 
 // ── 소원 트리
-const wishes = new WishFeature({ scene, player, snowman, cam, ui, canvas: renderer.domElement, getProfile: () => profile, onHung: () => guide.wishHung() });
+const wishes = new WishFeature({ scene, player, snowman, cam, ui, canvas: renderer.domElement, board: world.wishBoard, getProfile: () => profile, onHung: () => guide.wishHung() });
 
 // ── 눈덩이 게임
 const snowball = new SnowballFeature({ booth: world.snowballBooth, player, snowman, nameTag, cam, ui, getProfile: () => profile });
@@ -474,7 +474,7 @@ attachGestures(renderer.domElement, {
     // 다른 사람 눈사람이 앞에 서 있으면 그 뒤의 눈꽃이·우체통·사진 기기는 가려진 것으로 친다
     raycaster.far = wave.frontDistance(raycaster);
     // 트리 앞 눈꽃이, 우체통·게시판
-    const tappedObject = npc.handleTap(raycaster) || letters.handleTap(raycaster) || photo.handleTap(raycaster); // 사진관 사진 기기
+    const tappedObject = npc.handleTap(raycaster) || letters.handleTap(raycaster) || wishes.handleBoardTap(raycaster) || photo.handleTap(raycaster); // 소원 게시판, 사진관 사진 기기
     raycaster.far = Infinity;
     if (tappedObject) return;
     // 다른 사람 눈사람 → 손 흔들기

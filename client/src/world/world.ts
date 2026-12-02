@@ -16,6 +16,7 @@ import { createMountains } from './mountains';
 import { createPhotoStudio } from './photoStudio/studio';
 import { createPines } from './pines';
 import { createPostbox } from './postbox';
+import { createWishBoard } from './wishBoard';
 import { createSnowballBooth } from './snowballBooth/booth';
 import { createSky } from './sky';
 import { createSnow } from './snow';
@@ -46,16 +47,17 @@ export function createWorld(scene: THREE.Scene) {
   const lamps = createLamps();
   const campfire = createCampfire();
   const postbox = createPostbox();
+  const wishBoard = createWishBoard();
   const benches = createBenches(campfire.center, new THREE.Vector3(TREE.position.x, 0, TREE.position.z));
   const snow = createSnow(seed + 6);
 
-  scene.add(sky.object, lights.object, ground.object, mountains, pines.object, tree.object, photoStudio.object, snowballBooth.object, ferrisWheel.object, cookieStall.object, floorPiano.object, carousel.object, vendingMachine.object, village.object, lamps.object, campfire.object, benches.object, postbox.object, snow.object);
+  scene.add(sky.object, lights.object, ground.object, mountains, pines.object, tree.object, photoStudio.object, snowballBooth.object, ferrisWheel.object, cookieStall.object, floorPiano.object, carousel.object, vendingMachine.object, village.object, lamps.object, campfire.object, benches.object, postbox.object, wishBoard.object, snow.object);
 
   // 카메라가 벽·간판 너머로 가면 앞으로 당겨 오도록
   const cameraOccluders = [photoStudio.object, snowballBooth.object, vendingMachine.occluder, carousel.occluder, village.occluder, ...tree.occluders];
   for (const o of cameraOccluders) markOccluders(o, CAMERA.occluderLayer);
 
-  for (const c of [...pines.colliders, ...tree.colliders, ...photoStudio.colliders, ...snowballBooth.colliders, ...ferrisWheel.colliders, ...cookieStall.colliders, ...vendingMachine.colliders, ...carousel.colliders, ...lamps.colliders, ...campfire.colliders, ...benches.colliders, ...postbox.colliders]) collision.addCollider(c);
+  for (const c of [...pines.colliders, ...tree.colliders, ...photoStudio.colliders, ...snowballBooth.colliders, ...ferrisWheel.colliders, ...cookieStall.colliders, ...vendingMachine.colliders, ...carousel.colliders, ...lamps.colliders, ...campfire.colliders, ...benches.colliders, ...postbox.colliders, ...wishBoard.colliders]) collision.addCollider(c);
 
   return {
     collision,
@@ -69,6 +71,7 @@ export function createWorld(scene: THREE.Scene) {
     cameraOccluders,
     campfire,
     postbox,
+    wishBoard,
     benchSpots: benches.spots,
     raycastTargets: [...ground.raycastTargets, ...photoStudio.raycastTargets],
     setSnowDensity: snow.setDensity,
