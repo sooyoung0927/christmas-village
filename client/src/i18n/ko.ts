@@ -221,7 +221,7 @@ export const ko = {
   'wb.all': "모두의 소원",
   'wb.mine': "내 소원",
   'wb.emptyAll': "아직 걸린 소원이 없어요. 트리에 첫 소원을 걸어 보세요!",
-  'wb.emptyMine': "아직 내 소원이 없어요. 트리 앞에서 '🎄 소원 걸기'를 눌러 보세요",
+  'wb.emptyMine': "아직 내 소원이 없어요.\n트리 앞에서 '🎄 소원 걸기'를 눌러 보세요",
   'wb.more': "더 보기",
   'wb.loadFail': "소원 목록을 불러오지 못했어요",
   'wb.tapToEdit': "✏️ 눌러서 고치기",
