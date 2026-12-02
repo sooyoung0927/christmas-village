@@ -1,0 +1,173 @@
+{
+  "startedAt": 1796112140335,
+  "finishedAt": 1796112395674,
+  "target": "https://christmas-village.christmas-village-server.workers.dev",
+  "room": 20,
+  "maxBots": 30,
+  "stepSeconds": 30,
+  "summary": {
+    "steps": [
+      {
+        "bots": 1,
+        "online": 1,
+        "seconds": 30,
+        "rttMs": {
+          "n": 30,
+          "avg": 150.5,
+          "p50": 150.2,
+          "p95": 160.9,
+          "p99": 161.3,
+          "max": 161.3
+        },
+        "sentPerSec": 10,
+        "receivedPerSec": 9,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 16.2,
+          "p99": 28.2
+        },
+        "rttChangePct": 0
+      },
+      {
+        "bots": 5,
+        "online": 5,
+        "seconds": 30,
+        "rttMs": {
+          "n": 149,
+          "avg": 190.7,
+          "p50": 205.3,
+          "p95": 221,
+          "p99": 338.4,
+          "max": 389.9
+        },
+        "sentPerSec": 48,
+        "receivedPerSec": 48,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 15.8,
+          "p99": 27.4
+        },
+        "rttChangePct": 26.7
+      },
+      {
+        "bots": 10,
+        "online": 10,
+        "seconds": 30,
+        "rttMs": {
+          "n": 297,
+          "avg": 178.7,
+          "p50": 202.8,
+          "p95": 215.1,
+          "p99": 289.1,
+          "max": 335
+        },
+        "sentPerSec": 96,
+        "receivedPerSec": 95,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 15.7,
+          "p99": 27.4
+        },
+        "rttChangePct": 18.7
+      },
+      {
+        "bots": 15,
+        "online": 15,
+        "seconds": 30,
+        "rttMs": {
+          "n": 448,
+          "avg": 178.8,
+          "p50": 203.4,
+          "p95": 212.8,
+          "p99": 224.1,
+          "max": 292.8
+        },
+        "sentPerSec": 144,
+        "receivedPerSec": 144,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 15.7,
+          "p99": 26.1
+        },
+        "rttChangePct": 18.8
+      },
+      {
+        "bots": 20,
+        "online": 20,
+        "seconds": 30,
+        "rttMs": {
+          "n": 595,
+          "avg": 205.1,
+          "p50": 206,
+          "p95": 315.1,
+          "p99": 692.4,
+          "max": 729.8
+        },
+        "sentPerSec": 186,
+        "receivedPerSec": 187,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 15.4,
+          "p99": 56.6
+        },
+        "rttChangePct": 36.3
+      },
+      {
+        "bots": 25,
+        "online": 25,
+        "seconds": 30,
+        "rttMs": {
+          "n": 762,
+          "avg": 206.6,
+          "p50": 206.4,
+          "p95": 237.4,
+          "p99": 868.7,
+          "max": 1076.8
+        },
+        "sentPerSec": 238,
+        "receivedPerSec": 243,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 15.3,
+          "p99": 27.1
+        },
+        "rttChangePct": 37.3
+      },
+      {
+        "bots": 30,
+        "online": 30,
+        "seconds": 30,
+        "rttMs": {
+          "n": 897,
+          "avg": 191.8,
+          "p50": 206.3,
+          "p95": 220.1,
+          "p99": 374.8,
+          "max": 465.1
+        },
+        "sentPerSec": 280,
+        "receivedPerSec": 283,
+        "disconnects": 0,
+        "testerLoopDelayMs": {
+          "p50": 15.3,
+          "p99": 29.2
+        },
+        "rttChangePct": 27.4
+      }
+    ],
+    "sustainedBots": 1,
+    "sustainedRule": "모든 봇 접속 + 지연 p95 < 200ms",
+    "connectMs": {
+      "n": 30,
+      "avg": 722.7,
+      "p50": 600.5,
+      "p95": 1157.9,
+      "p99": 2386.1,
+      "max": 2386.1
+    },
+    "connectFailures": 0,
+    "totalDisconnects": 0,
+    "node": "v24.14.1",
+    "platform": "win32 x64"
+  }
+}
