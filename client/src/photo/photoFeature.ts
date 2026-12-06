@@ -382,16 +382,12 @@ export class PhotoFeature {
     if (set.focus) this.d.cam.setFocusTarget(set.focus);
     if (set.snowTextAnchor) {
       set.snowTextAnchor.add(this.snowText.object);
-      if (role === 'member') this.text = '';
-      if (this.text) this.snowText.setText(this.text);
     }
     set.onStart?.();
     this.applyPose(this.pose);
     this.state = 'posing';
     if (role !== 'solo') {
       this.applyGroup();
-      // host는 지난번에 쓴 글씨를 다시 올린다
-      if (role === 'host' && this.text) this.d.net.send({ a: 'text', text: this.text });
     }
     this.openPanel();
   }
@@ -463,6 +459,7 @@ export class PhotoFeature {
     this.d.remotes.setTagsHidden([]);
     this.frame.show(false);
     this.countdown.set(null);
+    this.text = '';
     this.snowText.clear();
     this.snowText.object.removeFromParent();
     this.hearts.show(false);
@@ -525,7 +522,14 @@ export class PhotoFeature {
       image,
       inviteUrl: makeInviteUrl(nickname, this.set.invite, this.d.getRoom()),
       inviteText: this.set.inviteText(nickname),
-      onRetake: () => this.openPanel(),
+      onRetake: () => {
+        // 배경 눈 글씨는 한 장에 한 번: 다시 찍을 땐 지운 채로 시작
+        if (this.text) {
+          this.setSnowText('');
+          if (this.role === 'host' && !this.sessionGone) this.d.net.send({ a: 'text', text: '' });
+        }
+        this.openPanel();
+      },
       onClose: () => this.release(!this.sessionGone),
     });
   }
