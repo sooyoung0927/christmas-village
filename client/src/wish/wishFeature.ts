@@ -17,6 +17,7 @@ import type { WishBoardSign } from '../world/wishBoard';
 import { track } from '../net/metrics';
 import { reportedWishes } from './reported';
 import { HangSequence } from './hangSequence';
+import { Stargaze } from './shootingStar';
 import { WishMemos } from './wishMemos';
 import { WishPlacer } from './wishPlacer';
 import { actionBar, createActionButton } from '../ui/actionBar';
@@ -42,6 +43,8 @@ export class WishFeature {
   private readonly button: HTMLButtonElement;
   private readonly boardBtn: HTMLButtonElement;
   private sequence: HangSequence | null = null;
+  /** 소원을 걸고 내려오면 내 화면에만 떨어지는 별똥별 */
+  private stargaze: Stargaze | null = null;
   private placer: WishPlacer | null = null;
   private refreshTimer = 0;
   private loading = false;
@@ -250,8 +253,14 @@ export class WishFeature {
     this.memos.update(time, dt);
     this.placer?.update(dt);
 
+    // 내려오면 바로 하늘을 올려다보고 별똥별 (잠금·가림 당기기 끔은 그대로 이어 감)
     if (this.sequence && this.sequence.update(dt)) {
       this.sequence = null;
+      this.stargaze = new Stargaze(this.d.scene, this.d.player, this.d.cam, this.d.snowman.root);
+    }
+    if (this.stargaze && this.stargaze.update(dt)) {
+      this.stargaze.dispose();
+      this.stargaze = null;
       this.d.cam.setOcclusionEnabled(true);
       this.d.cam.resetView(this.d.player.facingAngle + Math.PI);
       this.d.ui.unlock();

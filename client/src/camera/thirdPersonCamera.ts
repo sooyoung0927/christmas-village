@@ -22,6 +22,21 @@ function portraitFov(aspect: number): number {
   return THREE.MathUtils.clamp(v, RENDER.fov, maxVertical);
 }
 
+/** 발밑에서 초점까지 높이: 위를 올려다볼수록 머리 위로 (카메라가 땅 가까이 와도 내 눈사람이 하늘을 가리지 않게) */
+function focusLift(focusHeight: number, pitch: number): number {
+  const lookUp = Math.max(0, -pitch) / Math.max(1e-3, -CAMERA.minPitch);
+  return focusHeight + lookUp * CAMERA.lookUpLift;
+}
+
+/** 초점에서 yaw·pitch·거리만큼 떨어진 카메라 자리. 아래에서 올려다볼 때는 땅에 닿지 않도록 거리를 줄인다 (높이를 눌러 버리면 위를 못 본다) */
+function orbitPosition(focus: THREE.Vector3, groundY: number, yaw: number, pitch: number, distance: number, out: THREE.Vector3): THREE.Vector3 {
+  const cp = Math.cos(pitch);
+  const sp = Math.sin(pitch);
+  const floor = groundY + CAMERA.minHeightAboveGround;
+  const dist = sp < 0 ? Math.min(distance, Math.max(0.5, (focus.y - floor) / -sp)) : distance;
+  return out.set(focus.x + Math.sin(yaw) * cp * dist, Math.max(focus.y + sp * dist, floor), focus.z + Math.cos(yaw) * cp * dist);
+}
+
 /** 플레이어를 따라가는 궤도형 3인칭 카메라 (드래그 회전, 휠/핀치 줌, 시점 전환) */
 export class ThirdPersonCamera {
   readonly camera: THREE.PerspectiveCamera;
@@ -130,6 +145,17 @@ export class ThirdPersonCamera {
     this.focusOverride = p ? p.clone() : null;
   }
 
+  /** 지금 시점 값 (부드럽게 옮겨 가는 중이면 그 중간 값) */
+  get currentView(): CameraView {
+    return { yaw: this.yaw, pitch: this.pitch, distance: this.distance, focusHeight: this.focusHeight };
+  }
+
+  /** 이 시점이면 카메라가 설 자리 (3인칭, 가림 당기기 전). 연출이 막히지 않는 방향을 고를 때 쓴다 */
+  predictPosition(target: THREE.Vector3, v: CameraView, out: THREE.Vector3): THREE.Vector3 {
+    const focus = new THREE.Vector3(target.x, target.y + focusLift(v.focusHeight, v.pitch), target.z);
+    return orbitPosition(focus, target.y, v.yaw, v.pitch, v.distance, out);
+  }
+
   /** 캐릭터 등 뒤 기본 시점으로 */
   resetView(behindYaw: number): void {
     this.setView({ yaw: behindYaw, pitch: CAMERA.initialPitch, distance: defaultDistance(), focusHeight: CAMERA.focusHeight });
@@ -194,10 +220,8 @@ export class ThirdPersonCamera {
       return;
     }
 
-    // 위를 올려다볼수록 초점을 머리 위로 (카메라가 땅 가까이 와도 내 눈사람이 하늘을 가리지 않게)
-    const lookUp = Math.max(0, -this.pitch) / Math.max(1e-3, -CAMERA.minPitch);
     const fx = target.x;
-    const fy = target.y + this.focusHeight + lookUp * CAMERA.lookUpLift;
+    const fy = target.y + focusLift(this.focusHeight, this.pitch);
     const fz = target.z;
     if (!this.initialized) {
       this.focus.set(fx, fy, fz);
@@ -209,16 +233,7 @@ export class ThirdPersonCamera {
       this.focus.z += (fz - this.focus.z) * k;
     }
 
-    const cp = Math.cos(this.pitch);
-    const sp = Math.sin(this.pitch);
-    // 아래에서 올려다볼 때는 땅에 닿지 않도록 거리를 줄인다 (높이를 눌러 버리면 위를 못 본다)
-    const floor = target.y + CAMERA.minHeightAboveGround;
-    const dist = sp < 0 ? Math.min(this.distance, Math.max(0.5, (this.focus.y - floor) / -sp)) : this.distance;
-    this.desired.set(
-      this.focus.x + Math.sin(this.yaw) * cp * dist,
-      Math.max(this.focus.y + sp * dist, floor),
-      this.focus.z + Math.cos(this.yaw) * cp * dist,
-    );
+    orbitPosition(this.focus, target.y, this.yaw, this.pitch, this.distance, this.desired);
     this.camera.position.copy(this.applyOcclusion(dt));
     this.camera.lookAt(this.focus);
     const head = this.desired.set(target.x, target.y + CAMERA.headHeight, target.z);
