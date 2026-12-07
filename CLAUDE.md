@@ -1,8 +1,6 @@
 # 프로젝트: 크리스마스 마을 (3D 웹)
 
-눈 내리는 밤의 크리스마스 마을에서 눈사람 캐릭터로 돌아다니며 소원을 걸고, 눈덩이 게임을 하고, 사진을 찍는 웹사이트. 참고: https://christmas-square.vercel.app/
-마감: 12/1. 완성도보다 "돌아가는 것"이 우선.
-
+눈 내리는 밤의 크리스마스 마을에서 눈사람 캐릭터로 돌아다니며 소원을 걸고, 눈덩이 게임을 하고, 사진을 찍는 웹사이트.
 ## 스택
 
 - 모노레포: client/ (Vite + TypeScript + three.js), server/ (Cloudflare Workers + Durable Objects + WebSocket)

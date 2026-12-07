@@ -215,5 +215,4 @@ node scripts/loadtest.mjs              # 봇 1 → 30명 단계별, 단계마다
 
 ## 📄 참고
 
-- 영감: [christmas-square](https://christmas-square.vercel.app/)
 - 프로젝트 규칙·상세 정책: [`CLAUDE.md`](./CLAUDE.md)
