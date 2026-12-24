@@ -2,7 +2,8 @@ import type { MetricsReport } from '../../../shared/metrics';
 import { deviceKind, metrics, track } from './metrics';
 import type { SnowmanAppearance } from '../../../shared/appearance';
 import { getOwnerKey } from '../profile/owner';
-import { CLOSE_BAD_HELLO, CLOSE_FULL, CLOSE_NICK_TAKEN, CLOSE_REPLACED, HEARTBEAT_MS, PLAZA_COUNT, STATE_INTERVAL_MS, type ClientMessage, type PlayerState, type ServerMessage, type StudioAction } from '../../../shared/plaza';
+import { leaveClosedVillage } from '../season';
+import { CLOSE_BAD_HELLO, CLOSE_FULL, CLOSE_NICK_TAKEN, CLOSE_REPLACED, CLOSE_SEASON, HEARTBEAT_MS, PLAZA_COUNT, STATE_INTERVAL_MS, type ClientMessage, type PlayerState, type ServerMessage, type StudioAction } from '../../../shared/plaza';
 
 export interface Identity {
   playerId: string;
@@ -139,6 +140,10 @@ export class PlazaClient {
       }
       // 같은 기기의 다른 탭이 들어오면서 이 접속을 닫았다 → 서로 밀어내지 않게 다시 붙지 않는다
       if (e.code === CLOSE_REPLACED) return;
+      if (e.code === CLOSE_SEASON) {
+        leaveClosedVillage();
+        return;
+      }
       // 같은 광장으로 다시 (점점 간격을 늘려서)
       window.clearTimeout(this.retryTimer);
       this.retryTimer = window.setTimeout(() => this.open(this.room), this.retryMs);

@@ -12,6 +12,8 @@ export class ApiError extends Error {
 import { hasKey, lang, t, type Vars } from '../i18n';
 import { OWNER_KEY_HEADER } from '../../../shared/wish';
 import { getOwnerKey } from '../profile/owner';
+import { SEASON_CLOSED } from '../../../shared/season';
+import { leaveClosedVillage } from '../season';
 
 const NETWORK_MESSAGE = t('net.offline');
 
@@ -51,6 +53,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     const e = (body ?? {}) as { error?: string; message?: string; retryAfter?: number; msg?: string; vars?: Vars };
     const code = e.error ?? 'HTTP_' + res.status;
+    if (code === SEASON_CLOSED) leaveClosedVillage();
     throw new ApiError(code, serverMessage(code, e.msg, e.vars, e.message), res.status, e.retryAfter);
   }
   return body as T;

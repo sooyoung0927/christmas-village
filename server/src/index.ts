@@ -1,5 +1,6 @@
 import { errorJson, json } from './http';
 import { PLAZA_COUNT } from '../../shared/plaza';
+import { isSeasonClosed, SEASON_CLOSED } from '../../shared/season';
 import { cleanupMetrics, getMetrics, plazaInfo, postLoadtest, uptimeCheck } from './admin';
 import { createLetter, listLetters } from './letters';
 import { logError, maybeFlush, recordApi, recordEvent, routeKey } from './metrics';
@@ -100,6 +101,10 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(req.url);
     const started = Date.now();
+    // 시즌이 끝났으면 주인장 관리 주소만 받는다 (지표도 쓰지 않는다)
+    if (isSeasonClosed(started) && !pathname.startsWith('/api/admin/')) {
+      return errorJson(503, SEASON_CLOSED, '올해 마을은 문을 닫았어요');
+    }
     const key = routeKey(req.method, pathname);
     let res: Response;
     try {
@@ -131,6 +136,8 @@ export default {
   },
 
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    // 문 닫은 동안은 점검도 정리도 쉰다 (정리하면 90일 지난 올해 지표가 지워진다)
+    if (isSeasonClosed(Date.now())) return;
     if (event.cron === CRON_CLEANUP) ctx.waitUntil(cleanupMetrics(env));
     else ctx.waitUntil(uptimeCheck(env));
     ctx.waitUntil(maybeFlush(env, true));

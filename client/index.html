@@ -57,6 +57,11 @@
       #loading .ld-title { margin: 0; font-family: 'Do Hyeon', 'Jua', sans-serif; font-size: 32px; font-weight: 400; color: #f0c77e; text-shadow: 0 0 18px rgba(255, 190, 90, 0.45); }
       #loading .ld-text { font-size: 15px; color: rgba(251, 239, 217, 0.75); }
       #loading .ld-text::after { content: ''; animation: ld-dots 1.5s steps(4) infinite; }
+      /* 시즌이 끝나 문을 닫은 동안의 안내 (season.ts) */
+      #loading.closed { padding: 0 24px; text-align: center; word-break: keep-all; }
+      #loading.closed .ld-text { font-size: 20px; color: #fbefd9; }
+      #loading.closed .ld-text::after { content: none; animation: none; }
+      #loading .ld-note { font-size: 15px; color: rgba(251, 239, 217, 0.75); }
       @keyframes ld-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
     </style>
   </head>
@@ -104,6 +109,6 @@
       <button id="btn-customize" class="hud-btn hud-icon hidden" type="button" aria-label="꾸미기" data-tip="꾸미기">🎨</button>
     </div>
     <div id="hud" class="hint">WASD·방향키 이동 · Space 점프 · 드래그 회전 · 휠 줌</div>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/entry.ts"></script>
   </body>
 </html>

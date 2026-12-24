@@ -6,6 +6,7 @@ import {
   CLOSE_FULL,
   CLOSE_NICK_TAKEN,
   CLOSE_REPLACED,
+  CLOSE_SEASON,
   nicknameKey,
   PLAZA_CAPACITY,
   STATE_BATCH_MS,
@@ -26,6 +27,7 @@ import {
   type StudioAction,
   type StudioState,
 } from '../../shared/plaza';
+import { isSeasonClosed } from '../../shared/season';
 import { charLength, cleanText } from '../../shared/wish';
 import { hasProfanity } from './filter/profanity';
 import type { Env } from './index';
@@ -273,8 +275,19 @@ export class Plaza extends DurableObject<Env> {
    */
   private alarmChecked = false;
 
+  /** 시즌이 끝났으면 남은 접속을 모두 닫는다 */
+  private closeForSeason(now: number): boolean {
+    if (!isSeasonClosed(now)) return false;
+    for (const ws of this.ctx.getWebSockets()) {
+      this.leave(ws);
+      ws.close(CLOSE_SEASON, 'season closed');
+    }
+    return true;
+  }
+
   async alarm(): Promise<void> {
     const now = Date.now();
+    this.closeForSeason(now);
     const empty = this.readyCount() === 0;
     // 아무도 없으면 지금 분까지 모두 쓴다 (곧 잠들어 메모리가 사라지므로)
     await this.metrics.flush(this.env.DB, this.room(), now, empty);
@@ -297,6 +310,7 @@ export class Plaza extends DurableObject<Env> {
   }
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    if (this.closeForSeason(Date.now())) return;
     if (this.flooding(ws, Date.now())) {
       this.metrics.event('ws_flood', 1, Date.now());
       this.leave(ws); // 다른 사람들에게 나갔다고 먼저 알리고 닫는다
