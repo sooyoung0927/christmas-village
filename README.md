@@ -15,29 +15,29 @@
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="./docs/screenshots/wish-tree.jpg" alt="소원 트리" width="260"><br>🎄 소원 트리</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/wish-tree.jpg" alt="소원 트리" width="260"><br>소원 트리</td>
     <td align="center" width="33%"><img src="./docs/screenshots/snowflake-npc.jpg" alt="NPC 눈꽃이" width="260"><br>NPC 눈꽃이</td>
     <td align="center" width="33%"><img src="./docs/screenshots/snowball.jpg" alt="눈덩이 게임" width="260"><br>눈덩이 게임</td>
   </tr>
   <tr>
-    <td align="center" width="33%"><img src="./docs/screenshots/ferris-wheel.jpg" alt="대관람차" width="260"><br>🎡 대관람차</td>
-    <td align="center" width="33%"><img src="./docs/screenshots/carousel.jpg" alt="회전목마" width="260"><br>🎠 회전목마</td>
-    <td align="center" width="33%"><img src="./docs/screenshots/photo-studio.jpg" alt="사진관" width="260"><br>📸 사진관</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/ferris-wheel.jpg" alt="대관람차" width="260"><br>대관람차</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/carousel.jpg" alt="회전목마" width="260"><br>회전목마</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/photo-studio.jpg" alt="사진관" width="260"><br>사진관</td>
   </tr>
   <tr>
-    <td align="center" width="33%"><img src="./docs/screenshots/campfire.jpg" alt="캠프파이어" width="260"><br>🔥 캠프파이어</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/campfire.jpg" alt="캠프파이어" width="260"><br>캠프파이어</td>
     <td align="center" width="33%"><img src="./docs/screenshots/mailbox.jpg" alt="미래의 나에게" width="260"><br>미래의 나에게</td>
-    <td align="center" width="33%"><img src="./docs/screenshots/cookie.jpg" alt="쿠키 공방" width="260"><br>🍪 쿠키 공방</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/cookie.jpg" alt="쿠키 공방" width="260"><br>쿠키 공방</td>
   </tr>
   <tr>
-    <td align="center" width="33%"><img src="./docs/screenshots/piano.jpg" alt="바닥 피아노" width="260"><br>🎹 바닥 피아노</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/piano.jpg" alt="바닥 피아노" width="260"><br>바닥 피아노</td>
     <td align="center" width="33%"><img src="./docs/screenshots/vending.jpg" alt="자판기" width="260"><br>자판기</td>
-    <td align="center" width="33%"><img src="./docs/screenshots/map.jpg" alt="지도" width="260"><br>🗺️ 지도</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/map.jpg" alt="지도" width="260"><br>지도</td>
   </tr>
   <tr>
-    <td align="center" width="33%"><img src="./docs/screenshots/customize.jpg" alt="꾸미기" width="260"><br>🎨 꾸미기</td>
-    <td align="center" width="33%"><img src="./docs/screenshots/music.jpg" alt="음악 플레이어" width="260"><br>🎵 음악 플레이어</td>
-    <td align="center" width="33%"><img src="./docs/screenshots/season-closed.jpg" alt="시즌 종료 안내" width="260"><br>🌙 시즌 종료 안내</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/customize.jpg" alt="꾸미기" width="260"><br>꾸미기</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/music.jpg" alt="음악 플레이어" width="260"><br>음악 플레이어</td>
+    <td align="center" width="33%"><img src="./docs/screenshots/season-closed.jpg" alt="시즌 종료 안내" width="260"><br>시즌 종료 안내</td>
   </tr>
 </table>
 
